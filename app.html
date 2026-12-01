@@ -547,7 +547,7 @@ a.btn{text-decoration:none}
 .btn{box-shadow:0 4px 14px rgba(255,106,42,.3)}
 .btn.ghost{background:transparent;box-shadow:none}
 .tabbar .in{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-.tabbar button{padding:6px 2px 8px;font-size:.6875rem}
+.tabbar button{padding:6px 1px 8px;font-size:.625rem}
 .tabbar svg{width:48px;height:28px;padding:2px 12px;box-sizing:border-box;border-radius:999px}
 .tabbar button[aria-selected="true"]{font-weight:600}
 .tabbar button[aria-selected="true"] svg{background:var(--accent-soft);stroke:var(--warn)}
@@ -714,7 +714,9 @@ button.pavbtn{background:none;border:0;padding:0;border-radius:50%;cursor:pointe
 .like[aria-pressed="true"]{color:var(--heart)}
 .like[aria-pressed="true"] svg{fill:var(--heart);stroke:var(--heart)}
 .pact .ptag{margin-left:auto;margin-right:8px;background:var(--sub);border-radius:999px;padding:3px 10px;font-size:.8125rem;font-weight:600}
-.pcomments{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:12px}
+.pcomments{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#newsText{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
+#newsForm{gap:10px}
 .clist{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .clist li{display:flex;gap:10px;align-items:flex-start}
 .clist .pav{width:28px;height:28px;font-size:.8125rem}
@@ -1455,7 +1457,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.1</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.2</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -1718,7 +1720,6 @@ body.touring .chat-root{display:none}
       <button type="button" data-scope="all" aria-selected="false">Everywhere</button>
       <button type="button" data-scope="following" aria-selected="false">Following</button>
       <button type="button" data-scope="deals" aria-selected="false">Deals</button>
-      <button type="button" data-scope="news" aria-selected="false">News</button>
     </div>
   </div>
   <div class="card guesthero" id="crewGuest" hidden>
@@ -1768,16 +1769,6 @@ body.touring .chat-root{display:none}
     <p class="hint" id="crewMsg" aria-live="polite"></p>
     <p class="hint" style="font-size:.8125rem">No hotels, uniforms, faces or flight details. <button class="linkbtn" type="button" id="crewClose">Cancel</button></p>
   </form>
-  <div class="newsbox" id="newsBox" hidden>
-    <div class="card">
-      <div class="cardhead"><h2>Airline news</h2><select id="newsAirline" aria-label="Airline"></select></div>
-      <ul class="newslist" id="newsList"></ul>
-      <button class="btn ghost" type="button" id="newsMore" hidden>More headlines</button>
-      <p class="hint" style="font-size:.8125rem" id="newsNote">Headlines from aviation news sites, updated through the day. Tap one to read it on the source site.</p>
-    </div>
-    <div class="newstalk"><div><h2>Crew talk</h2><span class="hint">What crew think about the news</span></div><button class="btn" type="button" id="newsShare">Share news</button></div>
-    <div class="card" id="newsJoin" hidden><p class="hint">Crew talk is for crew who joined with an invite code. Ask a colleague for one.</p><button class="btn ghost" type="button" data-scope-go="here" style="justify-self:start">Enter an invite code</button></div>
-  </div>
   <div class="feed" id="crewFeed"></div>
   <div class="banner" id="crewMore" hidden><span id="crewMoreText"></span><button class="btn proGo" type="button">Unlock with Pro</button></div>
   <button class="btn ghost" type="button" id="crewLoad" hidden>Show older posts</button>
@@ -1787,6 +1778,29 @@ body.touring .chat-root{display:none}
       <p class="hint">Only for crew you know. One use per code.</p>
       <ul class="list" id="crewInviteList"></ul>
     </details>
+  </div>
+</section>
+
+<!-- ===================== NEWS ===================== -->
+<section class="panel" id="tab-news" hidden>
+  <div class="pagehead">
+    <h1>Airline news</h1>
+  </div>
+  <div class="newsbox" id="newsBox">
+    <div class="card">
+      <div class="cardhead"><h2>Headlines</h2><select id="newsAirline" aria-label="Airline"></select></div>
+      <ul class="newslist" id="newsList"></ul>
+      <button class="btn ghost" type="button" id="newsMore" hidden>More headlines</button>
+      <p class="hint" style="font-size:.8125rem">Headlines from aviation news sites, updated through the day. Tap one to read it on the source site.</p>
+    </div>
+    <div class="newstalk"><div><h2>Crew talk</h2><span class="hint">What crew think about the news</span></div></div>
+    <form class="card" id="newsForm" hidden>
+      <textarea id="newsText" rows="3" maxlength="500" aria-label="Your post" placeholder="Share airline news or what you think about it"></textarea>
+      <div class="row" style="justify-content:space-between;align-items:center"><span class="hint" id="newsAs"></span><button class="btn" type="submit" id="newsPost">Post</button></div>
+      <p class="hint" id="newsMsg" aria-live="polite"></p>
+    </form>
+    <div class="card" id="newsJoin" hidden><p class="hint" id="newsJoinText"></p><button class="btn ghost" type="button" id="newsJoinBtn" style="justify-self:start"></button></div>
+    <div class="feed" id="newsFeed"></div>
   </div>
 </section>
 
@@ -2320,6 +2334,7 @@ body.touring .chat-root{display:none}
     <button type="button" data-tab="today" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Today</button>
     <button type="button" data-tab="explore" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Explore</button>
     <button type="button" data-tab="crew" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.4-3 2.6-4.8 5.5-4.8s5.100 1.800 5.500 4.800"/><circle cx="16.800" cy="9.800" r="2.500"/><path d="M16.500 14.300c2.200.1 3.700 1.600 4 4.200"/></svg>Crew</button>
+    <button type="button" data-tab="news" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11.5v15H6.5A1.5 1.5 0 0 1 5 18z"/><path d="M16.5 8.5H19v9.5a1.5 1.5 0 0 1-3 0"/><path d="M8 8h5.5M8 11.5h5.5M8 15h3.5"/></svg>News</button>
     <button type="button" data-tab="money" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10h17"/><circle cx="16.5" cy="14.5" r="1.2"/></svg>Money</button>
     <button type="button" data-tab="rest" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/></svg>Rest</button>
     <button type="button" data-tab="pro" aria-selected="false" class="tab-pro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.5L3 7.5l5 4 4-6.5 4 6.5 5-4-1 10z"/><path d="M5 20.5h14"/></svg>Pro</button>
@@ -2558,6 +2573,7 @@ function showTab(name,sub){
   if(sub) showSub(name,sub);
   else if(name==="explore"&&nb.map) setTimeout(()=>nb.map.invalidateSize(),50);
   if(name==="crew") renderCrew();
+  if(name==="news") renderNews();
   window.scrollTo(0,0);
 }
 document.querySelectorAll(".tabbar button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
@@ -4020,6 +4036,7 @@ function applyPlan(){
   const pro=Plan.pro;
   document.body.classList.toggle("locked",!pro); rosterFreeState();
   const crewBtn=document.querySelector('.tabbar [data-tab="crew"]'); if(crewBtn) crewBtn.hidden=!CLOUD_ON;
+  const newsBtn=document.querySelector('.tabbar [data-tab="news"]'); if(newsBtn) newsBtn.hidden=!CLOUD_ON;
   const box=$("planBox");
   if(box){
     box.hidden=!Plan.paywall;
@@ -4251,9 +4268,7 @@ on("crewMyProfile","click",()=>{ if(Crew.me) openProfile(Crew.me); });
 on("crewClose","click",()=>{ Crew.compose=false; $("crewCat").value="Food"; dealMode(); crewChrome(); });
 function crewChrome(){
   const locked=Crew.member===false, known=Crew.posts!==null&&!locked, named=!!Crew.me;
-  const news=Crew.scope==="news";
-  $("crewJoinCard").hidden=!locked||news; $("crewScope").hidden=false;
-  $("newsBox").hidden=!news; $("newsJoin").hidden=!(news&&locked); $("newsShare").hidden=news&&(locked||!named); $("crewInviteCard").hidden=Crew.member!==true;
+  $("crewJoinCard").hidden=!locked; $("crewScope").hidden=locked; $("crewInviteCard").hidden=Crew.member!==true;
   $("crewNameCard").hidden=!known||named; $("crewForm").hidden=!known||!named||!Crew.compose;
   $("crewOpen").hidden=!known||!named||!!Crew.compose;
   $("crewAvNudge").hidden=!known||!named||!!Crew.meAv;
@@ -4272,15 +4287,13 @@ async function renderCrew(force){
   $("crewText").placeholder=`Share a place, a tip, a photo or a video from ${state.dest.name}`;
   if(!crewVisible()) return;
   crewChrome();
-  if(Crew.scope==="news") loadNews();
-  if(Crew.member===false&&Crew.scope==="news"){ $("crewFeed").innerHTML=""; $("crewMore").hidden=true; $("crewLoad").hidden=true; return; }
   if(Crew.member===false&&!force) return;   /* not a member yet: the invite code card is showing */
   drawCrew();
   if(Crew.posts&&!force) return;
   try{
     const d=await crewFetch(null);
     if(Crew.key!==k) return;
-    if(d.member===false){ Crew.member=false; Crew.posts=null; crewChrome(); if(Crew.scope==="news") $("crewFeed").innerHTML=""; return; }
+    if(d.member===false){ Crew.member=false; Crew.posts=null; crewChrome(); return; }
     Crew.member=true; Crew.posts=d.posts||[]; Crew.full=!!d.full; Crew.total=d.total||0; Crew.me=d.me||null; Crew.meAv=d.me_av||null; lsSet("lay.meAv",Crew.meAv); crewChrome(); drawCrew();
   }catch(e){ if(Crew.key===k&&!Crew.posts) $("crewFeed").innerHTML=`<div class="card"><p class="hint">${esc(e.message)}</p><button class="btn ghost" type="button" id="crewRetry" style="justify-self:start">Try again</button></div>`; }
 }
@@ -4325,16 +4338,52 @@ on("newsMore","click",async()=>{
   try{ const d=await fetchNews(News.items[News.items.length-1].at); if(News.key!==k) return; const add=d.items||[]; News.items=News.items.concat(add); News.more=add.length>=30; drawNews(); }
   catch(e){ toast(e.message); } finally{ News.busy=false; }
 });
+/* Crew talk on the News tab: posts with the category News, from every city */
+const NewsTalk={posts:null,state:null,busy:false};
+async function renderNews(){
+  loadNews();
+  const signed=!!DB.cloud;
+  const join=(t,btn,fn)=>{ $("newsJoin").hidden=false; $("newsJoinText").textContent=t; $("newsJoinBtn").textContent=btn; $("newsJoinBtn").onclick=fn; };
+  $("newsJoin").hidden=true; $("newsForm").hidden=true;
+  if(!signed){ $("newsFeed").innerHTML=""; join("Sign in to read and join crew talk about the news.","Create free account",()=>openAccountScreen("signup")); return; }
+  if(!NewsTalk.posts) $("newsFeed").innerHTML='<div class="post skel"></div>';
+  try{
+    const d=await rpc("crew_feed_view",{p_mode:"news",p_dest:null,p_before:null});
+    NewsTalk.posts=d.posts||[]; Crew.member=true; if(d.me){ Crew.me=d.me; Crew.meAv=d.me_av||Crew.meAv; }
+    $("newsForm").hidden=!Crew.me; $("newsAs").textContent=Crew.me?"Posting as "+Crew.me:"";
+    if(!Crew.me) join("Choose your crew name in the Crew tab to post.","Go to Crew",()=>showTab("crew"));
+    drawNewsTalk();
+  }catch(e){
+    NewsTalk.posts=null; $("newsFeed").innerHTML="";
+    join("Crew talk is for crew who joined with an invite code. Ask a colleague for one.","Enter an invite code",()=>showTab("crew"));
+  }
+}
+function drawNewsTalk(){
+  const f=$("newsFeed"); if(!NewsTalk.posts) return;
+  f.innerHTML=NewsTalk.posts.length?NewsTalk.posts.map(postHTML).join(""):`<div class="card"><h2>No crew talk yet</h2><p class="hint">Tap Discuss on a headline, or share airline news you heard about.</p></div>`;
+  loadImgs(f); f.querySelectorAll("img[data-photo]").forEach(i=>photoIO?photoIO.observe(i):loadPhoto(i));
+}
+on("newsFeed","click",e=>postClick(e,()=>NewsTalk.posts,id=>{ NewsTalk.posts=NewsTalk.posts.filter(p=>p.id!==id); drawNewsTalk(); }));
+on("newsFeed","submit",e=>commentSubmit(e,()=>NewsTalk.posts));
 on("newsList","click",e=>{
   const b=e.target.closest("[data-discuss]"); if(!b) return;
   const n=(News.items||[]).find(x=>x.id===b.dataset.discuss); if(!n) return;
-  if(Crew.member!==true){ toast("Crew talk is for crew who joined with an invite code."); return; }
-  if(!Crew.me){ toast("Choose your crew name first."); return; }
-  openComposer(); $("crewCat").value="News"; dealMode(); $("crewPlace").value="";
-  $("crewText").value=n.u.length<=300?n.t.slice(0,499-n.u.length)+" "+n.u:n.t.slice(0,500);
+  if($("newsForm").hidden){ toast(DB.cloud?"Crew talk is for crew who joined with an invite code.":"Sign in to join crew talk."); return; }
+  $("newsText").value=n.u.length<=300?n.t.slice(0,499-n.u.length)+" "+n.u:n.t.slice(0,500);
+  $("newsForm").scrollIntoView({behavior:"smooth",block:"center"}); setTimeout(()=>$("newsText").focus(),300);
 });
-on("newsShare","click",()=>{ if(!Crew.me){ toast("Choose your crew name first."); return; } openComposer(); $("crewCat").value="News"; dealMode(); });
-document.addEventListener("click",e=>{ const b=e.target.closest("[data-scope-go]"); if(!b) return; const t=$("crewScope").querySelector(`[data-scope="${b.dataset.scopeGo}"]`); if(t) t.click(); });
+on("newsForm","submit",async e=>{
+  e.preventDefault(); if(NewsTalk.busy) return;
+  const t=$("newsText").value.trim();
+  if(t.length<3) return fieldError("newsText","Write a few words.");
+  if((t.match(/(https?:\/\/|www\.)/gi)||[]).length>1) return fieldError("newsText","Posts can contain at most one link.");
+  const b=$("newsPost"); NewsTalk.busy=true; b.disabled=true; $("newsMsg").textContent="";
+  try{
+    await rpc("crew_post_add",{p_dest:destKey(),p_name:state.dest.name,p_cat:"News",p_body:t,p_place:null,p_rating:null,p_photo:null});
+    $("newsText").value=""; toast("Posted to crew talk."); Crew.key=null; await renderNews();
+  }catch(err){ $("newsMsg").textContent=err.message; }
+  finally{ NewsTalk.busy=false; b.disabled=false; }
+});
 /* ---------- crew only: join with an invite code, invite colleagues ---------- */
 on("crewJoinCard","submit",async e=>{
   e.preventDefault(); const code=$("crewCode").value.replace(/[\s-]/g,"").toUpperCase(); $("crewCode").value=code;
