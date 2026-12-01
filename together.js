@@ -224,6 +224,8 @@ function renderMe(){
   el("tgSignIn").hidden=signedIn();
   if(!cloudOn()){ el("tgSignIn").querySelector("p").textContent="Sharing rosters needs the online app at layoverlogbook.com."; el("tgSignBtn").hidden=true; }
   el("tgRead").disabled=!files.length||busy;
+  /* a roster uploaded on Today is used here too: no need to upload it again */
+  el("tgFromToday").hidden=!has; el("tgUpload").hidden=!!has; el("tgMonthField").hidden=!!has; el("tgReadRow").hidden=!!has;
 }
 function renderShare(){
   const code=mine&&mine.code;
@@ -417,6 +419,7 @@ el("tgInAdd").addEventListener("click",async()=>{
   catch(err){ el("tgInMsg").textContent=err.message; el("tgInAdd").disabled=false; }
 });
 el("tgInNo").addEventListener("click",closeIn); el("tgInBg").addEventListener("click",closeIn);
+el("tgGoToday").addEventListener("click",()=>{ if(typeof showTab==="function") showTab("today"); setTimeout(()=>{ const c=el("myRoster"); if(c) c.scrollIntoView({behavior:"smooth",block:"center"}); },150); });
 const tt=el("tgToday"); if(tt) tt.addEventListener("click",()=>{ if(typeof showTab==="function") showTab("rest","together"); });
 
 /* my roster changed in Roster check: redraw and share the new days */
