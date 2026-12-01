@@ -1475,7 +1475,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.4</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.5</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -5311,11 +5311,21 @@ function renderDuties(R){
 }
 
 /* ---- reading a roster picture (server function, Pro only) ---- */
+/* Phone screenshots are tall and the AI shrinks big pictures, which makes roster text too small to read.
+   So a tall screenshot is cut into overlapping pieces, each sharp enough to read. */
 async function shrink(file){
-  const bmp=await createImageBitmap(file); const s=Math.min(1,2000/Math.max(bmp.width,bmp.height));
-  const c=document.createElement("canvas"); c.width=Math.round(bmp.width*s); c.height=Math.round(bmp.height*s);
-  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
-  const url=c.toDataURL("image/jpeg",.85); return {type:"image/jpeg",data:url.slice(url.indexOf(",")+1)};
+  const bmp=await createImageBitmap(file,{imageOrientation:"from-image"});
+  const W=bmp.width, H=bmp.height, tileH=Math.round(W*1.3), out=[];
+  const parts=H>tileH*1.15?Math.min(4,Math.ceil(H/tileH)):1, step=parts>1?(H-tileH)/(parts-1):0, ov=parts>1?0:0;
+  for(let i=0;i<parts;i++){
+    const sy=parts>1?Math.round(i*step):0, sh=parts>1?Math.min(tileH,H-sy):H;
+    const sc=Math.min(1,1568/Math.max(W,sh));
+    const c=document.createElement("canvas"); c.width=Math.round(W*sc); c.height=Math.round(sh*sc);
+    const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(bmp,0,sy,W,sh,0,0,c.width,c.height);
+    const url=c.toDataURL("image/jpeg",.9); out.push({type:"image/jpeg",data:url.slice(url.indexOf(",")+1)});
+  }
+  if(bmp.close) bmp.close();
+  return out;
 }
 const canRead=()=>true;
 async function readRoster(){
@@ -5326,16 +5336,17 @@ async function readRoster(){
   try{
     let tok; try{ tok=await validToken(); }catch(e){ tok=null; }
     if(!tok){ msg("Sign in again to continue."); return; }
-    const images=await Promise.all(files.map(shrink));
+    const images=(await Promise.all(files.map(shrink))).flat().slice(0,8);
     let r; try{ r=await fetch(SB+"/functions/v1/roster-read",{method:"POST",headers:{apikey:SBKEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},
       body:JSON.stringify({images,airline:R.name,homeBase:R.homeBase,homeOffset:R.homeOffset,month:el("rcMonth").value,timeBasis:el("rcBasis").value})}); }
     catch(e){ msg("You're offline. Try again when you have a connection."); return; }
     let j=null; try{ j=await r.json(); }catch(e){}
-    if(r.status===429){ msg("You've read 10 rosters today. Try again tomorrow, or type duties in."); return; }
+    if(r.status===429){ msg(sink?"You've read 10 rosters today. Try again tomorrow.":"You've read 10 rosters today. Try again tomorrow, or type duties in."); return; }
     if(r.status===401){ msg("Sign in again to continue."); return; }
     if(r.status===503){ msg("Reading roster pictures isn't switched on yet. You can type duties in for now."); return; }
-    if(!r.ok||!j||!Array.isArray(j.duties)){ msg("Couldn't read that roster. Try a clearer screenshot, or type the duties in."); return; }
-    if(!j.duties.length){ msg("No duties found in that picture. Check it's your roster and try again."); return; }
+    if(j&&j.error==="too_long"){ msg("That's a lot of roster at once. Upload one or two screenshots at a time."); return; }
+    if(!r.ok||!j||!Array.isArray(j.duties)){ msg(sink?"Couldn't read that roster. Try again, or use a screenshot of the list view of your roster.":"Couldn't read that roster. Try a clearer screenshot, or type the duties in."); return; }
+    if(!j.duties.length){ msg(j.notRoster?"That doesn't look like a roster. Upload a screenshot of your roster's duties.":"No duties found in that picture. Check it's your roster and try again."); return; }
     roster=j.duties; save(); viewMonth=null; selDay=null; run();
     if(j.free&&window.rosterFreeUsed) window.rosterFreeUsed();
     msg(sink?`Read ${roster.length} duties from your roster. To fix one, use Full roster check.`:`Found ${roster.length} duties. Check them below and tap Edit to fix anything.`);

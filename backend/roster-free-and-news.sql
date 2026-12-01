@@ -181,3 +181,11 @@ begin
 end $$;
 revoke all on function public.roster_read_take() from public, anon;
 grant execute on function public.roster_read_take() to authenticated;
+
+-- Gives back the caller's latest roster read when reading failed, so failures don't use up the daily 10.
+create or replace function public.roster_read_refund()
+returns void language sql security definer set search_path = public as $$
+  delete from roster_reads where id = (select id from roster_reads where user_id = auth.uid() and at > now() - interval '10 minutes' order by at desc limit 1);
+$$;
+revoke all on function public.roster_read_refund() from public, anon;
+grant execute on function public.roster_read_refund() to authenticated;
