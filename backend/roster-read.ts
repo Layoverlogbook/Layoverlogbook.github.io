@@ -81,7 +81,7 @@ Rules: a return flight on a later day is a separate duty. If report time is miss
   const content: unknown[] = imgs.map((i: any) => ({ type: "image", source: { type: "base64", media_type: i.type, data: i.data } }));
   content.push({ type: "text", text: prompt });
 
-  // The duties come back through a tool call, so the answer is always valid JSON (no parsing of free text).
+  // The duties come back through a tool call, so the answer is structured JSON. (This model doesn't allow forcing the tool, so it's offered and the prompt asks for it.)
   const tool = {
     name: "save_roster",
     description: "Save every duty read from the roster, in date order.",
@@ -114,7 +114,7 @@ Rules: a return flight on a later day is a separate duty. If report time is miss
       method: "POST",
       headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
-        model: MODEL, max_tokens: 16000, tools: [tool], tool_choice: { type: "tool", name: "save_roster" },
+        model: MODEL, max_tokens: 16000, tools: [tool], tool_choice: { type: "auto" },
         messages: [{ role: "user", content }],
       }),
     });
