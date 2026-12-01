@@ -597,6 +597,25 @@ a.btn{text-decoration:none}
 .story.dealstory .pav{background:#BF3F0A}
 .cpill{display:flex;align-items:center;gap:10px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 6px;color:var(--muted);font:inherit;text-align:left;box-shadow:var(--shadow);cursor:pointer}
 .prolock.allowlock{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;background:var(--accent-soft)}
+.mr-now{display:grid;gap:4px;padding:12px 14px;border-radius:14px;background:var(--accent-soft)}
+.mr-now small{font-family:var(--mono);font-size:.6875rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.mr-now b{font-size:1.125rem;line-height:1.3}
+.mr-now span{font-size:.875rem;color:var(--muted)}
+.mr-list{list-style:none;margin:0;padding:0;display:grid}
+.mr-list li{display:grid;grid-template-columns:4.6rem 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
+.mr-list li:first-child{border-top:0}
+.mr-list .d{font-family:var(--mono);font-size:.75rem;color:var(--muted);padding-top:2px;line-height:1.35}
+.mr-list .f{font-family:var(--mono);font-size:.75rem;font-weight:600;background:var(--sub);border-radius:5px;padding:1px 6px;margin-right:6px}
+.mr-list .r{font-weight:600}
+.mr-list .c{display:block;font-size:.8125rem;color:var(--muted);margin-top:2px}
+.mr-list .off{color:var(--good);font-weight:600}
+.mr-list li.today .d{color:var(--accent);font-weight:700}
+.mr-acts{align-items:center}
+.swapimg{width:100%;max-height:46vh;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:#fff}
+#swapSheet{z-index:51;display:grid;gap:12px}
+#swapSheet[hidden]{display:none}
+#swapBg{z-index:50}
+#swapText{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .newsbox{display:grid;gap:12px}
 .newslist{list-style:none;margin:0;padding:0;display:grid}
 .newslist li{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
@@ -1456,7 +1475,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.3</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.4</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -1570,6 +1589,38 @@ body.touring .chat-root{display:none}
     <span class="pc-stamp" aria-hidden="true"><b></b></span>
     <a class="pc-credit" href="#" target="_blank" rel="noopener">Photo: Wikipedia</a>
   </figure>
+
+  <div class="card mr" id="myRoster">
+    <div class="cardhead"><h2>My roster</h2><span class="hint" id="mrBase"></span></div>
+    <div id="mrEmpty">
+      <p class="hint">Add screenshots of your roster. The app reads the flights and shows where you are, where you're going and what each airport code means.</p>
+      <div class="row"><button class="btn" type="button" id="mrAdd">Upload roster screenshots</button></div>
+    </div>
+    <div id="mrBody" hidden>
+      <div class="mr-now" id="mrNow"></div>
+      <ul class="mr-list" id="mrList"></ul>
+      <div class="row mr-acts">
+        <button class="btn" type="button" id="mrPic">Roster picture</button>
+        <button class="btn ghost" type="button" id="mrSwap">Post to swaps</button>
+        <button class="btn ghost" type="button" id="mrNew">New roster</button>
+        <button class="linkbtn" type="button" data-pro-go="rest|roster">Full roster check</button>
+      </div>
+    </div>
+    <p class="hint" id="mrMsg" role="status"></p>
+    <input type="file" id="mrFile" accept="image/*" multiple hidden>
+    <p class="note" style="margin:0">Hide your name and staff number first. Pictures aren't stored.</p>
+  </div>
+
+  <div class="sheet" id="swapSheet" hidden role="dialog" aria-modal="true" aria-labelledby="swapTitle">
+    <h2 id="swapTitle">Post to the swap group</h2>
+    <p class="hint" id="swapWho"></p>
+    <img id="swapImg" alt="Your roster picture" class="swapimg">
+    <label class="field"><span class="label">What would you like to swap?</span><textarea id="swapText" rows="3" maxlength="400" placeholder="e.g. Swap my London on 12 Dec for any layover 15–20 Dec"></textarea></label>
+    <p class="hint" id="swapMsg" aria-live="polite"></p>
+    <div class="row"><button class="btn" type="button" id="swapPost">Post</button><button class="btn ghost" type="button" id="swapClose">Cancel</button></div>
+    <p class="hint" style="font-size:.8125rem">Only crew who joined with an invite code see swap posts. Always agree swaps through your airline's official process.</p>
+  </div>
+  <div class="backdrop" id="swapBg" hidden></div>
 
   <button type="button" class="tg-today" id="tgToday">
     <span class="tg-today-ico" aria-hidden="true"><i></i><i></i></span>
@@ -1716,6 +1767,7 @@ body.touring .chat-root{display:none}
       <button type="button" data-scope="all" aria-selected="false">Everywhere</button>
       <button type="button" data-scope="following" aria-selected="false">Following</button>
       <button type="button" data-scope="deals" aria-selected="false">Deals</button>
+      <button type="button" data-scope="swaps" aria-selected="false">Swaps</button>
     </div>
   </div>
   <div class="card guesthero" id="crewGuest" hidden>
@@ -4063,11 +4115,11 @@ const posterOf=p=>String(p).replace(/\.(mp4|mov)$/i,".jpg");
 const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.200A4.3 4.3 0 0 1 12 7.600a4.3 4.3 0 0 1 7.5 2.700c0 5.600-7.5 10.200-7.5 10.200z"/></svg>';
 const BUBBLE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5a2 2 0 0 1-2-2z"/></svg>';
 function crewVisible(){ const s=$("tab-crew"); return !!s&&!s.hidden; }
-const crewKey=()=>Crew.scope==="all"?"*":Crew.scope==="following"?"@following":Crew.scope==="news"?"#news":Crew.scope==="deals"?"$deals:"+(Crew.dealsAll?"*":destKey()):destKey();
+const crewKey=()=>Crew.scope==="swaps"?"~swaps:"+(Crew.swapsAll?"*":swapKey()):Crew.scope==="all"?"*":Crew.scope==="following"?"@following":Crew.scope==="news"?"#news":Crew.scope==="deals"?"$deals:"+(Crew.dealsAll?"*":destKey()):destKey();
 /* Which posts to load for the chosen tab: this city, everywhere, people I follow, or deals */
 function crewFetch(before){
   if(Crew.scope==="following") return rpc("crew_feed_view",{p_mode:"following",p_dest:null,p_before:before});
-  if(Crew.scope==="news") return rpc("crew_feed_view",{p_mode:"news",p_dest:null,p_before:before});
+  if(Crew.scope==="swaps") return rpc("crew_feed_view",{p_mode:"swaps",p_dest:Crew.swapsAll?null:swapKey(),p_before:before});
   if(Crew.scope==="deals") return rpc("crew_feed_view",{p_mode:"deals",p_dest:Crew.dealsAll?null:destKey(),p_before:before});
   return rpc("crew_feed",{p_dest:Crew.scope==="all"?null:destKey(),p_before:before});
 }
@@ -4186,8 +4238,10 @@ function postHTML(x){
 function drawCrew(){
   const f=$("crewFeed");
   if(!Crew.posts){ f.innerHTML='<div class="post skel"></div><div class="post skel"></div>'; $("crewMore").hidden=true; $("crewLoad").hidden=true; return; }
-  const bar=Crew.scope!=="deals"?"":`<div class="dealbar"><span class="hint">${Crew.dealsAll?"Deals in every city":"Deals in "+esc(state.dest.name)}</span><span class="row"><button class="btn ghost" type="button" data-dealsall>${Crew.dealsAll?"Only "+esc(state.dest.name):"Every city"}</button><button class="btn" type="button" data-sharedeal>Share a deal</button></span></div>`;
-  const empty=Crew.scope==="news"?`<div class="card"><h2>No crew talk yet</h2><p class="hint">Tap Discuss on a headline, or share airline news you heard about.</p></div>`
+  const bar=Crew.scope==="swaps"?`<div class="dealbar"><span class="hint">${Crew.swapsAll?"Swaps from every airline and base":"Swaps for "+esc(swapName())}</span><span class="row"><button class="btn ghost" type="button" data-swapsall>${Crew.swapsAll?"Only "+esc(swapName()):"Every airline"}</button><button class="btn" type="button" data-swapgo>Post my roster</button></span></div>`
+    :Crew.scope!=="deals"?"":`<div class="dealbar"><span class="hint">${Crew.dealsAll?"Deals in every city":"Deals in "+esc(state.dest.name)}</span><span class="row"><button class="btn ghost" type="button" data-dealsall>${Crew.dealsAll?"Only "+esc(state.dest.name):"Every city"}</button><button class="btn" type="button" data-sharedeal>Share a deal</button></span></div>`;
+  const empty=Crew.scope==="swaps"?`<div class="card"><h2>No swaps ${Crew.swapsAll?"yet":"for "+esc(swapName())+" yet"}</h2><p class="hint">Upload your roster on Today, then post its picture here with the trips you'd like to swap.</p></div>`
+    :Crew.scope==="news"?`<div class="card"><h2>No crew talk yet</h2><p class="hint">Tap Discuss on a headline, or share airline news you heard about.</p></div>`
     :Crew.scope==="following"?`<div class="card"><h2>Follow crew you like</h2><p class="hint">Tap a name or photo on any post to see their profile and follow them. Their posts from every city show up here.</p></div>`
     :Crew.scope==="deals"?`<div class="card"><h2>No crew deals ${Crew.dealsAll?"yet":"in "+esc(state.dest.name)+" yet"}</h2><p class="hint">Know a place that gives crew a discount? Share it, and help the next crew save.</p></div>`
     :`<div class="card"><h2>Nothing ${Crew.scope==="all"?"shared":"from "+esc(state.dest.name)} yet</h2><p class="hint">Be the first to share a tip.</p></div>`;
@@ -4337,6 +4391,139 @@ on("newsForm","submit",async e=>{
   }catch(err){ $("newsMsg").textContent=err.message; }
   finally{ NewsTalk.busy=false; b.disabled=false; }
 });
+/* ---------- My roster on Today: read the roster, where you are now, what's next, roster picture, swap group ---------- */
+const AIRLINE_CODES={qatar:["QR","Qatar Airways"],emirates:["EK","Emirates"],etihad:["EY","Etihad"],singapore:["SQ","Singapore Airlines"],easa:["EU","European airlines"],faa:["US","US airlines"]};
+function myAirline(){ const R=window.RosterCheck; return AIRLINE_CODES[R?R.ruleId:"qatar"]||["QR","Qatar Airways"]; }
+function myBase(){ const R=window.RosterCheck; return ((R&&R.rules().homeBase)||Home.code||"DOH").toUpperCase(); }
+function swapKey(){ return "SWAP:"+myAirline()[0]+":"+myBase(); }
+function swapName(){ return myAirline()[1]+" · "+myBase(); }
+const apName=c=>{ const d=DESTS.find(x=>x.code===c); return d?d.name:""; };
+const apLabel=c=>{ const n=apName(c); return n?`${c} ${n}`:c; };
+function rosterView(){
+  const R=window.RosterCheck, res=R&&R.result; if(!res||!res.duties.length) return null;
+  const rules=R.rules(), base=(rules.homeBase||"").toUpperCase(), off=rules.homeOffset;
+  const ds=res.duties, now=Date.now();
+  const local=(t,o)=>new Date(t+(o??off)*36e5);
+  const day=(t,o)=>local(t,o).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});
+  const hm=(t,o)=>local(t,o).toISOString().slice(11,16);
+  const codes=d=>(d.route||"").toUpperCase().split("-").map(x=>x.trim()).filter(Boolean);
+  const fly=ds.filter(d=>d.kind==="FLY");
+  let where, detail="";
+  const cur=ds.find(d=>d.report<=now&&now<=d.release);
+  const prevFly=fly.filter(d=>d.release<now).pop(), nextFly=fly.find(d=>d.report>now);
+  if(cur&&cur.kind==="FLY"){ const c=codes(cur); where=`On duty: ${cur.flights||"flight"} ${c.join(" → ")}`; detail=`${c.map(apLabel).join(" → ")} · release ${hm(cur.release,cur.destUtcOffset)} local`; }
+  else if(cur){ where={"SBY-A":"On airport standby","SBY-H":"On home standby",TRN:"Training",OFF:"Day off",LEAVE:"On leave"}[cur.kind]||"On duty"; detail=`At base, ${apLabel(base)}`; }
+  else if(prevFly&&prevFly.endsAtHomeBase===false){ const c=codes(prevFly), at=c[c.length-1]; where=`In ${apName(at)||at} (${at})`;
+    detail=nextFly?`Until ${nextFly.flights||"your next flight"} on ${day(nextFly.report,nextFly.originUtcOffset)}, report ${hm(nextFly.report,nextFly.originUtcOffset)} local`:"Layover"; }
+  else if(!prevFly&&nextFly&&now<ds[0].report){ where=`At base, ${apLabel(base)}`; detail="Your roster starts "+day(ds[0].report); }
+  else { const offToday=ds.find(d=>(d.kind==="OFF"||d.kind==="LEAVE")&&RosterEngine.dayKey(d.report,off)===RosterEngine.dayKey(now,off)); where=offToday?(offToday.kind==="OFF"?"Day off at base":"On leave"):`At base, ${apLabel(base)}`; detail=offToday?apLabel(base):""; }
+  const onLayover=!cur&&prevFly&&prevFly.endsAtHomeBase===false;
+  if(nextFly&&!(cur&&cur.kind==="FLY")&&!onLayover){ const c=codes(nextFly); detail+=(detail?" · ":"")+`Next: ${nextFly.flights||"flight"} to ${apName(c[c.length-1])||c[c.length-1]} on ${day(nextFly.report)}`; }
+  const todayK=RosterEngine.dayKey(now,off);
+  const rows=ds.map((d,i)=>{
+    const c=codes(d), k=RosterEngine.dayKey(d.report,off);
+    let nights="";
+    if(d.kind==="FLY"&&d.endsAtHomeBase===false){ const nx=fly.find(x=>x.report>d.release); if(nx){ const h=(nx.report-d.release)/36e5; nights=Math.max(1,Math.round(h/24)); } }
+    return {d,c,k,date:day(d.report,d.originUtcOffset),rep:hm(d.report,d.originUtcOffset)+" local",nights,today:k===todayK,past:d.release<now&&k!==todayK};
+  });
+  return {base,where,detail,rows,first:ds[0],last:ds[ds.length-1],day,off};
+}
+function drawMyRoster(){
+  const v=rosterView();
+  $("mrEmpty").hidden=!!v; $("mrBody").hidden=!v; $("mrBase").textContent=v?"Base "+apLabel(v.base):"";
+  if(!v) return;
+  $("mrNow").innerHTML=`<small>Now, as per your roster</small><b>${esc(v.where)}</b>${v.detail?`<span>${esc(v.detail)}</span>`:""}`;
+  const up=v.rows.filter(r=>!r.past).slice(0,8);
+  const rowHTML=r=>{
+    const d=r.d;
+    const what=d.kind==="FLY"?`<span class="f">${esc(d.flights||"Flight")}</span><span class="r">${esc(r.c.join(" → "))}</span><span class="c">${esc(r.c.map(apLabel).join(" → "))}${r.nights?` · ${r.nights} ${r.nights===1?"night":"nights"}`:""} · report ${r.rep}</span>`
+      :d.kind==="OFF"?`<span class="off">Day off</span>`:`<span class="r">${esc({"SBY-A":"Airport standby","SBY-H":"Home standby",TRN:"Training",LEAVE:"Leave"}[d.kind]||d.kind)}</span><span class="c">report ${r.rep}</span>`;
+    return `<li class="${r.today?"today":""}"><span class="d">${r.today?"Today":esc(r.date)}</span><div>${what}</div></li>`;
+  };
+  $("mrList").innerHTML=up.length?up.map(rowHTML).join(""):`<li><span class="d"></span><div class="hint">No more duties on this roster. Upload your next one.</div></li>`;
+}
+on("mrAdd","click",()=>$("mrFile").click()); on("mrNew","click",()=>$("mrFile").click());
+on("mrFile","change",async e=>{
+  const list=[...e.target.files]; e.target.value=""; if(!list.length||!window.RosterCheck) return;
+  $("mrAdd").disabled=true;
+  try{ await RosterCheck.readFiles(list,(t,spin)=>{ $("mrMsg").innerHTML=(spin?'<span class="rc-spin"></span>':"")+esc(t); }); }
+  finally{ $("mrAdd").disabled=false; drawMyRoster(); }
+});
+window.addEventListener("lay-roster",()=>setTimeout(drawMyRoster,0));
+setTimeout(drawMyRoster,0); setInterval(()=>{ if(!$("tab-today").hidden) drawMyRoster(); },5*60e3);
+
+/* Roster picture: every duty with flight numbers, IATA codes and city names, drawn on a canvas */
+function rosterCanvas(){
+  const v=rosterView(); if(!v) return null;
+  const rows=v.rows, W=1080, pad=56, rowH=86, head=230, foot=96, H=head+rows.length*rowH+foot;
+  const c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d");
+  const F=(w,sz)=>`${w} ${sz}px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+  g.fillStyle="#ffffff"; g.fillRect(0,0,W,H);
+  g.fillStyle="#13213A"; g.fillRect(0,0,W,head-40);
+  g.fillStyle="#F5B731"; g.font=F(700,30); g.fillText("LAYOVER LOGBOOK",pad,70);
+  g.fillStyle="#ffffff"; g.font=F(800,54); g.fillText("My roster",pad,135);
+  g.font=F(500,28); g.fillStyle="#C9D3E6";
+  g.fillText(`${myAirline()[1]} · base ${apLabel(v.base)} · ${v.day(v.first.report)} to ${v.day(v.last.report)}`,pad,176);
+  let y=head;
+  rows.forEach((r,i)=>{
+    const d=r.d;
+    if(i%2){ g.fillStyle="#F4F6FA"; g.fillRect(0,y,W,rowH); }
+    g.fillStyle="#5B6678"; g.font=F(600,26); g.fillText(r.date,pad,y+52);
+    const x=pad+190;
+    if(d.kind==="FLY"){
+      g.fillStyle="#13213A"; g.font=F(800,30); g.fillText(r.c.join(" → "),x,y+40);
+      g.fillStyle="#5B6678"; g.font=F(500,22);
+      const names=r.c.map(cd=>apName(cd)||cd).join(" → ");
+      g.fillText(`${d.flights||""}  ·  ${names}${r.nights?`  ·  ${r.nights} ${r.nights===1?"night":"nights"}`:""}`.slice(0,70),x,y+72);
+    }else{
+      g.fillStyle=d.kind==="OFF"?"#13774A":"#13213A"; g.font=F(700,28);
+      g.fillText({OFF:"Day off","SBY-A":"Airport standby","SBY-H":"Home standby",TRN:"Training",LEAVE:"Leave"}[d.kind]||d.kind,x,y+52);
+    }
+    y+=rowH;
+  });
+  g.fillStyle="#E2E6EE"; g.fillRect(0,y,W,2);
+  g.fillStyle="#5B6678"; g.font=F(500,24); g.fillText("Made with Layover Logbook · layoverlogbook.com",pad,y+60);
+  return c;
+}
+const canvasBlob=(c,type,q)=>new Promise(ok=>c.toBlob(ok,type,q));
+on("mrPic","click",async()=>{
+  const c=rosterCanvas(); if(!c) return;
+  const blob=await canvasBlob(c,"image/png"), name="my-roster.png";
+  try{
+    const f=new File([blob],name,{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:"My roster"}); return; }
+  }catch(e){ if(e&&e.name==="AbortError") return; }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },2000);
+  toast("Roster picture saved.");
+});
+let swapBlob=null;
+async function openSwap(){
+  if(!DB.cloud){ toast("Sign in first to post in the swap group."); openAccountScreen("signin"); return; }
+  const c=rosterCanvas(); if(!c){ toast("Upload your roster on Today first."); showTab("today"); setTimeout(()=>$("myRoster").scrollIntoView({behavior:"smooth",block:"center"}),150); return; }
+  swapBlob=await canvasBlob(c,"image/jpeg",.9);
+  $("swapImg").src=URL.createObjectURL(swapBlob); $("swapWho").textContent="Posting to "+swapName()+" swaps"+(Crew.me?" as "+Crew.me:"");
+  $("swapMsg").textContent=""; $("swapSheet").hidden=false; $("swapBg").hidden=false;
+}
+function closeSwap(){ $("swapSheet").hidden=true; $("swapBg").hidden=true; }
+on("mrSwap","click",openSwap); on("swapClose","click",closeSwap); on("swapBg","click",closeSwap);
+on("swapPost","click",async()=>{
+  const t=$("swapText").value.trim(), b=$("swapPost");
+  if(t.length<3) return fieldError("swapText","Say which trips you'd like to swap.");
+  if((t.match(/(https?:\/\/|www\.)/gi)||[]).length) return fieldError("swapText","Leave links out of swap posts.");
+  b.disabled=true; b.textContent="Posting…"; $("swapMsg").textContent="";
+  const path=DB.cloud.uid+"/"+crypto.randomUUID()+".jpg";
+  try{
+    const r=await sbStore("POST","crew-photos/"+path,{headers:{"Content-Type":"image/jpeg"},body:swapBlob});
+    if(!r.ok) throw new Error("The upload didn't finish. Check your connection and try again.");
+    try{ await rpc("crew_post_add",{p_dest:swapKey(),p_name:swapName(),p_cat:"Swap",p_body:t,p_place:null,p_rating:null,p_photo:path}); }
+    catch(err){ sbStore("DELETE","crew-photos/"+path).catch(()=>{}); throw err; }
+    $("swapText").value=""; closeSwap(); toast("Posted to the swap group.");
+    Crew.scope="swaps"; Crew.swapsAll=false; Crew.key=null;
+    showTab("crew"); $("crewScope").querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",x.dataset.scope==="swaps"));
+  }catch(err){ $("swapMsg").textContent=err.message; }
+  finally{ b.disabled=false; b.textContent="Post"; }
+});
+
 /* ---------- crew only: join with an invite code, invite colleagues ---------- */
 on("crewJoinCard","submit",async e=>{
   e.preventDefault(); const code=$("crewCode").value.replace(/[\s-]/g,"").toUpperCase(); $("crewCode").value=code;
@@ -4475,6 +4662,8 @@ async function sharePost(x){
 on("crewFeed","click",async e=>{
   if(e.target.closest("#crewRetry")){ renderCrew(true); return; }
   if(e.target.closest("[data-dealsall]")){ Crew.dealsAll=!Crew.dealsAll; renderCrew(); return; }
+  if(e.target.closest("[data-swapsall]")){ Crew.swapsAll=!Crew.swapsAll; renderCrew(); return; }
+  if(e.target.closest("[data-swapgo]")){ openSwap(); return; }
   if(e.target.closest("[data-sharedeal]")){ startDeal(); return; }
   await postClick(e,()=>Crew.posts,id=>{ Crew.posts=Crew.posts.filter(p=>p.id!==id); Crew.total=Math.max(0,Crew.total-1); drawCrew(); });
 });
@@ -5149,12 +5338,13 @@ async function readRoster(){
     if(!j.duties.length){ msg("No duties found in that picture. Check it's your roster and try again."); return; }
     roster=j.duties; save(); viewMonth=null; selDay=null; run();
     if(j.free&&window.rosterFreeUsed) window.rosterFreeUsed();
-    msg(isLocked()?`Found ${roster.length} duties. Here's where your roster takes you.`:`Found ${roster.length} duties. Check them below and tap Edit to fix anything.`);
-    el(isLocked()?"rcReport":"rcResults").scrollIntoView({behavior:"smooth"});
+    msg(sink?`Read ${roster.length} duties from your roster. To fix one, use Full roster check.`:`Found ${roster.length} duties. Check them below and tap Edit to fix anything.`);
+    if(!sink) el(isLocked()?"rcReport":"rcResults").scrollIntoView({behavior:"smooth"});
   }catch(e){ msg("Couldn't read that roster. Try a clearer screenshot, or type the duties in."); }
   finally{ btn.disabled=!files.length; }
 }
-function msg(t,spin){ el("rcMsg").innerHTML=(spin?'<span class="rc-spin"></span>':"")+esc(t); }
+let sink=null;
+function msg(t,spin){ el("rcMsg").innerHTML=(spin?'<span class="rc-spin"></span>':"")+esc(t); if(sink) sink(t,spin); }
 
 /* ---- edit sheet ---- */
 const toIn=(iso,off)=>iso?RC.toLocal(+new Date(iso),off).toISOString().slice(0,16):"";
@@ -5232,7 +5422,10 @@ function init(){
 function shift(n){ const [y,m]=viewMonth.split("-").map(Number); viewMonth=new Date(Date.UTC(y,m-1+n,1)).toISOString().slice(0,7); renderCal(rules()); }
 init();
 /* Off together reads a roster too: pick it up here without a reload */
-window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; selDay=null; run(); },rules};
+window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; selDay=null; run(); },rules,
+  get result(){ return result; }, get ruleId(){ return ruleId; },
+  /* Read roster pictures from elsewhere (the Today card). say(text,busy) gets the progress messages. */
+  async readFiles(list,say){ files=[...list].slice(0,4); sink=say||null; try{ await readRoster(); }finally{ sink=null; files=[]; el("rcThumbs").innerHTML=""; el("rcDrop").classList.remove("has"); el("rcRead").disabled=true; } }};
 })();
 
 </script>
