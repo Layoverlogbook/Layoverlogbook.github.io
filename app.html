@@ -641,6 +641,9 @@ a.btn{text-decoration:none}
 .mr-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .mr-daydet{padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:.875rem;line-height:1.45}
 .mr-daydet b{display:block;margin-bottom:2px}
+.mr-fix{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.mr-fix .row{gap:8px;flex-wrap:nowrap}
+.mr-fix input{flex:1;min-width:0;text-transform:uppercase;font-family:var(--mono)}
 .xnews{padding-bottom:90px;grid-template-columns:minmax(0,1fr)}
 .xnews>*,#xHead>*,#xTalk>*{min-width:0}
 .xhead{position:sticky;top:var(--hdr-h,60px);z-index:5;background:color-mix(in srgb,var(--bg,#fff) 86%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);margin:0 -16px;padding:0 16px;border-bottom:1px solid var(--line)}
@@ -1564,7 +1567,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.8</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.9</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -4595,14 +4598,17 @@ function rosterDaysMap(v){
   });
   fly.forEach((d,i)=>{
     const c=codes(d), k=K(d.report), from=c[0]||"", to=c[c.length-1]||"";
+    const guess=(d.estimated||[]).includes("route"), noTime=(d.estimated||[]).includes("reportUtc"), q=guess?"?":"";
+    if(!c.length){ put(k,{type:"fly",t1:(d.flights||"Flight").split("/")[0].replace(/^[A-Z]{2}(?=\d)/,""),t2:"Tap: add airports",t3:"",flights:d.flights||"",prio:3,det:`${d.flights||"Flight"} · airports not known yet`,fix:d.flights||"",route:""}); return; }
     const away=d.endsAtHomeBase===false, back=from!==base&&to===base, turn=!away&&from===base&&c.length>2;
     const shown=back?from:turn?(c.filter(x=>x!==base)[0]||to):to;
     const det=`${d.flights||"Flight"} · ${c.map(apLabel).join(" → ")}\nReport ${hm(d.report,d.originUtcOffset)} local · release ${hm(d.release,d.destUtcOffset)} local`;
-    put(k,{type:"fly",t1:back?base:shown,t2:back?"from "+(apName(from)||from):(apName(shown)||(turn?"Turnaround":"")),t3:hm(d.report,d.originUtcOffset),flights:d.flights||"",prio:3,det,route:c.join("-")});
+    put(k,{type:"fly",t1:(back?base:shown)+q,t2:back?"from "+(apName(from)||from)+q:(apName(shown)||(turn?"Turnaround":""))+q,t3:noTime?"":hm(d.report,d.originUtcOffset),flights:d.flights||"",prio:3,
+      det:(noTime?`${d.flights||"Flight"} · ${c.map(apLabel).join(" → ")}`:det)+(guess?"\nAirports are a best guess: tap Fix airports if they're wrong.":"")+(noTime?"\nTimes are estimated: your crew app showed none.":""),fix:d.flights||"",route:c.join("-")});
     if(away){
       const next=fly.slice(i+1).find(x=>x.report>d.release); if(!next) return;
       let kk=addDays(k,1); const endK=K(next.report);
-      for(let g=0;kk<endK&&g<12;g++,kk=addDays(kk,1)) put(kk,{type:"lay",t1:to,t2:apName(to)||"Layover",prio:2,det:`Layover in ${apLabel(to)} · next ${next.flights||"flight"} reports ${hm(next.report,next.originUtcOffset)} local on ${local(next.report,next.originUtcOffset).toISOString().slice(0,10)}`});
+      for(let g=0;kk<endK&&g<12;g++,kk=addDays(kk,1)) put(kk,{type:"lay",t1:to+q,t2:(apName(to)||"Layover")+q,prio:2,det:`Layover in ${apLabel(to)} · next ${next.flights||"flight"} reports ${hm(next.report,next.originUtcOffset)} local on ${local(next.report,next.originUtcOffset).toISOString().slice(0,10)}`});
     }
   });
   return map;
@@ -4627,9 +4633,20 @@ function drawMrCalendar(v){
   $("mrCal").innerHTML=`<div class="mr-cal">${h}</div><div class="mr-legend"><span><i style="background:#13213A"></i>Flight (report time)</span><span><i style="background:#DCE6FA"></i>Layover</span><span><i style="background:#D9F2E4"></i>Off</span><span><i style="background:#FFF1D6"></i>Standby / training</span></div>`;
   const det=$("mrDay");
   if(mrSel&&mrSel.slice(0,7)===mrMonth){ const e=map[mrSel]; det.hidden=false;
-    det.innerHTML=`<b>${esc(new Date(mrSel+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"}))}</b>${esc(e?e.det:"At base, "+apLabel(v.base)).replace(/\n/g,"<br>")}`; }
+    det.innerHTML=`<b>${esc(new Date(mrSel+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"}))}</b>${esc(e?e.det:"At base, "+apLabel(v.base)).replace(/\n/g,"<br>")}`
+      +(e&&e.fix?`<form class="mr-fix" data-fixf="${esc(e.fix)}"><label class="label" for="mrFixIn">Airports for ${esc(e.fix)}</label><div class="row"><input id="mrFixIn" value="${esc(e.route)}" placeholder="e.g. DOH-LHR" autocapitalize="characters" maxlength="15"><button class="btn" type="submit">Save</button></div><span class="hint">Your fix helps every crew member who flies ${esc(e.fix.split("/")[0])}.</span></form>`:""); }
   else det.hidden=true;
 }
+on("mrDay","submit",async e=>{
+  const f=e.target.closest("[data-fixf]"); if(!f) return; e.preventDefault();
+  const flights=f.dataset.fixf, route=$("mrFixIn").value.toUpperCase().replace(/[^A-Z]+/g,"-").replace(/^-|-$/g,"");
+  const codes=route.split("-"), fs=flights.split("/");
+  if(!/^[A-Z]{3}(-[A-Z]{3}){1,3}$/.test(route)) return fieldError("mrFixIn","Use airport codes like DOH-LHR, or DOH-KWI-DOH for a turnaround.");
+  window.RosterCheck.setRoute(flights,route);
+  /* teach everyone: one leg per flight number */
+  if(DB.cloud) for(let i=0;i<fs.length;i++){ const leg=fs.length===1?route:(codes[i]&&codes[i+1]?codes[i]+"-"+codes[i+1]:""); if(leg) rpc("flight_route_set",{p_flight:fs[i],p_route:leg}).catch(()=>{}); }
+  toast("Saved. Your roster and picture now show "+codes.map(c=>apName(c)||c).join(" → ")+".");
+});
 on("mrCal","click",e=>{ const b=e.target.closest("[data-mrday]"); if(!b) return; mrSel=mrSel===b.dataset.mrday?null:b.dataset.mrday; drawMyRoster(); });
 on("mrPrev","click",()=>{ const v=rosterView(); if(!v) return; const ms=mrMonths(v), i=ms.indexOf(mrMonth); if(i>0){ mrMonth=ms[i-1]; mrSel=null; drawMyRoster(); } });
 on("mrNext","click",()=>{ const v=rosterView(); if(!v) return; const ms=mrMonths(v), i=ms.indexOf(mrMonth); if(i<ms.length-1){ mrMonth=ms[i+1]; mrSel=null; drawMyRoster(); } });
@@ -5686,6 +5703,12 @@ function shift(n){ const [y,m]=viewMonth.split("-").map(Number); viewMonth=new D
 init();
 /* Off together reads a roster too: pick it up here without a reload */
 window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; selDay=null; run(); },rules,
+  /* A crew member fixed the airports of a flight: update every duty with those flight numbers. */
+  setRoute(flights,route){
+    const base=(rules().homeBase||"").toUpperCase(), codes=route.split("-"), key=String(flights).toUpperCase();
+    roster.forEach(d=>{ if(d.kind==="FLY"&&String(d.flights||"").toUpperCase()===key){ d.route=route; d.endsAtHomeBase=codes[codes.length-1]===base; d.estimated=(d.estimated||[]).filter(x=>x!=="route"); d.routeSource="crew"; } });
+    save(); run();
+  },
   get result(){ return result; }, get ruleId(){ return ruleId; },
   /* Read roster pictures from elsewhere (the Today card). say(text,busy) gets the progress messages. */
   async readFiles(list,say){ files=[...list].slice(0,4); sink=say||null; try{ await readRoster(); }finally{ sink=null; files=[]; el("rcThumbs").innerHTML=""; el("rcDrop").classList.remove("has"); el("rcRead").disabled=true; } }};

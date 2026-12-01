@@ -4,6 +4,7 @@
 //
 // Needs one secret, set in Supabase > Edge Functions > Secrets:
 //   ANTHROPIC_API_KEY = your key from console.anthropic.com
+// Optional: AERODATABOX_KEY (rapidapi.com) to look up the airports of flight numbers.
 // The function checks the caller's sign-in itself, so it is deployed with JWT verification off.
 
 const MODEL = "claude-sonnet-5-5";
@@ -76,6 +77,13 @@ Each duty:
  "originUtcOffset": number, "destUtcOffset": number (UTC offset of the last airport of this duty),
  "endsAtHomeBase": true|false,
  "estimated": [names of any fields you had to guess]}
+Airline crew apps often show the roster as a month CALENDAR with no airports and no times (for example the Qatar Airways crew app):
+- A coloured bar with a number such as "1150C", "029C" or "858C" is a flight/trip number. Drop the trailing letter (C is a crew marker) and add the airline's code: "029C" for Qatar Airways is QR29, "1150C" is QR1150. Write flights like "QR29".
+- A bar that spans several days is a trip with a layover: the first day is the outbound flight from base, the last day is the return flight to base (the return flight number is usually the outbound number + 1, e.g. QR29 out, QR30 back). Make two FLY duties: outbound (endsAtHomeBase false) on the first day, return (endsAtHomeBase true) on the last day.
+- A bar on a single day is a turnaround (out and back the same day, e.g. QR1126/QR1127 DOH-XXX-DOH) unless it continues into the next day.
+- OFF, AOFF, DO, ADO, RDO = day off (OFF). AL, LV = LEAVE. PSBY, HSBY = home standby (SBY-H); ASBY = airport standby (SBY-A). TRN, CRM, SEP, GRD = training (TRN).
+- "LOCAL" means times are local.
+- If the calendar shows no airports, fill route from your knowledge of that airline's flight numbers and put "route" in estimated. If you have no idea, leave route empty. If there are no times, use typical times for that flight and put "reportUtc" and "releaseUtc" in estimated.
 Rules: a return flight on a later day is a separate duty. If report time is missing, use first departure minus 75 minutes. If release is missing, use last arrival plus 30 minutes. If a day shows only OFF/leave, make an OFF or LEAVE object covering that local day. Ignore hotel and transport lines. Don't add duties that aren't on the roster. If the pictures are not a roster, call save_roster with an empty list and notRoster true.`;
 
   const content: unknown[] = imgs.map((i: any) => ({ type: "image", source: { type: "base64", media_type: i.type, data: i.data } }));
@@ -137,5 +145,65 @@ Rules: a return flight on a later day is a separate duty. If report time is miss
   }
   duties = (duties as any[]).filter((d) => d && typeof d === "object" && d.kind && d.reportUtc && d.releaseUtc);
   if (!(duties as any[]).length) { await refund(); return json({ duties: [], notRoster: !!call?.input?.notRoster }); }
+  AIRLINE_CODE = /emirates/i.test(airline) ? "EK" : /etihad/i.test(airline) ? "EY" : /singapore/i.test(airline) ? "SQ" : "QR";
+  try { await fillRoutes(duties as any[], base, auth, anon); } catch (e) { console.warn("routes", String(e)); }
   return json({ duties: (duties as any[]).slice(0, 120) });
 });
+
+// ---------- Airports for each flight number ----------
+// 1) Routes crew have confirmed in the app (shared table flight_routes) always win.
+// 2) If an AeroDataBox key is set (secret AERODATABOX_KEY, from rapidapi.com), unknown flights are looked up and cached.
+// 3) Otherwise the AI's own guess stays, marked as estimated so the app shows it with a "?".
+let AIRLINE_CODE = "QR";
+const normFlight = (f: string) => {
+  const m = String(f || "").toUpperCase().replace(/\s/g, "").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/);
+  return m ? (m[1] || AIRLINE_CODE) + String(+m[2]) : "";
+};
+async function fillRoutes(duties: any[], base: string, auth: string, anon: string) {
+  const URL_ = Deno.env.get("SUPABASE_URL");
+  const fly = duties.filter((d) => d.kind === "FLY");
+  const all = [...new Set(fly.flatMap((d) => String(d.flights || "").split("/").map(normFlight).filter(Boolean)))].slice(0, 60);
+  if (!all.length) return;
+  const r = await fetch(`${URL_}/rest/v1/rpc/flight_routes_get`, {
+    method: "POST", headers: { apikey: anon, Authorization: auth, "Content-Type": "application/json" }, body: JSON.stringify({ p_flights: all }),
+  });
+  const known: Record<string, { route: string; source: string }> = r.ok ? await r.json() : {};
+  const key = Deno.env.get("AERODATABOX_KEY"), service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (key) {
+    const missing = all.filter((f) => !known[f]).slice(0, 12);
+    await Promise.all(missing.map(async (f) => {
+      const d = fly.find((x) => String(x.flights || "").split("/").map(normFlight).includes(f));
+      const date = String(d?.reportUtc || "").slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+      try {
+        const q = await fetch(`https://aerodatabox.p.rapidapi.com/flights/number/${f}/${date}?withAircraftImage=false&withLocation=false`, {
+          signal: ctl.signal, headers: { "X-RapidAPI-Key": key, "X-RapidAPI-Host": "aerodatabox.p.rapidapi.com" },
+        });
+        if (!q.ok) return;
+        const arr = await q.json(); const leg = Array.isArray(arr) ? arr[0] : null;
+        const a = leg?.departure?.airport?.iata, b = leg?.arrival?.airport?.iata;
+        if (/^[A-Z]{3}$/.test(a || "") && /^[A-Z]{3}$/.test(b || "")) {
+          known[f] = { route: `${a}-${b}`, source: "api" };
+          if (service) await fetch(`${URL_}/rest/v1/rpc/flight_route_cache`, {
+            method: "POST", headers: { apikey: service, Authorization: `Bearer ${service}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ p_flight: f, p_route: `${a}-${b}` }),
+          });
+        }
+      } catch (_) { /* skip */ } finally { clearTimeout(t); }
+    }));
+  }
+  for (const d of fly) {
+    const fs = String(d.flights || "").split("/").map(normFlight).filter(Boolean);
+    if (fs.length) d.flights = fs.join("/");
+    const legs = fs.map((f) => known[f]?.route).filter(Boolean) as string[];
+    if (!legs.length || legs.length !== fs.length) continue;
+    const codes: string[] = [];
+    legs.forEach((l) => l.split("-").forEach((c) => { if (codes[codes.length - 1] !== c) codes.push(c); }));
+    d.route = codes.join("-");
+    d.endsAtHomeBase = codes[codes.length - 1] === base;
+    d.estimated = (Array.isArray(d.estimated) ? d.estimated : []).filter((x: string) => x !== "route");
+    d.routeSource = fs.every((f) => known[f]?.source === "crew") ? "crew" : "lookup";
+  }
+}
+
