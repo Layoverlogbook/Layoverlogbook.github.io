@@ -1,0 +1,87 @@
+// Layover Logbook: find the airports of flight numbers online.
+// POST { flights: ["QR29","QR858"], airline: "QR", base: "DOH" }  ->  { routes: { QR29: "DOH-EDI", ... } }
+// 1) Routes already known (shared table flight_routes) come straight back.
+// 2) Unknown flights are looked up with Claude + web search (flight status sites), then saved for everyone.
+// Signed-in users only. Deployed with JWT verification off: the function checks the sign-in itself.
+
+const MODEL = "claude-sonnet-5-5";
+const MAX_LOOKUP = 12;
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (o: unknown, status = 200) =>
+  new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const norm = (f: string, code: string) => {
+  const m = String(f || "").toUpperCase().replace(/\s/g, "").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/);
+  return m ? (m[1] || code) + String(+m[2]) : "";
+};
+const IATA = /^[A-Z]{3}$/;
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "method" }, 405);
+  const URL_ = Deno.env.get("SUPABASE_URL")!, service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+  const auth = req.headers.get("authorization") ?? "", anon = Deno.env.get("SUPABASE_ANON_KEY") ?? req.headers.get("apikey") ?? "";
+  if (!/^Bearer\s+\S+/.test(auth)) return json({ error: "signin" }, 401);
+  const who = await fetch(`${URL_}/auth/v1/user`, { headers: { apikey: anon, Authorization: auth } });
+  if (!who.ok) return json({ error: "signin" }, 401);
+
+  let body: any; try { body = await req.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+  const code = /^[A-Z0-9]{2}$/.test(String(body?.airline || "")) ? body.airline : "QR";
+  const base = IATA.test(String(body?.base || "")) ? body.base : "DOH";
+  const flights = [...new Set((Array.isArray(body?.flights) ? body.flights : []).map((f: string) => norm(f, code)).filter(Boolean))].slice(0, 40) as string[];
+  if (!flights.length) return json({ routes: {} });
+
+  const db = (path: string, init: RequestInit = {}) => fetch(`${URL_}/rest/v1/${path}`, {
+    ...init, headers: { apikey: service, Authorization: `Bearer ${service}`, "Content-Type": "application/json", ...(init.headers || {}) },
+  });
+  const known: Record<string, string> = {};
+  const k = await db(`flight_routes?select=flight,route&flight=in.(${flights.join(",")})`);
+  if (k.ok) for (const r of await k.json()) known[r.flight] = r.route;
+
+  const missing = flights.filter((f) => !known[f]).slice(0, MAX_LOOKUP);
+  if (missing.length && apiKey) {
+    const tool = {
+      name: "save_routes",
+      description: "Save the departure and arrival airport of each flight number.",
+      input_schema: {
+        type: "object",
+        properties: { routes: { type: "array", items: { type: "object", properties: {
+          flight: { type: "string" }, from: { type: "string", description: "IATA code of departure airport" },
+          to: { type: "string", description: "IATA code of arrival airport" }, sure: { type: "boolean" },
+        }, required: ["flight", "from", "to"] } } },
+        required: ["routes"],
+      },
+    };
+    const prompt = `Find the current scheduled route of these airline flight numbers: ${missing.join(", ")}.
+They are flown by crew based at ${base}. Search flight status / schedule sites (for example flightradar24, flightaware, flightstats, trip.com, airportia) to confirm each one.
+Then call save_routes once with every flight you found: departure and arrival IATA airport codes. Set sure=false if the sources disagree. Leave out any flight you could not find. Don't guess.`;
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 100_000);
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST", signal: ctl.signal,
+        headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({
+          model: MODEL, max_tokens: 4000,
+          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: Math.min(12, missing.length + 2) }, tool],
+          messages: [{ role: "user", content: prompt }],
+        }),
+      });
+      clearTimeout(t);
+      if (!r.ok) console.warn("anthropic", r.status, (await r.text()).slice(0, 300));
+      else {
+        const out = await r.json();
+        const call = (out?.content ?? []).find((c: any) => c.type === "tool_use" && c.name === "save_routes");
+        for (const x of call?.input?.routes ?? []) {
+          const f = norm(x?.flight, code), a = String(x?.from || "").toUpperCase(), b = String(x?.to || "").toUpperCase();
+          if (!missing.includes(f) || !IATA.test(a) || !IATA.test(b) || a === b || x?.sure === false) continue;
+          known[f] = `${a}-${b}`;
+          await db("rpc/flight_route_cache", { method: "POST", body: JSON.stringify({ p_flight: f, p_route: `${a}-${b}` }) });
+        }
+      }
+    } catch (e) { console.warn("lookup", String(e)); }
+  }
+  return json({ routes: known });
+});
