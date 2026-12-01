@@ -322,7 +322,7 @@ main .wrap{padding-block:16px calc(96px + env(safe-area-inset-bottom,0px));displ
 .tabbar button[aria-selected="true"]::before{content:"";position:absolute;top:0;left:32%;right:32%;height:2px;border-radius:0 0 2px 2px;background:var(--accent)}
 
 /* page heads + segmented controls */
-.pagehead{display:grid;gap:12px}
+.pagehead{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 h1{font-family:var(--display);font-weight:600;font-size:2rem;line-height:1.1;letter-spacing:0;margin:0;text-wrap:balance}
 h1 .dn{color:var(--muted);font-weight:500}
 .seg{display:flex;background:var(--sub);border-radius:12px;padding:4px;gap:4px;overflow-x:auto}
@@ -596,6 +596,36 @@ a.btn{text-decoration:none}
 .story.dealstory .ring{background:linear-gradient(45deg,#F28C38,#FFC56B)}
 .story.dealstory .pav{background:#BF3F0A}
 .cpill{display:flex;align-items:center;gap:10px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 6px;color:var(--muted);font:inherit;text-align:left;box-shadow:var(--shadow);cursor:pointer}
+.newsbox{display:grid;gap:12px}
+.newslist{list-style:none;margin:0;padding:0;display:grid}
+.newslist li{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.newslist li:first-child{border-top:0;padding-top:4px}
+.newslist a{flex:1;min-width:0;color:var(--ink);text-decoration:none;display:grid;gap:4px}
+.newslist a b{font-weight:600;line-height:1.35}
+.newslist a:hover b{text-decoration:underline}
+.newslist .nmeta{font-size:.8125rem;color:var(--muted)}
+.newslist .ncode{font-family:var(--mono);font-size:.6875rem;font-weight:600;background:var(--accent-soft);color:var(--ink);border-radius:5px;padding:1px 5px;margin-left:4px}
+.newslist .ndis{flex:none;font-size:.8125rem;padding:6px 10px}
+.newslist .skel{height:44px;border-radius:8px;background:var(--line);opacity:.5}
+.newsbox .cardhead{flex-wrap:wrap;gap:8px}
+.newsbox,.newsbox>*{min-width:0}
+#newsAirline{width:auto;max-width:100%;min-width:0;font:inherit;font-size:.875rem;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.newstalk{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 2px 0}
+.newstalk h2{margin:0}
+.rcfree,.rcproline{display:none}
+body.freeRoster .rcfree{display:block;margin:0}
+body.locked .rcproline{display:block}
+body.locked:not(.freeRoster) #rcAddCard{display:none!important}
+.rc-trips li.rc-trip{display:grid;grid-template-columns:5.2rem 1fr;gap:10px;align-items:start}
+.rc-tdate{font-family:var(--mono);font-size:.8125rem;color:var(--muted);padding-top:2px}
+.rc-trip b{font-size:1rem}
+.rc-trip .tcode{font-family:var(--mono);font-size:.75rem;color:var(--muted);margin-left:4px}
+.rc-trip .tturn{font-size:.6875rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent-ink);background:var(--accent);border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.cpill span.t{flex:1 1 0;min-width:0;width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.avnudge{display:flex;align-items:center;gap:12px;margin-top:12px}
+.avnudge .pav{width:46px;height:46px;flex:none}
+.avnudge div{flex:1;display:flex;flex-direction:column;gap:2px}
+.avnudge .hint{font-size:.8125rem;margin:0}
 .cpill span.t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cpill svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;margin-right:6px}
 .post header{position:relative}
@@ -1424,7 +1454,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v6.7</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.0</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -1686,6 +1716,7 @@ body.touring .chat-root{display:none}
       <button type="button" data-scope="all" aria-selected="false">Everywhere</button>
       <button type="button" data-scope="following" aria-selected="false">Following</button>
       <button type="button" data-scope="deals" aria-selected="false">Deals</button>
+      <button type="button" data-scope="news" aria-selected="false">News</button>
     </div>
   </div>
   <div class="card guesthero" id="crewGuest" hidden>
@@ -1714,13 +1745,14 @@ body.touring .chat-root{display:none}
   </form>
   <div class="stories" id="crewStories" hidden aria-label="Crew"></div>
   <button type="button" class="cpill" id="crewOpen" hidden><span id="crewOpenAv"></span><span class="t" id="crewOpenText">Share something from your layover</span><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.6"/><path d="M8 6l1.6-2.4h4.8L16 6"/></svg></button>
+  <div class="card avnudge" id="crewAvNudge" hidden><span id="crewAvNudgeAv"></span><div><b>Add your profile picture</b><span class="hint">Crew will see it on your posts, comments and profile.</span></div><button class="btn" type="button" id="crewAvAdd">Add photo</button></div>
   <form class="card composer" id="crewForm" hidden>
     <div class="cardhead"><span class="hint" id="crewAs"></span><span><button class="linkbtn" type="button" id="crewMyProfile">Your profile</button> · <button class="linkbtn" type="button" id="crewRename">Change name</button></span></div>
     <textarea id="crewText" rows="2" maxlength="500" aria-label="New post"></textarea>
     <div class="photoprev" id="crewPrev" hidden><img id="crewPrevImg" alt="Your photo or video"><span class="vbadge" id="crewPrevBadge" hidden></span><button type="button" class="x" id="crewPhotoX" aria-label="Remove photo">×</button></div>
     <div class="row">
       <input id="crewPlace" maxlength="60" placeholder="Place name, optional" aria-label="Place name">
-      <select id="crewCat" aria-label="Category"><option>Food</option><option>Sights</option><option>Shopping</option><option>Transport</option><option>Safety</option><option>Other</option><option value="Deal">Deal for crew</option></select>
+      <select id="crewCat" aria-label="Category"><option>Food</option><option>Sights</option><option>Shopping</option><option>Transport</option><option>Safety</option><option>Other</option><option value="Deal">Deal for crew</option><option>News</option></select>
     </div>
     <div class="row compactions">
       <div class="stars" id="crewStars" role="radiogroup" aria-label="Your rating, optional"><button type="button" role="radio" aria-checked="false" data-s="1" aria-label="1 star">★</button><button type="button" role="radio" aria-checked="false" data-s="2" aria-label="2 stars">★</button><button type="button" role="radio" aria-checked="false" data-s="3" aria-label="3 stars">★</button><button type="button" role="radio" aria-checked="false" data-s="4" aria-label="4 stars">★</button><button type="button" role="radio" aria-checked="false" data-s="5" aria-label="5 stars">★</button></div>
@@ -1734,6 +1766,16 @@ body.touring .chat-root{display:none}
     <p class="hint" id="crewMsg" aria-live="polite"></p>
     <p class="hint" style="font-size:.8125rem">No hotels, uniforms, faces or flight details. <button class="linkbtn" type="button" id="crewClose">Cancel</button></p>
   </form>
+  <div class="newsbox" id="newsBox" hidden>
+    <div class="card">
+      <div class="cardhead"><h2>Airline news</h2><select id="newsAirline" aria-label="Airline"></select></div>
+      <ul class="newslist" id="newsList"></ul>
+      <button class="btn ghost" type="button" id="newsMore" hidden>More headlines</button>
+      <p class="hint" style="font-size:.8125rem" id="newsNote">Headlines from aviation news sites, updated through the day. Tap one to read it on the source site.</p>
+    </div>
+    <div class="newstalk"><div><h2>Crew talk</h2><span class="hint">What crew think about the news</span></div><button class="btn" type="button" id="newsShare">Share news</button></div>
+    <div class="card" id="newsJoin" hidden><p class="hint">Crew talk is for crew who joined with an invite code. Ask a colleague for one.</p><button class="btn ghost" type="button" data-scope-go="here" style="justify-self:start">Enter an invite code</button></div>
+  </div>
   <div class="feed" id="crewFeed"></div>
   <div class="banner" id="crewMore" hidden><span id="crewMoreText"></span><button class="btn proGo" type="button">Unlock with Pro</button></div>
   <button class="btn ghost" type="button" id="crewLoad" hidden>Show older posts</button>
@@ -1750,11 +1792,11 @@ body.touring .chat-root{display:none}
 <section class="panel" id="tab-money" hidden>
   <div class="pagehead">
     <h1>Money</h1>
-    <div class="seg" role="tablist" aria-label="Money">
+    <div class="seg" role="tablist" aria-label="Money" data-pro>
       <button type="button" data-sub="add" aria-selected="true">Add</button>
       <button type="button" data-sub="summary" aria-selected="false">Summary</button>
     </div>
-    <div class="chips" id="spPeriod" hidden>
+    <div class="chips" id="spPeriod" data-pro hidden>
       <button class="chip" type="button" data-p="week" aria-pressed="false">This week</button>
       <button class="chip" type="button" data-p="month" aria-pressed="true">This month</button>
       <button class="chip" type="button" data-p="lastmonth" aria-pressed="false">Last month</button>
@@ -1763,7 +1805,19 @@ body.touring .chat-root{display:none}
     </div>
   </div>
 
-  <div data-panel="add" class="panel">
+  <div class="card prolock moneylock">
+    <div class="cardhead"><h2>Money</h2><span class="probadge">PRO</span></div>
+    <p class="hint">Know what you kept from every allowance.</p>
+    <ul class="insights">
+      <li>Log spending in any currency, converted to your home currency</li>
+      <li>Spending by category and by city</li>
+      <li>Allowance vs spending, and the cost of each layover</li>
+      <li>Export to Excel</li>
+    </ul>
+    <button class="btn proGo" type="button" style="justify-self:start">Unlock with Pro</button>
+  </div>
+
+  <div data-panel="add" class="panel" data-pro>
     <div class="card">
       <form id="walForm" style="display:grid;gap:12px">
         <div class="fields">
@@ -1780,7 +1834,7 @@ body.touring .chat-root{display:none}
     </div>
   </div>
 
-  <div data-panel="summary" class="panel" hidden>
+  <div data-panel="summary" class="panel" data-pro hidden>
     <div class="card">
       <div><div class="label" id="spLabel">Spent this month</div><div class="big" id="spTotal">QAR 0</div><p class="hint" id="spSub"></p></div>
       <div id="spCatWrap" class="field"><div class="label">By category</div><div class="bars" id="spCat"></div></div>
@@ -1921,11 +1975,12 @@ body.touring .chat-root{display:none}
         <li>Breaches and fatigue highlighted</li>
         <li>Sync to your calendar</li>
       </ul>
+      <p class="rcfree"><b>Try it free:</b> read one roster below and get your destination report.</p>
       <button class="btn proGo" type="button" style="justify-self:start">Unlock with Pro</button>
     </div>
 
-    <div class="rc-wrap" data-pro>
-      <div class="card">
+    <div class="rc-wrap">
+      <div class="card" data-pro>
         <div class="cardhead"><h2>Your airline and rules</h2></div>
         <label class="field"><span class="label">Airline / rule set</span><select id="rcAirline"></select></label>
         <div class="field"><span class="label">Home base airport · UTC offset</span>
@@ -1948,7 +2003,7 @@ body.touring .chat-root{display:none}
         </details>
       </div>
 
-      <div class="card">
+      <div class="card" id="rcAddCard">
         <div class="cardhead"><h2>Add your roster</h2></div>
         <div class="rc-grid2">
           <label class="field"><span class="label">Roster month</span><input type="month" id="rcMonth"></label>
@@ -1959,13 +2014,21 @@ body.touring .chat-root{display:none}
         <div class="row">
           <button class="btn" type="button" id="rcRead" disabled>Read my roster</button>
           <button class="btn ghost" type="button" id="rcSample">See an example</button>
-          <button class="btn ghost" type="button" id="rcAdd">Type a duty</button>
+          <button class="btn ghost" type="button" id="rcAdd" data-pro>Type a duty</button>
         </div>
         <p class="hint" id="rcMsg" role="status"></p>
         <p class="note">Hide your name and staff number. Pictures aren't stored.</p>
       </div>
 
-      <div class="rc-wrap" id="rcResults" hidden>
+      <div class="card" id="rcReport" hidden>
+        <div class="cardhead"><h2>Your destinations</h2><button class="btn ghost rc-sm" type="button" id="rcCopy">Copy report</button></div>
+        <p class="hint" id="rcRepSub"></p>
+        <div class="rc-stats" id="rcRepStats"></div>
+        <ul class="list rc-trips" id="rcTrips"></ul>
+        <p class="hint rcproline">Want your flight time limits, fatigue and calendar checked too? <button class="linkbtn proGo" type="button">Unlock with Pro</button></p>
+      </div>
+
+      <div class="rc-wrap" id="rcResults" data-pro hidden>
         <div class="card"><div class="cardhead"><h2>Summary</h2><button class="btn ghost rc-sm" type="button" id="rcClear">Clear roster</button></div><div class="rc-stats" id="rcStats"></div></div>
         <div class="card"><h2>Flight time limits</h2><div class="rc-wrap" id="rcIssues" style="gap:8px"></div></div>
         <div class="card">
@@ -1982,7 +2045,7 @@ body.touring .chat-root{display:none}
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" data-pro>
         <details class="more" style="border:0;padding:0">
           <summary>How the roster check works</summary>
           <ul class="insights">
@@ -2117,7 +2180,7 @@ body.touring .chat-root{display:none}
       <button type="button" class="pro-tile" data-pro-go="pro|together" style="--tc:#B0136E"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M9 14.5l2 2 4-4"/></svg><b>Off together</b><span>Days off with crew friends</span></button>
       <button type="button" class="pro-tile" data-pro-go="pro|roster" style="--tc:#2E4E86"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h8l4 4v13H7z"/><path d="M15 3.5v4h4M10 12h6M10 15.5h6"/><circle cx="5" cy="18" r="2.5"/></svg><b>Roster check</b><span>Limits and fatigue from a picture</span></button>
       <button type="button" class="pro-tile" data-pro-go="rest|layovers|fgShift" style="--tc:#13774A"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-5 3 3 5-6"/></svg><b>Fatigue dashboard</b><span>Weekly load, trip by trip</span></button>
-      <button type="button" class="pro-tile" data-pro-go="money|summary" style="--tc:#C98A00"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10h17"/><circle cx="16.5" cy="14.5" r="1.2"/></svg><b>Money insights</b><span>Allowance kept, Excel export</span></button>
+      <button type="button" class="pro-tile" data-pro-go="money|summary" style="--tc:#C98A00"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10h17"/><circle cx="16.5" cy="14.5" r="1.2"/></svg><b>Money</b><span>Spending, allowance kept, Excel export</span></button>
       <button type="button" class="pro-tile" data-pro-go="crew" style="--tc:#8A4FD8"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.4-3 2.6-4.8 5.5-4.8s5.1 1.8 5.5 4.8"/><circle cx="16.8" cy="9.8" r="2.5"/><path d="M16.5 14.3c2.2.1 3.7 1.6 4 4.2"/></svg><b>Full crew feed</b><span>Every post, every city</span></button>
     </div>
   </div>
@@ -3937,14 +4000,23 @@ const Plan={
       else{ const r=await fetch(SB+"/rest/v1/app_config?select=paywall",{headers:{apikey:SBKEY}}); if(r.ok){ const j=await r.json(); this.info={paywall:!!(j[0]&&j[0].paywall),pro:false}; } }
       lsSet("lay.plan",this.info);
     }catch(e){}
-    applyPlan();
+    applyPlan(); refreshRosterFree();
   }
 };
 const fmtDay=iso=>{ try{ return new Date(iso).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }catch(e){ return ""; } };
 let planWas=null;
+/* One free roster read for free users (checked again by the server). Signed-out users see the offer and are asked to sign in. */
+const RosterFree={left:lsGet("lay.rosterFree",1)};
+function rosterFreeState(){ document.body.classList.toggle("freeRoster",!Plan.pro&&(!DB.cloud||RosterFree.left>0)); }
+async function refreshRosterFree(){
+  if(!CLOUD_ON||!DB.cloud||!Plan.paywall||Plan.pro) return rosterFreeState();
+  try{ const n=await rpc("roster_free_left"); RosterFree.left=+n||0; lsSet("lay.rosterFree",RosterFree.left); }catch(e){}
+  rosterFreeState();
+}
+window.rosterFreeUsed=()=>{ RosterFree.left=0; lsSet("lay.rosterFree",0); rosterFreeState(); };
 function applyPlan(){
   const pro=Plan.pro;
-  document.body.classList.toggle("locked",!pro);
+  document.body.classList.toggle("locked",!pro); rosterFreeState();
   const crewBtn=document.querySelector('.tabbar [data-tab="crew"]'); if(crewBtn) crewBtn.hidden=!CLOUD_ON;
   const box=$("planBox");
   if(box){
@@ -3952,7 +4024,7 @@ function applyPlan(){
     if(Plan.paywall){
       const i=Plan.info||{};
       $("planName").innerHTML=pro?'Pro <span class="probadge">PRO</span>':"Free";
-      $("planLine").textContent=!pro?"Pro unlocks Off together, roster check, the full crew feed, the fatigue dashboard and money insights."
+      $("planLine").textContent=!pro?"Pro unlocks Money, Off together, roster check, the full crew feed and the fatigue dashboard."
         :i.cancel_at?`Your Pro plan ends on ${fmtDay(i.cancel_at)}.`
         :i.status==="past_due"?"Your last payment didn't go through. Update your card to keep Pro."
         :i.period_end?`Renews on ${fmtDay(i.period_end)}.`:"Everything is unlocked.";
@@ -4019,10 +4091,11 @@ const posterOf=p=>String(p).replace(/\.(mp4|mov)$/i,".jpg");
 const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.200A4.3 4.3 0 0 1 12 7.600a4.3 4.3 0 0 1 7.5 2.700c0 5.600-7.5 10.200-7.5 10.200z"/></svg>';
 const BUBBLE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5a2 2 0 0 1-2-2z"/></svg>';
 function crewVisible(){ const s=$("tab-crew"); return !!s&&!s.hidden; }
-const crewKey=()=>Crew.scope==="all"?"*":Crew.scope==="following"?"@following":Crew.scope==="deals"?"$deals:"+(Crew.dealsAll?"*":destKey()):destKey();
+const crewKey=()=>Crew.scope==="all"?"*":Crew.scope==="following"?"@following":Crew.scope==="news"?"#news":Crew.scope==="deals"?"$deals:"+(Crew.dealsAll?"*":destKey()):destKey();
 /* Which posts to load for the chosen tab: this city, everywhere, people I follow, or deals */
 function crewFetch(before){
   if(Crew.scope==="following") return rpc("crew_feed_view",{p_mode:"following",p_dest:null,p_before:before});
+  if(Crew.scope==="news") return rpc("crew_feed_view",{p_mode:"news",p_dest:null,p_before:before});
   if(Crew.scope==="deals") return rpc("crew_feed_view",{p_mode:"deals",p_dest:Crew.dealsAll?null:destKey(),p_before:before});
   return rpc("crew_feed",{p_dest:Crew.scope==="all"?null:destKey(),p_before:before});
 }
@@ -4142,7 +4215,8 @@ function drawCrew(){
   const f=$("crewFeed");
   if(!Crew.posts){ f.innerHTML='<div class="post skel"></div><div class="post skel"></div>'; $("crewMore").hidden=true; $("crewLoad").hidden=true; return; }
   const bar=Crew.scope!=="deals"?"":`<div class="dealbar"><span class="hint">${Crew.dealsAll?"Deals in every city":"Deals in "+esc(state.dest.name)}</span><span class="row"><button class="btn ghost" type="button" data-dealsall>${Crew.dealsAll?"Only "+esc(state.dest.name):"Every city"}</button><button class="btn" type="button" data-sharedeal>Share a deal</button></span></div>`;
-  const empty=Crew.scope==="following"?`<div class="card"><h2>Follow crew you like</h2><p class="hint">Tap a name or photo on any post to see their profile and follow them. Their posts from every city show up here.</p></div>`
+  const empty=Crew.scope==="news"?`<div class="card"><h2>No crew talk yet</h2><p class="hint">Tap Discuss on a headline, or share airline news you heard about.</p></div>`
+    :Crew.scope==="following"?`<div class="card"><h2>Follow crew you like</h2><p class="hint">Tap a name or photo on any post to see their profile and follow them. Their posts from every city show up here.</p></div>`
     :Crew.scope==="deals"?`<div class="card"><h2>No crew deals ${Crew.dealsAll?"yet":"in "+esc(state.dest.name)+" yet"}</h2><p class="hint">Know a place that gives crew a discount? Share it, and help the next crew save.</p></div>`
     :`<div class="card"><h2>Nothing ${Crew.scope==="all"?"shared":"from "+esc(state.dest.name)} yet</h2><p class="hint">Be the first to share a tip.</p></div>`;
   f.innerHTML=bar+(Crew.posts.length?Crew.posts.map(postHTML).join(""):empty);
@@ -4170,13 +4244,18 @@ on("crewStories","click",e=>{
 });
 function openComposer(){ Crew.compose=true; crewChrome(); setTimeout(()=>{ $("crewForm").scrollIntoView({behavior:"smooth",block:"start"}); $("crewText").focus(); },60); }
 on("crewOpen","click",openComposer);
+on("crewAvAdd","click",()=>$("avFile").click());
 on("crewMyProfile","click",()=>{ if(Crew.me) openProfile(Crew.me); });
 on("crewClose","click",()=>{ Crew.compose=false; $("crewCat").value="Food"; dealMode(); crewChrome(); });
 function crewChrome(){
   const locked=Crew.member===false, known=Crew.posts!==null&&!locked, named=!!Crew.me;
-  $("crewJoinCard").hidden=!locked; $("crewScope").hidden=locked; $("crewInviteCard").hidden=Crew.member!==true;
+  const news=Crew.scope==="news";
+  $("crewJoinCard").hidden=!locked||news; $("crewScope").hidden=false;
+  $("newsBox").hidden=!news; $("newsJoin").hidden=!(news&&locked); $("newsShare").hidden=news&&(locked||!named); $("crewInviteCard").hidden=Crew.member!==true;
   $("crewNameCard").hidden=!known||named; $("crewForm").hidden=!known||!named||!Crew.compose;
   $("crewOpen").hidden=!known||!named||!!Crew.compose;
+  $("crewAvNudge").hidden=!known||!named||!!Crew.meAv;
+  if(named&&!Crew.meAv) $("crewAvNudgeAv").innerHTML=pav(Crew.me,null);
   if(named){ $("crewAs").textContent="Posting as "+Crew.me; $("crewOpenAv").innerHTML=pav(Crew.me,Crew.meAv); loadImgs($("crewOpenAv")); headerAv(); $("crewOpenText").textContent=`Share a tip, photo or deal from ${state.dest.name}`; }
   if(locked||!known) $("crewStories").hidden=true; else drawStories();
   if(locked){ $("crewFeed").innerHTML=""; $("crewMore").hidden=true; $("crewLoad").hidden=true; }
@@ -4191,13 +4270,15 @@ async function renderCrew(force){
   $("crewText").placeholder=`Share a place, a tip, a photo or a video from ${state.dest.name}`;
   if(!crewVisible()) return;
   crewChrome();
+  if(Crew.scope==="news") loadNews();
+  if(Crew.member===false&&Crew.scope==="news"){ $("crewFeed").innerHTML=""; $("crewMore").hidden=true; $("crewLoad").hidden=true; return; }
   if(Crew.member===false&&!force) return;   /* not a member yet: the invite code card is showing */
   drawCrew();
   if(Crew.posts&&!force) return;
   try{
     const d=await crewFetch(null);
     if(Crew.key!==k) return;
-    if(d.member===false){ Crew.member=false; Crew.posts=null; crewChrome(); return; }
+    if(d.member===false){ Crew.member=false; Crew.posts=null; crewChrome(); if(Crew.scope==="news") $("crewFeed").innerHTML=""; return; }
     Crew.member=true; Crew.posts=d.posts||[]; Crew.full=!!d.full; Crew.total=d.total||0; Crew.me=d.me||null; Crew.meAv=d.me_av||null; lsSet("lay.meAv",Crew.meAv); crewChrome(); drawCrew();
   }catch(e){ if(Crew.key===k&&!Crew.posts) $("crewFeed").innerHTML=`<div class="card"><p class="hint">${esc(e.message)}</p><button class="btn ghost" type="button" id="crewRetry" style="justify-self:start">Try again</button></div>`; }
 }
@@ -4206,6 +4287,52 @@ on("crewScope","click",e=>{
   Crew.scope=b.dataset.scope; $("crewScope").querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",x===b)); renderCrew();
 });
 on("crewJoin","click",()=>openAccountScreen("signup"));
+/* ---------- airline news: headlines from aviation news sites (server function airline-news), plus crew talk ---------- */
+const NEWS_AIRLINES=[["","All airlines"],["QR","Qatar Airways"],["EK","Emirates"],["EY","Etihad"],["SV","Saudia"],["FZ","flydubai"],["G9","Air Arabia"],
+  ["GF","Gulf Air"],["WY","Oman Air"],["KU","Kuwait Airways"],["RX","Riyadh Air"],["TK","Turkish Airlines"],["LH","Lufthansa"],["BA","British Airways"],
+  ["AF","Air France"],["KL","KLM"],["VS","Virgin Atlantic"],["LX","SWISS"],["SQ","Singapore Airlines"],["CX","Cathay Pacific"],["QF","Qantas"],
+  ["NH","ANA"],["JL","Japan Airlines"],["KE","Korean Air"],["AI","Air India"],["6E","IndiGo"],["DL","Delta"],["UA","United Airlines"],
+  ["AA","American Airlines"],["AC","Air Canada"],["FR","Ryanair"],["U2","easyJet"],["W6","Wizz Air"],["MS","EgyptAir"],["AT","Royal Air Maroc"],
+  ["TU","Tunisair"],["ET","Ethiopian Airlines"],["KQ","Kenya Airways"]];
+const News={airline:lsGet("lay.newsAirline",null)??({qatar:"QR",emirates:"EK",etihad:"EY",singapore:"SQ"}[lsGet("lay.rcRule","")]||""),items:null,key:null,more:false,busy:false,at:0};
+(()=>{ const s=$("newsAirline"); if(!s) return; s.innerHTML=NEWS_AIRLINES.map(([c,n])=>`<option value="${c}">${esc(n)}</option>`).join(""); s.value=News.airline; if(s.value!==News.airline){ News.airline=""; s.value=""; } })();
+async function fetchNews(before){
+  const q=new URLSearchParams(); if(News.airline) q.set("airline",News.airline); if(before) q.set("before",before);
+  const r=await fetch(SB+"/functions/v1/airline-news?"+q,{headers:{apikey:SBKEY}});
+  if(!r.ok) throw new Error("News couldn't be loaded. Try again in a moment.");
+  return await r.json();
+}
+async function loadNews(force){
+  const k=News.airline;
+  if(!force&&News.key===k&&News.items&&Date.now()-News.at<15*60e3){ drawNews(); return; }
+  if(News.key!==k){ News.items=null; } News.key=k; drawNews();
+  try{ const d=await fetchNews(null); if(News.key!==k) return; News.items=d.items||[]; News.more=News.items.length>=30; News.at=Date.now(); drawNews(); }
+  catch(e){ if(News.key===k&&!News.items) $("newsList").innerHTML=`<li><span class="hint">${esc(navigator.onLine===false?"You're offline. News loads when you're back online.":e.message)}</span></li>`; }
+}
+function drawNews(){
+  const L=$("newsList"); if(!L) return;
+  if(!News.items){ L.innerHTML='<li class="skel"></li><li class="skel"></li><li class="skel"></li>'; $("newsMore").hidden=true; return; }
+  const name=(NEWS_AIRLINES.find(a=>a[0]===News.airline)||["",""])[1];
+  L.innerHTML=News.items.length?News.items.map(n=>`<li><a href="${esc(n.u)}" target="_blank" rel="noopener noreferrer"><b>${esc(n.t)}</b><span class="nmeta">${esc(n.s)} · ${ago(n.at)}${(n.a||[]).slice(0,3).map(c=>`<span class="ncode">${esc(c)}</span>`).join("")}</span></a><button type="button" class="btn ghost ndis" data-discuss="${esc(n.id)}">Discuss</button></li>`).join("")
+    :`<li><span class="hint">No ${esc(name)} headlines in the last 30 days. Try All airlines.</span></li>`;
+  $("newsMore").hidden=!News.more;
+}
+on("newsAirline","change",e=>{ News.airline=e.target.value; lsSet("lay.newsAirline",News.airline); loadNews(true); });
+on("newsMore","click",async()=>{
+  if(News.busy||!News.items||!News.items.length) return; News.busy=true; const k=News.key;
+  try{ const d=await fetchNews(News.items[News.items.length-1].at); if(News.key!==k) return; const add=d.items||[]; News.items=News.items.concat(add); News.more=add.length>=30; drawNews(); }
+  catch(e){ toast(e.message); } finally{ News.busy=false; }
+});
+on("newsList","click",e=>{
+  const b=e.target.closest("[data-discuss]"); if(!b) return;
+  const n=(News.items||[]).find(x=>x.id===b.dataset.discuss); if(!n) return;
+  if(Crew.member!==true){ toast("Crew talk is for crew who joined with an invite code."); return; }
+  if(!Crew.me){ toast("Choose your crew name first."); return; }
+  openComposer(); $("crewCat").value="News"; dealMode(); $("crewPlace").value="";
+  $("crewText").value=n.u.length<=300?n.t.slice(0,499-n.u.length)+" "+n.u:n.t.slice(0,500);
+});
+on("newsShare","click",()=>{ if(!Crew.me){ toast("Choose your crew name first."); return; } openComposer(); $("crewCat").value="News"; dealMode(); });
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-scope-go]"); if(!b) return; const t=$("crewScope").querySelector(`[data-scope="${b.dataset.scopeGo}"]`); if(t) t.click(); });
 /* ---------- crew only: join with an invite code, invite colleagues ---------- */
 on("crewJoinCard","submit",async e=>{
   e.preventDefault(); const code=$("crewCode").value.replace(/[\s-]/g,"").toUpperCase(); $("crewCode").value=code;
@@ -4276,7 +4403,7 @@ on("crewFile","change",async e=>{
     $("crewPrev").hidden=false; $("crewFileBtn").textContent="Change";
   }catch(err){ $("crewFile").value=""; $("crewMsg").textContent=err.message; }
 });
-function dealMode(){ const on=$("crewCat").value==="Deal"; $("crewDealFields").hidden=!on; $("crewStars").hidden=on; $("crewUntil").min=todayISO(); return on; }
+function dealMode(){ const on=$("crewCat").value==="Deal"; $("crewDealFields").hidden=!on; $("crewStars").hidden=on||$("crewCat").value==="News"; $("crewUntil").min=todayISO(); return on; }
 on("crewCat","change",dealMode);
 function startDeal(){
   if(!Crew.me){ toast("Choose your crew name first, then share the deal."); return; }
@@ -4895,12 +5022,46 @@ function setCustom(k,v){ (custom[ruleId]=custom[ruleId]||{})[k]=v; save(); run()
 
 function run(){
   const R=rules();
-  el("rcResults").hidden=!roster.length;
+  el("rcResults").hidden=!roster.length; el("rcReport").hidden=!roster.length;
   if(!roster.length){ result=null; return; }
   roster.forEach((d,i)=>d.id=i);
   result=RC.analyse(roster,R,carry);
   if(!viewMonth&&result.duties.length) viewMonth=RC.dayKey(result.duties[0].report,R.homeOffset).slice(0,7);
-  renderStats(R); renderIssues(); renderCal(R); renderDuties(R);
+  renderStats(R); renderIssues(); renderCal(R); renderDuties(R); renderReport(R);
+}
+/* Destination report: where the roster takes you, nights away, days off (free with the one free read) */
+let reportText="";
+function renderReport(R){
+  const off=R.homeOffset, home=R.homeBase, ds=result.duties;
+  const city=c=>{ const d=(window.LAYOVER_DESTS||[]).find(x=>x.code===c); return d?d.name:c; };
+  const dateOf=t=>RC.toLocal(t,off).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});
+  const trips=[]; let flights=0;
+  ds.forEach((d,i)=>{
+    if(d.kind!=="FLY") return;
+    flights+=(d.flights||"").split("/").filter(Boolean).length||1;
+    const codes=(d.route||"").toUpperCase().split("-").map(x=>x.trim()).filter(Boolean);
+    if(d.endsAtHomeBase===false&&codes.length){
+      const next=ds.slice(i+1).find(x=>x.kind==="FLY"), h=next?(next.report-d.release)/36e5:null;
+      trips.push({turn:false,t:d.report,code:codes[codes.length-1],out:d.flights||"",back:next&&next.endsAtHomeBase!==false?(next.flights||""):"",h,nights:h!=null&&h>0?Math.max(1,Math.round(h/24)):null});
+    }else if(codes.length>2&&codes[0]===home){
+      const outs=[...new Set(codes.filter(c=>c!==home))];
+      trips.push({turn:true,t:d.report,code:outs.join("/"),out:d.flights||""});
+    }
+  });
+  const lay=trips.filter(x=>!x.turn), cities=new Set(trips.map(x=>x.code)), nights=lay.reduce((a,x)=>a+(x.nights||0),0);
+  const daysOff=roster.filter(d=>d.kind==="OFF").length, leave=roster.filter(d=>d.kind==="LEAVE").length;
+  const first=ds[0], last=ds[ds.length-1];
+  el("rcRepSub").textContent=first?`${dateOf(first.report)} to ${dateOf(last.report)} · read from your roster`:"";
+  const st=(v,l)=>`<div class="rc-stat"><div class="big">${v}</div><div class="hint">${l}</div></div>`;
+  el("rcRepStats").innerHTML=st(cities.size,cities.size===1?"Destination":"Destinations")+st(nights,nights===1?"Night away":"Nights away")
+    +st(flights,flights===1?"Flight":"Flights")+st(daysOff,daysOff===1?"Day off":"Days off")+(leave?st(leave,"Leave days"):"")+st(fh(result.totals.block),"Block hours");
+  el("rcTrips").innerHTML=trips.length?trips.map(x=>`<li class="rc-trip"><div class="rc-tdate">${esc(dateOf(x.t))}</div><div><b>${esc(x.code.split("/").map(city).join(" / "))}</b><span class="tcode">${esc(x.code)}</span>${x.turn?'<span class="tturn">Turnaround</span>':""}
+      <div class="rc-meta">${esc(x.out)}${x.turn?"":`${x.back?" out · "+esc(x.back)+" back":""}${x.nights?` · ${x.nights} ${x.nights===1?"night":"nights"} (${fh(x.h)} on the ground)`:""}`}</div></div></li>`).join("")
+    :`<li class="hint">No flights found in this roster.</li>`;
+  reportText=[`My roster${first?`, ${dateOf(first.report)} to ${dateOf(last.report)}`:""}`,
+    ...trips.map(x=>`${dateOf(x.t)}  ${x.code.split("/").map(city).join(" / ")} (${x.code})${x.turn?" turnaround":x.nights?` · ${x.nights} ${x.nights===1?"night":"nights"}`:""} · ${x.out}${x.back?" / "+x.back:""}`),
+    `Destinations: ${cities.size} · Nights away: ${nights} · Flights: ${flights} · Days off: ${daysOff}${leave?" · Leave: "+leave:""} · Block: ${fh(result.totals.block)}`,
+    "Made with Layover Logbook"].join("\n");
 }
 function stat(v,l,lim){
   let cls="",bar="";
@@ -4963,8 +5124,9 @@ async function shrink(file){
   c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
   const url=c.toDataURL("image/jpeg",.85); return {type:"image/jpeg",data:url.slice(url.indexOf(",")+1)};
 }
+const canRead=()=>!isLocked()||document.body.classList.contains("freeRoster");
 async function readRoster(){
-  if(isLocked()){ openPro(); return; }
+  if(!canRead()){ openPro(); return; }
   if(!CLOUD_ON){ msg("Reading pictures needs the online version of the app. You can still type duties in."); return; }
   if(!DB.cloud){ toast("Sign in first. Then your roster can be read."); openAccountScreen("signin"); return; }
   const R=rules(), btn=el("rcRead"); btn.disabled=true; msg("Reading your roster… this can take up to a minute.",true);
@@ -4982,8 +5144,9 @@ async function readRoster(){
     if(!r.ok||!j||!Array.isArray(j.duties)){ msg("Couldn't read that roster. Try a clearer screenshot, or type the duties in."); return; }
     if(!j.duties.length){ msg("No duties found in that picture. Check it's your roster and try again."); return; }
     roster=j.duties; save(); viewMonth=null; selDay=null; run();
-    msg(`Found ${roster.length} duties. Check them below and tap Edit to fix anything.`);
-    el("rcResults").scrollIntoView({behavior:"smooth"});
+    if(j.free&&window.rosterFreeUsed) window.rosterFreeUsed();
+    msg(isLocked()?`Found ${roster.length} duties. Here's where your roster takes you.`:`Found ${roster.length} duties. Check them below and tap Edit to fix anything.`);
+    el(isLocked()?"rcReport":"rcResults").scrollIntoView({behavior:"smooth"});
   }catch(e){ msg("Couldn't read that roster. Try a clearer screenshot, or type the duties in."); }
   finally{ btn.disabled=!files.length; }
 }
@@ -5025,7 +5188,12 @@ function init(){
   el("rcLimits").addEventListener("change",e=>{ const i=e.target.closest("input[data-f]"); if(i) setCustom(i.dataset.f,i.value===""?null:+i.value); });
   el("rcReset").addEventListener("click",()=>{ delete custom[ruleId]; save(); renderRules(); run(); });
   [["rcC28","block28"],["rcCD28","duty28"],["rcCY","blockYtd"]].forEach(([id,k])=>el(id).addEventListener("change",e=>{ carry[k]=e.target.value===""?0:+e.target.value; save(); run(); }));
-  el("rcDrop").addEventListener("click",()=>{ if(isLocked()) openPro(); else el("rcFile").click(); });
+  el("rcDrop").addEventListener("click",()=>{ if(!canRead()) openPro(); else el("rcFile").click(); });
+  el("rcCopy").addEventListener("click",async()=>{
+    if(!reportText) return;
+    try{ await navigator.clipboard.writeText(reportText); toast("Report copied. Paste it in your notes or a message."); }
+    catch(e){ if(navigator.share) navigator.share({text:reportText}).catch(()=>{}); else toast("Couldn't copy on this phone."); }
+  });
   el("rcFile").addEventListener("change",e=>{
     files=[...e.target.files].slice(0,4);
     el("rcThumbs").innerHTML=files.map(f=>`<img src="${URL.createObjectURL(f)}" alt="Roster page">`).join("");

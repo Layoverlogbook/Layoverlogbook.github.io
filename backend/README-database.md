@@ -36,3 +36,11 @@ Pro feature. Lets an AI assistant (Claude, ChatGPT, Cursor, any MCP app) read th
 - Edge Function `mcp` (`backend/mcp.ts`, JWT verification off, it checks the key itself): Model Context Protocol over HTTP at
   `https://zzgtxastnmxzffygdkrg.supabase.co/functions/v1/mcp`. Key as `Authorization: Bearer llb_...` or `?key=llb_...`. 120 calls a minute per key.
 - Tools: get_overview, list_layovers, get_layover_plan, spending_summary, list_expenses, add_expense, get_city_notes, add_wishlist_item.
+
+## Free roster read and airline news
+
+Run `roster-free-and-news.sql` once. It adds:
+
+- `roster_free_reads`: free users get one roster read. `roster-read.ts` checks `roster_free_left()` and calls `roster_free_use()` after a read that found duties.
+- `airline_news` and `airline_news_state`: headlines cache. Deploy `airline-news.ts` as the Edge Function `airline-news` with JWT verification off. It refreshes from public aviation feeds at most every 3 hours and keeps headlines for 60 days. Only the title, source, date and link are stored.
+- Crew posts can use the category `News`; `crew_feed_view('news')` lists them.
