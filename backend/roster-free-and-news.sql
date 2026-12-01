@@ -160,3 +160,24 @@ begin
   if p_mode not in ('following','deals','news') then raise exception 'Unknown view.'; end if;
   return public._crew_feed2(p_mode, p_dest, p_before) || jsonb_build_object('member', true);
 end $function$;
+
+-- ---------- Update: roster check, Off together and the fatigue dashboard are free ----------
+-- roster_friends no longer checks for Pro. Roster reading is free with a limit of 10 reads a day per user.
+create table if not exists public.roster_reads (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  at timestamptz not null default now()
+);
+create index if not exists roster_reads_user_at on public.roster_reads (user_id, at desc);
+alter table public.roster_reads enable row level security;
+create or replace function public.roster_read_take()
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return false; end if;
+  if (select count(*) from roster_reads where user_id = auth.uid() and at > now() - interval '24 hours') >= 10 then return false; end if;
+  insert into roster_reads(user_id) values (auth.uid());
+  delete from roster_reads where at < now() - interval '7 days';
+  return true;
+end $$;
+revoke all on function public.roster_read_take() from public, anon;
+grant execute on function public.roster_read_take() to authenticated;

@@ -1,6 +1,6 @@
-// Layover Logbook: Roster Check reader (Pro feature, with one free read for free users).
-// The app sends up to 4 roster screenshots; this function checks the user is signed in
-// and has Pro (when the paywall is on), then asks Claude to turn the pictures into duties.
+// Layover Logbook: Roster Check reader (free for signed-in users).
+// The app sends up to 4 roster screenshots; this function checks the user is signed in,
+// then asks Claude to turn the pictures into duties.
 //
 // Needs one secret, set in Supabase > Edge Functions > Secrets:
 //   ANTHROPIC_API_KEY = your key from console.anthropic.com
@@ -37,24 +37,12 @@ Deno.serve(async (req: Request) => {
   const who = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/user`, { headers: { apikey: anon, Authorization: auth } });
   if (!who.ok) return json({ error: "signin" }, 401);
 
-  // Do they have Pro? my_plan runs as the caller.
-  const planRes = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/my_plan`, {
-    method: "POST",
-    headers: { apikey: anon, Authorization: auth, "Content-Type": "application/json" },
-    body: "{}",
+  // Roster reading is free for every signed-in crew member, up to 10 reads a day (keeps the AI bill in check).
+  const take = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/roster_read_take`, {
+    method: "POST", headers: { apikey: anon, Authorization: auth, "Content-Type": "application/json" }, body: "{}",
   });
-  if (planRes.status === 401) return json({ error: "signin" }, 401);
-  const plan = planRes.ok ? await planRes.json() : null;
-  if (!plan) return json({ error: "plan_unknown" }, 502);
-  // Free users get one roster read to try it. It's only used up when the read works.
-  let freeRead = false;
-  if (plan.paywall && !plan.pro) {
-    const left = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/roster_free_left`, {
-      method: "POST", headers: { apikey: anon, Authorization: auth, "Content-Type": "application/json" }, body: "{}",
-    });
-    if (!left.ok || Number(await left.json()) < 1) return json({ error: "pro" }, 402);
-    freeRead = true;
-  }
+  if (!take.ok) return json({ error: "limit_unknown" }, 502);
+  if ((await take.json()) !== true) return json({ error: "daily_limit" }, 429);
 
   let body: any;
   try { body = await req.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
@@ -106,10 +94,5 @@ Rules: a return flight on a later day is a separate duty. If report time is miss
   let duties: unknown = [];
   try { duties = a >= 0 && b > a ? JSON.parse(text.slice(a, b + 1)) : []; } catch (_) { return json({ error: "unreadable" }, 422); }
   if (!Array.isArray(duties)) return json({ error: "unreadable" }, 422);
-  if (freeRead && duties.length) {
-    await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/roster_free_use`, {
-      method: "POST", headers: { apikey: anon, Authorization: auth, "Content-Type": "application/json" }, body: "{}",
-    }).catch(() => {});
-  }
-  return json({ duties: duties.slice(0, 120), free: freeRead });
+  return json({ duties: duties.slice(0, 120) });
 });
