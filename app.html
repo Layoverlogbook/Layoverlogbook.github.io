@@ -641,6 +641,21 @@ a.btn{text-decoration:none}
 .mr-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .mr-daydet{padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:.875rem;line-height:1.45}
 .mr-daydet b{display:block;margin-bottom:2px}
+.mr-cal .n{display:flex;align-items:center;justify-content:space-between;gap:2px}
+.mr-cal .fp{font-family:var(--mono);font-size:.5625rem;font-weight:800;line-height:1;padding:2px 3px;border-radius:4px;background:rgba(0,0,0,.08);color:inherit}
+.mr-cal .fred{box-shadow:inset 0 0 0 2.5px #D6293E}
+.mr-cal .fred .fp{background:#D6293E;color:#fff}
+.mr-cal .famber{box-shadow:inset 0 0 0 2px #E89B1C}
+.mr-cal .famber .fp{background:#E89B1C;color:#fff}
+.mr-cal .fred.home,.mr-cal .fred.lay,.mr-cal .fred.sby{background:#FDE3E6}
+.mr-fsum{display:grid;gap:2px;padding:10px 12px;border-radius:12px;margin-bottom:8px;background:var(--sub);font-size:.875rem}
+.mr-fsum span{font-size:.75rem;color:var(--muted)}
+.mr-fsum.bad{background:#FDE3E6;color:#8A1424}.mr-fsum.bad span{color:#8A1424;opacity:.8}
+.mr-fsum.ok{background:#D9F2E4;color:#13774A}
+.mr-fat{display:grid;gap:3px;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--sub);font-size:.8125rem}
+.mr-fat b{margin:0}
+.mr-fat.bad{background:#FDE3E6;color:#8A1424}.mr-fat.mid{background:#FFF1D6;color:#7A4A00}
+[data-theme="dark"] .mr-fsum.bad,[data-theme="dark"] .mr-fat.bad{background:#4a1820;color:#ffb3bd}[data-theme="dark"] .mr-fat.mid{background:#3a3020;color:#ffd27a}[data-theme="dark"] .mr-fsum.ok{background:#173a2a;color:#7fd9a8}
 .mr-fix{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .mr-fix .row{gap:8px;flex-wrap:nowrap}
 .mr-fix input{flex:1;min-width:0;text-transform:uppercase;font-family:var(--mono)}
@@ -1567,7 +1582,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.9</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v8.1</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -4611,6 +4626,12 @@ function rosterDaysMap(v){
       for(let g=0;kk<endK&&g<12;g++,kk=addDays(kk,1)) put(kk,{type:"lay",t1:to+q,t2:(apName(to)||"Layover")+q,prio:2,det:`Layover in ${apLabel(to)} · next ${next.flights||"flight"} reports ${hm(next.report,next.originUtcOffset)} local on ${local(next.report,next.originUtcOffset).toISOString().slice(0,10)}`});
     }
   });
+  /* fatigue points and limit breaches, per day */
+  ds.forEach(d=>{
+    if(!(d.fatigue>0)) return; const k=K(d.report), e=map[k]; if(!e) return;
+    if(!(e.fp>=d.fatigue)){ e.fp=d.fatigue; e.band=d.fatigueBand; e.flags=d.flags||[]; e.est=(d.estimated||[]).includes("reportUtc"); }
+  });
+  (res.issues||[]).filter(i=>i.sev==="breach"&&i.day).forEach(i=>{ const e=map[i.day]||(map[i.day]={type:"home",t1:"",prio:0,det:"At base"}); (e.breach=e.breach||[]).push(i.title); });
   return map;
 }
 let mrView=lsGet("lay.mrView","cal"), mrMonth=null, mrSel=null;
@@ -4623,17 +4644,22 @@ function drawMrCalendar(v){
   const i=months.indexOf(mrMonth); $("mrPrev").disabled=i<=0; $("mrNext").disabled=i>=months.length-1;
   const first=new Date(mrMonth+"-01T00:00:00Z"), dim=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate(), lead=(first.getUTCDay()+6)%7;
   $("mrMonthLbl").textContent=first.toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
+  let redDays=0, amberDays=0;
   let h=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(w=>`<div class="wd">${w}</div>`).join("");
   for(let b=0;b<lead;b++) h+='<div class="cell blank"></div>';
   for(let dnum=1;dnum<=dim;dnum++){
     const k=mrMonth+"-"+String(dnum).padStart(2,"0"), e=map[k];
-    const cls=["cell",e?e.type:"home",k===todayK?"today":"",k===mrSel?"sel":""].join(" ");
-    h+=`<button type="button" class="${cls}" data-mrday="${k}" aria-label="${esc(k+": "+(e?e.det.replace(/\n/g,", "):"At base"))}"><span class="n">${dnum}</span>${e?`<span class="t1">${esc(e.t1)}</span>${e.t2?`<span class="t2">${esc(e.t2)}</span>`:""}${e.t3?`<span class="t3">${esc(e.t3)}</span>`:""}`:""}</button>`;
+    const red=e&&(e.breach||e.band==="High"), amber=e&&!red&&e.band==="Moderate";
+    const cls=["cell",e?e.type:"home",red?"fred":"",amber?"famber":"",k===todayK?"today":"",k===mrSel?"sel":""].join(" ");
+    h+=`<button type="button" class="${cls}" data-mrday="${k}" aria-label="${esc(k+": "+(e?e.det.replace(/\n/g,", "):"At base"))}"><span class="n">${dnum}${e&&(e.fp>0||e.breach)?`<span class="fp" title="Fatigue points">${e.breach?"!":""}${e.fp>0?e.fp:""}</span>`:""}</span>${e&&e.t1?`<span class="t1">${esc(e.t1)}</span>${e.t2?`<span class="t2">${esc(e.t2)}</span>`:""}${e.t3?`<span class="t3">${esc(e.t3)}</span>`:""}`:""}</button>`;
+    if(e&&(e.band==="High"||e.breach)){ redDays++; } else if(e&&e.band==="Moderate") amberDays++;
   }
-  $("mrCal").innerHTML=`<div class="mr-cal">${h}</div><div class="mr-legend"><span><i style="background:#13213A"></i>Flight (report time)</span><span><i style="background:#DCE6FA"></i>Layover</span><span><i style="background:#D9F2E4"></i>Off</span><span><i style="background:#FFF1D6"></i>Standby / training</span></div>`;
+  const fsum=redDays||amberDays?`<div class="mr-fsum${redDays?" bad":""}"><b>${redDays?`${redDays} ${redDays===1?"day":"days"} with high fatigue or a limit breach`:"No high-fatigue days"}</b>${amberDays?` · ${amberDays} moderate`:""}<span>Red days are the ones to watch. Tap a day to see why.</span></div>`:`<div class="mr-fsum ok"><b>No high-fatigue days this month</b></div>`;
+  $("mrCal").innerHTML=fsum+`<div class="mr-cal">${h}</div><div class="mr-legend"><span><i style="background:#fff;outline:2px solid #D6293E"></i>High fatigue / limit</span><span><i style="background:#fff;outline:2px solid #E89B1C"></i>Moderate</span><span><i style="background:#13213A"></i>Flight (report time)</span><span><i style="background:#DCE6FA"></i>Layover</span><span><i style="background:#D9F2E4"></i>Off</span><span><i style="background:#FFF1D6"></i>Standby / training</span></div>`;
   const det=$("mrDay");
   if(mrSel&&mrSel.slice(0,7)===mrMonth){ const e=map[mrSel]; det.hidden=false;
-    det.innerHTML=`<b>${esc(new Date(mrSel+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"}))}</b>${esc(e?e.det:"At base, "+apLabel(v.base)).replace(/\n/g,"<br>")}`
+    const fat=e&&(e.fp>0||e.breach)?`<div class="mr-fat ${e.breach||e.band==="High"?"bad":e.band==="Moderate"?"mid":""}"><b>${e.fp>0?`Fatigue ${e.fp} points · ${esc(e.band)}`:"Limit check"}${e.est?" (times estimated)":""}</b>${(e.breach||[]).map(t=>`<span>⚠ ${esc(t)}</span>`).join("")}${(e.flags||[]).map(t=>`<span>+ ${esc(t)}</span>`).join("")}</div>`:"";
+    det.innerHTML=`<b>${esc(new Date(mrSel+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"}))}</b>${esc(e&&e.det?e.det:"At base, "+apLabel(v.base)).replace(/\n/g,"<br>")}`+fat
       +(e&&e.fix?`<form class="mr-fix" data-fixf="${esc(e.fix)}"><label class="label" for="mrFixIn">Airports for ${esc(e.fix)}</label><div class="row"><input id="mrFixIn" value="${esc(e.route)}" placeholder="e.g. DOH-LHR" autocapitalize="characters" maxlength="15"><button class="btn" type="submit">Save</button></div><span class="hint">Your fix helps every crew member who flies ${esc(e.fix.split("/")[0])}.</span></form>`:""); }
   else det.hidden=true;
 }
@@ -4709,6 +4735,27 @@ function syncTripsFromRoster(){
   try{ renderTrips(); renderMoney(); renderFatigue(); renderCheck(); }catch(e){}
   return true;
 }
+/* Find airports online for flights still shown as guesses (server: flight-lookup, shared cache for every crew member). */
+let lookupBusy=false, lookedUp=new Set();
+async function lookupFlights(){
+  const R=window.RosterCheck; if(lookupBusy||!R||!R.result||!DB.cloud||!CLOUD_ON) return;
+  const nf=f=>{ const m=String(f||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/); return m?(m[1]||myAirline()[0])+String(+m[2]):""; };
+  const need=[...new Set(R.result.duties.filter(d=>d.kind==="FLY"&&d.routeSource!=="crew"&&(!d.route||(d.estimated||[]).includes("route"))).flatMap(d=>String(d.flights||"").split("/").map(nf)).filter(f=>f&&!lookedUp.has(f)))];
+  if(!need.length) return;
+  lookupBusy=true; need.forEach(f=>lookedUp.add(f));
+  const say=t=>{ const m=$("mrMsg"); if(m) m.innerHTML=t; };
+  say('<span class="rc-spin"></span>Finding the airports of your flights online…');
+  try{
+    const tok=await validToken(); if(!tok) throw new Error("offline");
+    const r=await fetch(SB+"/functions/v1/flight-lookup",{method:"POST",headers:{apikey:SBKEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},
+      body:JSON.stringify({flights:need,airline:myAirline()[0],base:myBase()})});
+    const j=r.ok?await r.json():null;
+    const n=j&&j.routes?R.applyLegs(j.routes):0;
+    say(n?`Found the airports for ${n} ${n===1?"flight":"flights"} online.`:"Some airports couldn't be confirmed online. Tap a day with a ? to fix it.");
+  }catch(e){ say(""); } finally{ lookupBusy=false; }
+}
+window.addEventListener("lay-roster",()=>setTimeout(()=>{ lookupFlights(); },400));
+setTimeout(()=>lookupFlights(),2500);
 window.addEventListener("lay-roster",()=>setTimeout(()=>{ drawMyRoster(); if(syncTripsFromRoster()) toast("Your layovers and fatigue history were updated from your roster."); },0));
 setTimeout(syncTripsFromRoster,0);
 setTimeout(drawMyRoster,0); setInterval(()=>{ if(!$("tab-today").hidden) drawMyRoster(); },5*60e3);
@@ -4739,7 +4786,11 @@ function rosterCanvas(){
       const idx=B.lead+n-1, col=idx%7, row=Math.floor(idx/7), x=pad+col*(cw+gap), yy=y+row*(ch+gap);
       const k=B.m+"-"+String(n).padStart(2,"0"), e=map[k], col3=C[e?e.type:"home"];
       g.fillStyle=col3[0]; rr(x,yy,cw,ch,14); g.fill();
+      const red=e&&(e.breach||e.band==="High"), amb=e&&!red&&e.band==="Moderate";
+      if(red||amb){ g.lineWidth=6; g.strokeStyle=red?"#D6293E":"#E89B1C"; rr(x+3,yy+3,cw-6,ch-6,12); g.stroke(); }
       g.fillStyle=col3[2]; g.font=F(700,22); g.fillText(String(n),x+12,yy+30);
+      if(e&&(e.fp>0||e.breach)){ const lab=(e.breach?"! ":"")+(e.fp>0?e.fp+" pts":"limit"); g.font=F(800,17,true); const w=g.measureText(lab).width+14;
+        g.fillStyle=red?"#D6293E":amb?"#E89B1C":"rgba(0,0,0,.25)"; rr(x+cw-w-8,yy+10,w,26,7); g.fill(); g.fillStyle="#fff"; g.fillText(lab,x+cw-w-1,yy+29); }
       if(e){
         g.fillStyle=col3[1]; g.font=F(800,e.t1.length>4?26:32,true); g.fillText(fit(e.t1,cw-20),x+12,yy+72);
         g.fillStyle=col3[2]; g.font=F(500,18); if(e.t2) g.fillText(fit(e.t2,cw-20),x+12,yy+100);
@@ -4750,7 +4801,7 @@ function rosterCanvas(){
     y+=B.rows*(ch+gap)+20;
   });
   g.font=F(500,20); let lx=pad; const ly=y+18;
-  [["fly","Flight · report time (local) · flight no."],["lay","Layover"],["off","Off"],["sby","Standby / training"]].forEach(([t,l])=>{ g.fillStyle=C[t][0]; rr(lx,ly-16,20,20,5); g.fill(); g.fillStyle="#5B6678"; g.fillText(l,lx+28,ly); lx+=g.measureText(l).width+64; });
+  [["fly","Flight · report time · flight no."],["lay","Layover"],["off","Off"],["sby","Standby / training"],["red","Red = high fatigue"]].forEach(([t,l])=>{ if(t==="red"){ g.lineWidth=4; g.strokeStyle="#D6293E"; rr(lx+2,ly-14,16,16,4); g.stroke(); } else { g.fillStyle=C[t][0]; rr(lx,ly-16,20,20,5); g.fill(); } g.fillStyle="#5B6678"; g.fillText(l,lx+28,ly); lx+=g.measureText(l).width+64; });
   g.fillStyle="#5B6678"; g.font=F(500,20); g.fillText("Made with Layover Logbook · layoverlogbook.com",pad,ly+44);
   return c;
 }
@@ -5704,6 +5755,19 @@ init();
 /* Off together reads a roster too: pick it up here without a reload */
 window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; selDay=null; run(); },rules,
   /* A crew member fixed the airports of a flight: update every duty with those flight numbers. */
+  /* Airports found online for single flight numbers: rebuild each duty's route from its legs. */
+  applyLegs(map){
+    const base=(rules().homeBase||"").toUpperCase(); let n=0;
+    const nf=f=>{ const m=String(f||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/); return m?(m[1]||"QR")+String(+m[2]):""; };
+    roster.forEach(d=>{
+      if(d.kind!=="FLY"||d.routeSource==="crew") return;
+      const fs=String(d.flights||"").split("/").map(nf).filter(Boolean), legs=fs.map(f=>map[f]); if(!fs.length||legs.some(l=>!l)) return;
+      const codes=[]; legs.forEach(l=>l.split("-").forEach(c=>{ if(codes[codes.length-1]!==c) codes.push(c); }));
+      const r=codes.join("-"); if(r===d.route&&!(d.estimated||[]).includes("route")) return;
+      d.route=r; d.endsAtHomeBase=codes[codes.length-1]===base; d.estimated=(d.estimated||[]).filter(x=>x!=="route"); d.routeSource="lookup"; n++;
+    });
+    if(n){ save(); run(); } return n;
+  },
   setRoute(flights,route){
     const base=(rules().homeBase||"").toUpperCase(), codes=route.split("-"), key=String(flights).toUpperCase();
     roster.forEach(d=>{ if(d.kind==="FLY"&&String(d.flights||"").toUpperCase()===key){ d.route=route; d.endsAtHomeBase=codes[codes.length-1]===base; d.estimated=(d.estimated||[]).filter(x=>x!=="route"); d.routeSource="crew"; } });

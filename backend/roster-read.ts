@@ -193,6 +193,19 @@ async function fillRoutes(duties: any[], base: string, auth: string, anon: strin
       } catch (_) { /* skip */ } finally { clearTimeout(t); }
     }));
   }
+  // Still unknown: look them up online (flight-lookup searches flight status sites and saves what it confirms).
+  const unknown = all.filter((f) => !known[f]);
+  if (unknown.length) {
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 90_000);
+      const q = await fetch(`${URL_}/functions/v1/flight-lookup`, {
+        method: "POST", signal: ctl.signal, headers: { apikey: anon, Authorization: auth, "Content-Type": "application/json" },
+        body: JSON.stringify({ flights: unknown, airline: AIRLINE_CODE, base }),
+      });
+      clearTimeout(t);
+      if (q.ok) { const j = await q.json(); for (const [f, route] of Object.entries(j?.routes ?? {})) if (!known[f]) known[f] = { route: String(route), source: "api" }; }
+    } catch (e) { console.warn("lookup", String(e)); }
+  }
   for (const d of fly) {
     const fs = String(d.flights || "").split("/").map(normFlight).filter(Boolean);
     if (fs.length) d.flights = fs.join("/");
