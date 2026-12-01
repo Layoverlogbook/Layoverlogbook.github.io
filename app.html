@@ -596,6 +596,7 @@ a.btn{text-decoration:none}
 .story.dealstory .ring{background:linear-gradient(45deg,#F28C38,#FFC56B)}
 .story.dealstory .pav{background:#BF3F0A}
 .cpill{display:flex;align-items:center;gap:10px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 6px;color:var(--muted);font:inherit;text-align:left;box-shadow:var(--shadow);cursor:pointer}
+.prolock.allowlock{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;background:var(--accent-soft)}
 .newsbox{display:grid;gap:12px}
 .newslist{list-style:none;margin:0;padding:0;display:grid}
 .newslist li{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
@@ -1454,7 +1455,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.0</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.1</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -1608,8 +1609,9 @@ body.touring .chat-root{display:none}
     <div class="label">Save this layover</div>
     <div class="fields">
       <div class="field"><label class="label" for="trDest">Destination</label><input id="trDest" list="destList" autocomplete="off" placeholder="City or airport code"></div>
-      <div class="field"><label class="label" for="trAllow">Allowance</label><input id="trAllow" type="number" min="0" step="0.01" placeholder="0.00"></div>
-      <div class="field"><label class="label" for="trCur">Currency</label><select id="trCur"></select></div>
+      <div class="field" data-pro><label class="label" for="trAllow">Allowance</label><input id="trAllow" type="number" min="0" step="0.01" placeholder="0.00"></div>
+      <div class="field" data-pro><label class="label" for="trCur">Currency</label><select id="trCur"></select></div>
+      <div class="field prolock allowlock"><span class="label">Allowance <span class="probadge">PRO</span></span><button class="linkbtn proGo" type="button" style="justify-self:start">Track what you keep from each allowance</button></div>
       <div class="field"><label class="label" for="trDuty">Duty before, hours (optional)</label><input id="trDuty" type="number" min="0" max="24" step="0.25" placeholder="e.g. 9.5"></div>
     </div>
     <div class="row" style="align-items:center"><button class="btn" type="button" id="trSave">Save layover</button><span class="hint" id="trMsg" aria-live="polite"></span></div>
@@ -3135,7 +3137,7 @@ $("trSave").addEventListener("click",()=>{
   if(!arr||!pick){ msg.textContent="Fill in arrival and pickup times above."; return; }
   const arrUTC=zonedToUTC(arr,d.tz), pickUTC=zonedToUTC(pick,d.tz);
   if(!(pickUTC>arrUTC)){ msg.textContent="Pickup must be after arrival."; return; }
-  const allow=Math.abs(parseFloat($("trAllow").value))||0, cur=$("trCur").value, q=allow?toQAR(cur,allow):0;
+  const allow=document.body.classList.contains("locked")?0:Math.abs(parseFloat($("trAllow").value))||0, cur=$("trCur").value, q=allow?toQAR(cur,allow):0;
   const key=d.code||(d.name+"-"+d.cc);
   const duty=Math.abs(parseFloat($("trDuty").value))||0;
   const tr={id:newId(),dest:d.name,code:d.code||"",cc:d.cc||"",key,tz:d.tz,arr,pick,arrUTC,pickUTC,rest:+$("rest").value||0,duty:duty&&duty<=24?duty:0,
@@ -3162,7 +3164,7 @@ function renderTrips(){
   const list=state.trips.slice().sort((a,b)=>b.arrUTC-a.arrUTC);
   $("trList").innerHTML=list.length?list.map(tr=>{
     const hrs=(tr.pickUTC-tr.arrUTC)/36e5;
-    const meta=[tr.ex?"Example":"",`${fmtDate(tr.arr.slice(0,10))} → ${fmtDate(tr.pick.slice(0,10))}`,`${fmtH(hrs)} on the ground`,`${fmtShift(tr.diff)} vs ${Home.short}`,tr.allow?`Allowance ${fmtMoney(tr.allowCur,tr.allow)}`:"No allowance entered"].filter(Boolean).map(esc).join(" · ");
+    const meta=[tr.ex?"Example":"",`${fmtDate(tr.arr.slice(0,10))} → ${fmtDate(tr.pick.slice(0,10))}`,`${fmtH(hrs)} on the ground`,`${fmtShift(tr.diff)} vs ${Home.short}`,document.body.classList.contains("locked")?"":tr.allow?`Allowance ${fmtMoney(tr.allowCur,tr.allow)}`:"No allowance entered"].filter(Boolean).map(esc).join(" · ");
     return `<li class="withpic"><span class="trpic" data-pc="${esc(tr.code||"")}" data-pcn="${esc(tr.dest)}" aria-hidden="true">${esc((tr.code||tr.dest).slice(0,3))}</span><span class="t">${esc(tr.dest)}</span><button class="x" type="button" data-tr="${tr.id}" aria-label="Delete layover">×</button><span class="m">${meta}</span></li>`;
   }).join(""):`<li class="empty">No layovers yet. Save one on Today.</li>`;
   if(window.LayoverPostcard) LayoverPostcard.fill($("trList"));
@@ -4024,7 +4026,7 @@ function applyPlan(){
     if(Plan.paywall){
       const i=Plan.info||{};
       $("planName").innerHTML=pro?'Pro <span class="probadge">PRO</span>':"Free";
-      $("planLine").textContent=!pro?"Pro unlocks Money, Off together, roster check, the full crew feed and the fatigue dashboard."
+      $("planLine").textContent=!pro?"Pro unlocks Money and allowance tracking, Off together, roster check, the full crew feed and the fatigue dashboard."
         :i.cancel_at?`Your Pro plan ends on ${fmtDay(i.cancel_at)}.`
         :i.status==="past_due"?"Your last payment didn't go through. Update your card to keep Pro."
         :i.period_end?`Renews on ${fmtDay(i.period_end)}.`:"Everything is unlocked.";

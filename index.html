@@ -698,15 +698,15 @@ h1 .bc{color:#D9480F}
       </div>
       <div class="plan pro tilt">
         <h3>Pro</h3>
-        <div class="price"><span id="proPrice">$39.99</span> <small id="proPer">per year</small></div>
-        <p class="note" id="proNote">About $3.33 a month, billed once a year.</p>
+        <div class="price"><span id="proPrice">$14.99</span> <small id="proPer">per year</small></div>
+        <p class="note" id="proNote">About $1.25 a month, billed once a year.</p>
         <ul>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Everything in Free</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>The full crew feed in every city</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Roster check: flight time limits and fatigue from a roster picture</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Off together: connect rosters privately with crew friends, find your days off together</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Fatigue dashboard with trip-by-trip charts</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Money: spending in any currency, allowance kept, Excel export</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Money and allowance tracking: spending in any currency, what you kept, Excel export</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Connect your AI: ask Claude or ChatGPT about your layovers and log expenses by chat</li>
         </ul>
         <a class="btn" href="app.html?upgrade">Get Pro</a>
@@ -919,7 +919,7 @@ if("IntersectionObserver" in window) new IntersectionObserver(function(en){ ring
 document.addEventListener("visibilitychange",function(){ if(!document.hidden&&ringOn) ringLoop(); });
 
 /* pricing: prices come from config.js so they always match the app */
-var cfg=(window.LAYOVER_CONFIG&&window.LAYOVER_CONFIG.pro)||{}, Y=cfg.yearlyPrice||"$39.99", M=cfg.monthlyPrice||"$4.99";
+var cfg=(window.LAYOVER_CONFIG&&window.LAYOVER_CONFIG.pro)||{}, Y=cfg.yearlyPrice||"$14.99", M=cfg.monthlyPrice||"$1.99";
 var per=(function(){ var n=parseFloat(String(Y).replace(/[^0-9.]/g,"")); return isFinite(n)&&n>0?String(Y).replace(/[0-9.,]+/,(n/12).toFixed(2)):""; })();
 var P={year:[Y,"per year",per?"About "+per+" a month, billed once a year.":"Billed once a year."],month:[M,"per month","Billed every month. Cancel any time."]};
 function bill(k){ document.getElementById("proPrice").textContent=P[k][0]; document.getElementById("proPer").textContent=P[k][1]; document.getElementById("proNote").textContent=P[k][2]; }

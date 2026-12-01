@@ -10,8 +10,8 @@ window.LAYOVER_CONFIG = {
      All of these values are made to be public, so they are safe in this file.
      Never put a Paddle API key or webhook secret here. */
   pro: {
-    monthlyPrice: "$4.99",      // shown on the upgrade screen; keep it the same as the price in Paddle
-    yearlyPrice: "$39.99",
+    monthlyPrice: "$1.99",      // shown on the upgrade screen; keep it the same as the price in Paddle
+    yearlyPrice: "$14.99",
     paddleEnv: "production",    // a token starting with "test_" switches the app to Paddle's sandbox by itself
     paddleToken: "live_65eea25eda1a0487274d7d33bed",   // Paddle > Authentication > Client-side token ("live_..." or "test_...")
     paddleMonthlyId: "pri_01m77y1hvwrf421vjdt01wq0s6",        // Paddle > Catalog > your product > monthly price ID ("pri_...")
