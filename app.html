@@ -641,6 +641,70 @@ a.btn{text-decoration:none}
 .mr-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .mr-daydet{padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:.875rem;line-height:1.45}
 .mr-daydet b{display:block;margin-bottom:2px}
+.xnews{padding-bottom:90px;grid-template-columns:minmax(0,1fr)}
+.xnews>*,#xHead>*,#xTalk>*{min-width:0}
+.xhead{position:sticky;top:var(--hdr-h,60px);z-index:5;background:color-mix(in srgb,var(--bg,#fff) 86%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);margin:0 -16px;padding:0 16px;border-bottom:1px solid var(--line)}
+.xtop{display:flex;align-items:baseline;gap:10px;padding:6px 0 2px}
+.xtop h1{margin:0;font-size:1.5rem}
+.xtop .hint{font-size:.8125rem}
+.xtabs{display:grid;grid-template-columns:1fr 1fr}
+.xtabs button{background:none;border:0;font:inherit;font-weight:600;font-size:.9375rem;color:var(--muted);padding:14px 0 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:12px}
+.xtabs button::after{content:"";display:block;height:4px;width:56px;border-radius:2px;background:transparent}
+.xtabs button[aria-selected="true"]{color:var(--ink);font-weight:800}
+.xtabs button[aria-selected="true"]::after{background:var(--accent)}
+.xchips{display:flex;gap:8px;overflow-x:auto;padding:12px 0;scrollbar-width:none;margin:0 -16px;padding-left:16px;padding-right:16px}
+.xchips::-webkit-scrollbar{display:none}
+.xchips button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:.875rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.xchips button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.xfeed{list-style:none;margin:0 -16px;padding:0;display:block;background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.xpost{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:transparent;position:relative}
+.xpost:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.xav{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:.875rem;letter-spacing:-.02em;overflow:hidden}
+.xav .pav{width:40px;height:40px;font-size:.9375rem}
+.xmeta{display:flex;align-items:center;gap:4px;font-size:.9375rem;line-height:1.3;min-width:0;white-space:nowrap}
+.xmeta b{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.xmeta .xh{color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.xmeta .xt{color:var(--muted);flex:none}
+.xmeta .xmenu{margin-left:auto;flex:none}
+.xtext{display:block;color:var(--ink);text-decoration:none;font-size:.9375rem;line-height:1.4;margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+a.xtext:hover{text-decoration:underline}
+.xtags{margin-top:4px;font-size:.9375rem;color:var(--accent);display:flex;flex-wrap:wrap;gap:0 8px}
+.xcard{display:flex;flex-direction:column;gap:2px;margin-top:10px;border:1px solid var(--line);border-radius:16px;padding:10px 14px;text-decoration:none;color:var(--ink)}
+.xcard:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.xcard small{color:var(--muted);font-size:.8125rem}
+.xcard span{font-weight:600;font-size:.875rem}
+.xacts{display:flex;justify-content:space-between;max-width:330px;margin-top:8px;margin-left:-8px}
+.xacts button,.xacts a{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:var(--muted);font:inherit;font-size:.8125rem;padding:6px 8px;border-radius:999px;cursor:pointer;text-decoration:none}
+.xacts svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.xacts button:hover,.xacts a:hover{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.xacts .like[aria-pressed="true"]{color:#F91880}
+.xacts .like[aria-pressed="true"] svg{fill:#F91880;stroke:#F91880}
+.xpost .pphoto{margin-top:10px;border-radius:16px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10}
+.xpost .pphoto img{width:100%;height:100%;object-fit:cover}
+.xpost .pcomments{margin-top:8px}
+.xpost .pmenu{position:absolute;right:16px;top:36px;z-index:3}
+.xpost.skel{height:96px}
+.xmore{display:block;width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:var(--accent);font:inherit;font-weight:600;padding:16px;cursor:pointer;margin:0 -16px;width:calc(100% + 32px)}
+.xnote{font-size:.75rem;color:var(--muted);padding:12px 0 0;margin:0}
+.xcompose{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);margin:0 -16px}
+.xcav .pav{width:40px;height:40px}
+.xcbody textarea{width:100%;border:0;background:transparent;font:inherit;font-size:1.0625rem;color:var(--ink);resize:none;padding:8px 0;outline:none;min-height:52px}
+.xcfoot{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.xcfoot .hint{font-size:.75rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xcount{font-size:.75rem;color:var(--muted);font-family:var(--mono)}
+.xpostbtn{background:var(--ink);color:var(--surface);border:0;border-radius:999px;font:inherit;font-weight:700;padding:8px 18px;cursor:pointer}
+.xpostbtn:disabled{opacity:.5}
+.xjoin{padding:16px 0;display:grid;gap:10px;justify-items:start;border-bottom:1px solid var(--line)}
+.xjoin p{margin:0;color:var(--muted)}
+.xempty{padding:28px 16px;text-align:center;color:var(--muted)}
+.xempty b{display:block;color:var(--ink);font-size:1.125rem;margin-bottom:4px}
+.xfab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(164px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);display:grid;place-items:center;cursor:pointer;z-index:20}
+.xfab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+#tab-news[hidden] .xfab{display:none}
+.xfeed .post.xpost{background:transparent;box-shadow:none;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;padding:12px 16px;backdrop-filter:none;-webkit-backdrop-filter:none}
+.xfeed .post.xpost::before,.xfeed .post.xpost::after{display:none}
+#newsForm textarea{border:0!important;box-shadow:none!important;background:transparent!important;padding:8px 0!important;min-height:52px}
+.xacts button[data-comments][aria-pressed],.xacts button:focus-visible{outline:none}
 .newsbox{display:grid;gap:12px}
 .newslist{list-style:none;margin:0;padding:0;display:grid}
 .newslist li{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
@@ -1500,7 +1564,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.7</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.8</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -1859,26 +1923,34 @@ body.touring .chat-root{display:none}
 </section>
 
 <!-- ===================== NEWS ===================== -->
-<section class="panel" id="tab-news" hidden>
-  <div class="pagehead">
-    <h1>Airline news</h1>
-  </div>
-  <div class="newsbox" id="newsBox">
-    <div class="card">
-      <div class="cardhead"><h2>Headlines</h2><select id="newsAirline" aria-label="Airline"></select></div>
-      <ul class="newslist" id="newsList"></ul>
-      <button class="btn ghost" type="button" id="newsMore" hidden>More headlines</button>
-      <p class="hint" style="font-size:.8125rem">Headlines from aviation news sites, updated through the day. Tap one to read it on the source site.</p>
+<section class="panel xnews" id="tab-news" hidden>
+  <div class="xhead">
+    <div class="xtop"><h1>News</h1><span class="hint">Airline news, and what crew think</span></div>
+    <div class="xtabs" role="tablist" aria-label="News">
+      <button type="button" role="tab" data-xtab="head" aria-selected="true">Headlines</button>
+      <button type="button" role="tab" data-xtab="talk" aria-selected="false">Crew talk</button>
     </div>
-    <div class="newstalk"><div><h2>Crew talk</h2><span class="hint">What crew think about the news</span></div></div>
-    <form class="card" id="newsForm" hidden>
-      <textarea id="newsText" rows="3" maxlength="500" aria-label="Your post" placeholder="Share airline news or what you think about it"></textarea>
-      <div class="row" style="justify-content:space-between;align-items:center"><span class="hint" id="newsAs"></span><button class="btn" type="submit" id="newsPost">Post</button></div>
-      <p class="hint" id="newsMsg" aria-live="polite"></p>
-    </form>
-    <div class="card" id="newsJoin" hidden><p class="hint" id="newsJoinText"></p><button class="btn ghost" type="button" id="newsJoinBtn" style="justify-self:start"></button></div>
-    <div class="feed" id="newsFeed"></div>
   </div>
+  <div id="xHead">
+    <div class="xchips" id="newsChips" role="group" aria-label="Airline"></div>
+    <select id="newsAirline" aria-label="Airline" hidden></select>
+    <ul class="xfeed" id="newsList"></ul>
+    <button class="xmore" type="button" id="newsMore" hidden>Show more</button>
+    <p class="xnote">Headlines from aviation news sites, updated through the day. Tap one to read it on the source site.</p>
+  </div>
+  <div id="xTalk" hidden>
+    <div class="xjoin" id="newsJoin" hidden><p id="newsJoinText"></p><button class="btn" type="button" id="newsJoinBtn"></button></div>
+    <form class="xcompose" id="newsForm" hidden>
+      <span class="xcav" id="newsMeAv"></span>
+      <div class="xcbody">
+        <textarea id="newsText" rows="2" maxlength="500" aria-label="Your post" placeholder="What's happening in aviation?"></textarea>
+        <div class="xcfoot"><span class="xcount" id="newsCount"></span><span class="hint" id="newsAs"></span><button class="xpostbtn" type="submit" id="newsPost">Post</button></div>
+        <p class="hint" id="newsMsg" aria-live="polite"></p>
+      </div>
+    </form>
+    <div class="xfeed" id="newsFeed"></div>
+  </div>
+  <button type="button" class="xfab" id="newsFab" aria-label="Write a post"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 </section>
 
 
@@ -4363,14 +4435,40 @@ async function loadNews(force){
   try{ const d=await fetchNews(null); if(News.key!==k) return; News.items=d.items||[]; News.more=News.items.length>=30; News.at=Date.now(); drawNews(); }
   catch(e){ if(News.key===k&&!News.items) $("newsList").innerHTML=`<li><span class="hint">${esc(navigator.onLine===false?"You're offline. News loads when you're back online.":e.message)}</span></li>`; }
 }
+const NEWS_HUES=[204,262,330,14,160,40,190,290];
+const srcHue=t=>{ let h=0; for(const ch of String(t)) h=(h*31+ch.charCodeAt(0))>>>0; return NEWS_HUES[h%NEWS_HUES.length]; };
+const srcInit=t=>String(t||"N").replace(/^the\s+/i,"").split(/[\s.+|-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+const hostOf=u=>{ try{ const h=new URL(u).hostname.replace(/^www\./,""); return h==="news.google.com"?"":h; }catch(e){ return ""; } };
+const tagOf=c=>{ const a=NEWS_AIRLINES.find(x=>x[0]===c); return "#"+(a?a[1]:c).replace(/[^A-Za-z0-9]/g,""); };
+const XI={reply:BUBBLE,share:SHARE,open:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>'};
+function drawNewsChips(){
+  const box=$("newsChips"); if(!box) return;
+  const mine=myAirline()[0], list=[NEWS_AIRLINES[0]].concat(NEWS_AIRLINES.slice(1).sort((x,y)=>(y[0]===mine)-(x[0]===mine)));
+  box.innerHTML=list.map(([c,n])=>`<button type="button" data-nair="${c}" aria-pressed="${c===News.airline}">${esc(c?n:"For you · all airlines")}</button>`).join("");
+}
 function drawNews(){
   const L=$("newsList"); if(!L) return;
-  if(!News.items){ L.innerHTML='<li class="skel"></li><li class="skel"></li><li class="skel"></li>'; $("newsMore").hidden=true; return; }
+  drawNewsChips();
+  if(!News.items){ L.innerHTML='<li class="xpost skel"></li><li class="xpost skel"></li><li class="xpost skel"></li>'; $("newsMore").hidden=true; return; }
   const name=(NEWS_AIRLINES.find(a=>a[0]===News.airline)||["",""])[1];
-  L.innerHTML=News.items.length?News.items.map(n=>`<li><a href="${esc(n.u)}" target="_blank" rel="noopener noreferrer"><b>${esc(n.t)}</b><span class="nmeta">${esc(n.s)} · ${ago(n.at)}${(n.a||[]).slice(0,3).map(c=>`<span class="ncode">${esc(c)}</span>`).join("")}</span></a><button type="button" class="btn ghost ndis" data-discuss="${esc(n.id)}">Discuss</button></li>`).join("")
-    :`<li><span class="hint">No ${esc(name)} headlines in the last 30 days. Try All airlines.</span></li>`;
+  L.innerHTML=News.items.length?News.items.map(n=>{
+    const host=hostOf(n.u);
+    return `<li class="xpost"><span class="xav" style="background:hsl(${srcHue(n.s)} 55% 42%)" aria-hidden="true">${esc(srcInit(n.s))}</span><div style="min-width:0">
+      <div class="xmeta"><b>${esc(n.s)}</b>${host?`<span class="xh">${esc(host)}</span>`:""}<span class="xt">· ${ago(n.at)}</span></div>
+      <a class="xtext" href="${esc(n.u)}" target="_blank" rel="noopener noreferrer">${esc(n.t)}</a>
+      ${(n.a||[]).length?`<div class="xtags">${n.a.slice(0,3).map(c=>`<span>${esc(tagOf(c))}</span>`).join("")}</div>`:""}
+      <a class="xcard" href="${esc(n.u)}" target="_blank" rel="noopener noreferrer"><small>${esc(host||n.s)}</small><span>Read the full story ↗</span></a>
+      <div class="xacts"><button type="button" data-discuss="${esc(n.id)}" aria-label="Discuss with crew">${XI.reply}<span>Discuss</span></button><button type="button" data-nshare="${esc(n.id)}" aria-label="Share">${XI.share}</button><a href="${esc(n.u)}" target="_blank" rel="noopener noreferrer" aria-label="Open article">${XI.open}</a></div>
+    </div></li>`;}).join("")
+    :`<li class="xempty"><b>No ${esc(name)} headlines yet</b>Nothing in the last 30 days. Try "For you".</li>`;
   $("newsMore").hidden=!News.more;
 }
+on("newsChips","click",e=>{ const b=e.target.closest("[data-nair]"); if(!b) return; const sel=$("newsAirline"); sel.value=b.dataset.nair; sel.dispatchEvent(new Event("change")); });
+let xTab="head";
+function setXTab(t){ xTab=t; document.querySelectorAll("[data-xtab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.xtab===t)); $("xHead").hidden=t!=="head"; $("xTalk").hidden=t!=="talk"; }
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-xtab]"); if(!b) return; setXTab(b.dataset.xtab); window.scrollTo({top:0}); });
+on("newsFab","click",()=>{ setXTab("talk"); if($("newsForm").hidden){ toast(DB.cloud?"Crew talk is for crew who joined with an invite code.":"Sign in to join crew talk."); return; } window.scrollTo({top:0,behavior:"smooth"}); setTimeout(()=>$("newsText").focus(),250); });
+on("newsText","input",()=>{ const n=$("newsText").value.length; $("newsCount").textContent=n>400?500-n:""; });
 on("newsAirline","change",e=>{ News.airline=e.target.value; lsSet("lay.newsAirline",News.airline); loadNews(true); });
 on("newsMore","click",async()=>{
   if(News.busy||!News.items||!News.items.length) return; News.busy=true; const k=News.key;
@@ -4385,11 +4483,11 @@ async function renderNews(){
   const join=(t,btn,fn)=>{ $("newsJoin").hidden=false; $("newsJoinText").textContent=t; $("newsJoinBtn").textContent=btn; $("newsJoinBtn").onclick=fn; };
   $("newsJoin").hidden=true; $("newsForm").hidden=true;
   if(!signed){ $("newsFeed").innerHTML=""; join("Sign in to read and join crew talk about the news.","Create free account",()=>openAccountScreen("signup")); return; }
-  if(!NewsTalk.posts) $("newsFeed").innerHTML='<div class="post skel"></div>';
+  if(!NewsTalk.posts) $("newsFeed").innerHTML='<div class="xpost skel"></div><div class="xpost skel"></div>';
   try{
     const d=await rpc("crew_feed_view",{p_mode:"news",p_dest:null,p_before:null});
     NewsTalk.posts=d.posts||[]; Crew.member=true; if(d.me){ Crew.me=d.me; Crew.meAv=d.me_av||Crew.meAv; }
-    $("newsForm").hidden=!Crew.me; $("newsAs").textContent=Crew.me?"Posting as "+Crew.me:"";
+    $("newsForm").hidden=!Crew.me; $("newsAs").textContent=Crew.me?"Posting as "+Crew.me:""; if(Crew.me){ $("newsMeAv").innerHTML=pav(Crew.me,Crew.meAv); loadImgs($("newsMeAv")); }
     if(!Crew.me) join("Choose your crew name in the Crew tab to post.","Go to Crew",()=>showTab("crew"));
     drawNewsTalk();
   }catch(e){
@@ -4397,9 +4495,25 @@ async function renderNews(){
     join("Crew talk is for crew who joined with an invite code. Ask a colleague for one.","Enter an invite code",()=>showTab("crew"));
   }
 }
+/* Crew talk posts in the style of X: avatar, name, time, text, picture, then reply / like / share */
+function tweetHTML(x){
+  const media=!x.photo||isVideo(x.photo)?"":`<div class="pphoto" data-full><img alt="Photo shared by ${esc(x.name)}" data-photo="${esc(x.photo)}"><span class="burst" aria-hidden="true">♥</span></div>`;
+  const txt=esc(x.t||"").replace(/(https:\/\/[^\s<]+)/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${u.length>42?u.slice(0,40)+"…":u}</a>`);
+  return `<article class="post xpost" data-id="${+x.id}">
+  <button type="button" class="pavbtn" data-prof="${esc(x.name)}" aria-label="${esc(x.name)}'s profile" style="padding:0;border:0;background:none;align-self:start">${pav(x.name,x.av)}</button>
+  <div style="min-width:0">
+    <div class="xmeta"><button type="button" class="pname" data-prof="${esc(x.name)}" style="padding:0;border:0;background:none;font:inherit;color:inherit;min-width:0"><b>${esc(x.name)}</b></button><span class="xh">${esc(x.dest_name||"")}</span><span class="xt">· ${ago(x.at)}</span>
+      <button type="button" class="pmore xmenu" data-menu aria-label="More" aria-expanded="false" style="border:0;background:none;color:var(--muted);font-size:1.1rem;cursor:pointer">···</button></div>
+    <div class="pmenu" hidden>${x.mine?'<button type="button" data-del>Delete post</button>':'<button type="button" data-rep>Report post</button>'}<button type="button" data-menu>Cancel</button></div>
+    ${txt?`<div class="xtext">${txt}</div>`:""}
+    ${media}
+    <div class="xacts"><button type="button" data-comments aria-label="Replies">${BUBBLE}<span>${+x.comments||""}</span></button><button class="like" type="button" data-like aria-pressed="${!!x.liked}" aria-label="Like">${HEART}<span class="xlc">${+x.likes||""}</span></button><button type="button" class="share" data-share aria-label="Share">${SHARE}</button></div>
+    <div class="pcomments" hidden></div>
+  </div></article>`;
+}
 function drawNewsTalk(){
   const f=$("newsFeed"); if(!NewsTalk.posts) return;
-  f.innerHTML=NewsTalk.posts.length?NewsTalk.posts.map(postHTML).join(""):`<div class="card"><h2>No crew talk yet</h2><p class="hint">Tap Discuss on a headline, or share airline news you heard about.</p></div>`;
+  f.innerHTML=NewsTalk.posts.length?NewsTalk.posts.map(tweetHTML).join(""):`<div class="xempty"><b>No crew talk yet</b>Tap Discuss on a headline, or share airline news you heard about.</div>`;
   loadImgs(f); f.querySelectorAll("img[data-photo]").forEach(i=>photoIO?photoIO.observe(i):loadPhoto(i));
 }
 on("newsFeed","click",e=>postClick(e,()=>NewsTalk.posts,id=>{ NewsTalk.posts=NewsTalk.posts.filter(p=>p.id!==id); drawNewsTalk(); }));
@@ -4407,9 +4521,14 @@ on("newsFeed","submit",e=>commentSubmit(e,()=>NewsTalk.posts));
 on("newsList","click",e=>{
   const b=e.target.closest("[data-discuss]"); if(!b) return;
   const n=(News.items||[]).find(x=>x.id===b.dataset.discuss); if(!n) return;
-  if($("newsForm").hidden){ toast(DB.cloud?"Crew talk is for crew who joined with an invite code.":"Sign in to join crew talk."); return; }
-  $("newsText").value=n.u.length<=300?n.t.slice(0,499-n.u.length)+" "+n.u:n.t.slice(0,500);
-  $("newsForm").scrollIntoView({behavior:"smooth",block:"center"}); setTimeout(()=>$("newsText").focus(),300);
+  if($("newsForm").hidden){ setXTab("talk"); return; }
+  setXTab("talk"); $("newsText").value=n.u.length<=300?n.t.slice(0,499-n.u.length)+" "+n.u:n.t.slice(0,500);
+  window.scrollTo({top:0,behavior:"smooth"}); setTimeout(()=>$("newsText").focus(),300);
+});
+on("newsList","click",async e=>{
+  const b=e.target.closest("[data-nshare]"); if(!b) return;
+  const n=(News.items||[]).find(x=>x.id===b.dataset.nshare); if(!n) return;
+  try{ if(navigator.share) await navigator.share({title:n.t,url:n.u}); else { await navigator.clipboard.writeText(n.t+" "+n.u); toast("Link copied."); } }catch(err){}
 });
 on("newsForm","submit",async e=>{
   e.preventDefault(); if(NewsTalk.busy) return;
@@ -4761,7 +4880,7 @@ on("crewForm","submit",async e=>{
   finally{ Crew.busy=false; b.disabled=false; b.textContent="Post"; }
 });
 async function likePost(art,x){
-  const btn=art.querySelector("[data-like]"), show=()=>{ btn.setAttribute("aria-pressed",!!x.liked); const l=art.querySelector(".plikes"); if(l) l.textContent=likesText(x.likes); };
+  const btn=art.querySelector("[data-like]"), show=()=>{ btn.setAttribute("aria-pressed",!!x.liked); const l=art.querySelector(".plikes"); if(l) l.textContent=likesText(x.likes); const c=art.querySelector(".xlc"); if(c) c.textContent=x.likes||""; };
   const was={liked:x.liked,likes:x.likes};
   x.liked=!x.liked; x.likes=Math.max(0,x.likes+(x.liked?1:-1)); show();
   btn.classList.remove("pop"); void btn.offsetWidth; btn.classList.add("pop");
