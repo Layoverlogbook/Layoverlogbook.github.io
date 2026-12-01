@@ -5,7 +5,7 @@
 // Signed-in users only. Deployed with JWT verification off: the function checks the sign-in itself.
 
 const MODEL = "claude-sonnet-5-5";
-const MAX_LOOKUP = 12;
+const MAX_LOOKUP = 14;
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type",
@@ -41,7 +41,13 @@ Deno.serve(async (req: Request) => {
   const k = await db(`flight_routes?select=flight,route&flight=in.(${flights.join(",")})`);
   if (k.ok) for (const r of await k.json()) known[r.flight] = r.route;
 
-  const missing = flights.filter((f) => !known[f]).slice(0, MAX_LOOKUP);
+  // Return flights are almost always the outbound number + 1 flown the other way (QR29 DOH-EDI, QR30 EDI-DOH),
+  // so only outbound numbers are searched and each return is filled from its outbound.
+  const num = (f: string) => +f.replace(/^\D+|^[0-9][A-Z]/, "").replace(/\D/g, "");
+  const pre = (f: string) => f.slice(0, 2);
+  const allMissing = flights.filter((f) => !known[f]);
+  const isReturnOf = (f: string) => flights.find((g) => pre(g) === pre(f) && num(g) === num(f) - 1);
+  const missing = allMissing.filter((f) => !isReturnOf(f)).slice(0, MAX_LOOKUP);
   if (missing.length && apiKey) {
     const tool = {
       name: "save_routes",
@@ -82,6 +88,16 @@ Then call save_routes once with every flight you found: departure and arrival IA
         }
       }
     } catch (e) { console.warn("lookup", String(e)); }
+  }
+  for (const f of allMissing) {
+    if (known[f]) continue;
+    const out = flights.find((g) => pre(g) === pre(f) && num(g) === num(f) - 1);
+    const r = out && known[out];
+    if (r && r.split("-").length === 2) {
+      const back = r.split("-").reverse().join("-");
+      known[f] = back;
+      await db("rpc/flight_route_cache", { method: "POST", body: JSON.stringify({ p_flight: f, p_route: back }) });
+    }
   }
   return json({ routes: known });
 });
