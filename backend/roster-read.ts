@@ -83,7 +83,7 @@ Airline crew apps often show the roster as a month CALENDAR with no airports and
 - A bar on a single day is a turnaround (out and back the same day, e.g. QR1126/QR1127 DOH-XXX-DOH) unless it continues into the next day.
 - OFF, AOFF, DO, ADO, RDO = day off (OFF). AL, LV = LEAVE. PSBY, HSBY = home standby (SBY-H); ASBY = airport standby (SBY-A). TRN, CRM, SEP, GRD = training (TRN).
 - "LOCAL" means times are local.
-- If the calendar shows no airports, fill route from your knowledge of that airline's flight numbers and put "route" in estimated. If you have no idea, leave route empty. If there are no times, use typical times for that flight and put "reportUtc" and "releaseUtc" in estimated.
+- If the calendar shows no airports, ALWAYS fill route with your best guess from what you know of that airline's flight numbers and network (base first, e.g. "DOH-LHR" out and "LHR-DOH" back, or "DOH-KWI-DOH" for a turnaround), and put "route" in estimated. Never leave route empty for a flight: the crew member can correct a wrong guess in the app. If there are no times, use typical times for that flight and put "reportUtc" and "releaseUtc" in estimated.
 Rules: a return flight on a later day is a separate duty. If report time is missing, use first departure minus 75 minutes. If release is missing, use last arrival plus 30 minutes. If a day shows only OFF/leave, make an OFF or LEAVE object covering that local day. Ignore hotel and transport lines. Don't add duties that aren't on the roster. If the pictures are not a roster, call save_roster with an empty list and notRoster true.`;
 
   const content: unknown[] = imgs.map((i: any) => ({ type: "image", source: { type: "base64", media_type: i.type, data: i.data } }));
