@@ -616,6 +616,7 @@ a.btn{text-decoration:none}
 #swapSheet[hidden]{display:none}
 #swapBg{z-index:50}
 #swapText{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tg-fromtoday{margin:0;padding:12px 14px;border-radius:12px;background:var(--accent-soft);font-size:.875rem;line-height:1.45}
 .newsbox{display:grid;gap:12px}
 .newslist{list-style:none;margin:0;padding:0;display:grid}
 .newslist li{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
@@ -1475,7 +1476,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.5</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.6</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -2065,13 +2066,16 @@ body.touring .chat-root{display:none}
         <p class="hint">Sign in to share your roster privately with crew friends.</p>
         <button class="btn" type="button" id="tgSignBtn" style="justify-self:start">Sign in</button>
       </div>
+      <p class="tg-fromtoday" id="tgFromToday" hidden>Using the roster you uploaded on Today. When you upload a new one, your crew friends see the new days straight away. <button class="linkbtn" type="button" id="tgGoToday">Upload a new roster on Today</button></p>
+      <div id="tgUpload">
       <button type="button" class="rc-drop" id="tgDrop"><b>Upload your roster</b>Screenshots of your monthly roster, up to 4 pictures<div class="rc-thumbs" id="tgThumbs"></div></button>
       <input type="file" id="tgFile" accept="image/*" multiple hidden>
+      </div>
       <div class="tg-fields">
         <label class="field"><span class="label">Your name, as crew friends know you</span><input id="tgName" maxlength="24" placeholder="e.g. Sam" autocomplete="nickname"></label>
-        <label class="field"><span class="label">Roster month</span><input type="month" id="tgMonth"></label>
+        <label class="field" id="tgMonthField"><span class="label">Roster month</span><input type="month" id="tgMonth"></label>
       </div>
-      <div class="row"><button class="btn" type="button" id="tgRead" disabled>Read and share my roster</button></div>
+      <div class="row" id="tgReadRow"><button class="btn" type="button" id="tgRead" disabled>Read and share my roster</button></div>
       <p class="hint" id="tgMsg" role="status"></p>
       <div class="tg-calwrap" id="tgMeWrap">
       <div class="rc-calhead"><span class="label" id="tgMeOff"></span><div class="row"><button class="btn ghost rc-sm tgPrev" type="button" aria-label="Previous month">‹</button><span class="label tgMonthLbl" style="min-width:104px;text-align:center"></span><button class="btn ghost rc-sm tgNext" type="button" aria-label="Next month">›</button></div></div>
@@ -3185,7 +3189,7 @@ function renderTrips(){
   const list=state.trips.slice().sort((a,b)=>b.arrUTC-a.arrUTC);
   $("trList").innerHTML=list.length?list.map(tr=>{
     const hrs=(tr.pickUTC-tr.arrUTC)/36e5;
-    const meta=[tr.ex?"Example":"",`${fmtDate(tr.arr.slice(0,10))} → ${fmtDate(tr.pick.slice(0,10))}`,`${fmtH(hrs)} on the ground`,`${fmtShift(tr.diff)} vs ${Home.short}`,document.body.classList.contains("locked")?"":tr.allow?`Allowance ${fmtMoney(tr.allowCur,tr.allow)}`:"No allowance entered"].filter(Boolean).map(esc).join(" · ");
+    const meta=[tr.ex?"Example":tr.src==="roster"?"From your roster"+(tr.flights?" · "+tr.flights:""):"",`${fmtDate(tr.arr.slice(0,10))} → ${fmtDate(tr.pick.slice(0,10))}`,`${fmtH(hrs)} on the ground`,`${fmtShift(tr.diff)} vs ${Home.short}`,document.body.classList.contains("locked")?"":tr.allow?`Allowance ${fmtMoney(tr.allowCur,tr.allow)}`:"No allowance entered"].filter(Boolean).map(esc).join(" · ");
     return `<li class="withpic"><span class="trpic" data-pc="${esc(tr.code||"")}" data-pcn="${esc(tr.dest)}" aria-hidden="true">${esc((tr.code||tr.dest).slice(0,3))}</span><span class="t">${esc(tr.dest)}</span><button class="x" type="button" data-tr="${tr.id}" aria-label="Delete layover">×</button><span class="m">${meta}</span></li>`;
   }).join(""):`<li class="empty">No layovers yet. Save one on Today.</li>`;
   if(window.LayoverPostcard) LayoverPostcard.fill($("trList"));
@@ -4449,7 +4453,41 @@ on("mrFile","change",async e=>{
   try{ await RosterCheck.readFiles(list,(t,spin)=>{ $("mrMsg").innerHTML=(spin?'<span class="rc-spin"></span>':"")+esc(t); }); }
   finally{ $("mrAdd").disabled=false; drawMyRoster(); }
 });
-window.addEventListener("lay-roster",()=>setTimeout(drawMyRoster,0));
+/* The uploaded roster becomes your layover history: every night-stop is saved as a layover, so the fatigue
+   dashboard and route check fill in by themselves. Layovers you saved by hand are kept; allowances you add stay. */
+function syncTripsFromRoster(){
+  const R=window.RosterCheck, res=R&&R.result; if(!res) return false;
+  const rules=R.rules(), homeOff=+rules.homeOffset||0, ds=res.duties;
+  const fly=ds.filter(d=>d.kind==="FLY");
+  const pad=n=>String(n).padStart(2,"0");
+  const localISO=(t,o)=>{ const d=new Date(t+o*36e5); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+  const old=state.trips.filter(t=>t.src==="roster"), keep=state.trips.filter(t=>t.src!=="roster");
+  const made=[];
+  fly.forEach((d,i)=>{
+    if(d.endsAtHomeBase!==false) return;
+    const codes=(d.route||"").toUpperCase().split("-").map(x=>x.trim()).filter(Boolean), code=codes[codes.length-1]; if(!code) return;
+    const next=fly.slice(i+1).find(x=>x.report>d.release); if(!next) return;
+    const arrUTC=d.lastOnUtc?+new Date(d.lastOnUtc):d.release-30*60e3, pickUTC=next.report;
+    if(!(pickUTC>arrUTC)||pickUTC-arrUTC>10*864e5) return;
+    const dd=DESTS.find(x=>x.code===code), o=Number.isFinite(+d.destUtcOffset)?+d.destUtcOffset:homeOff;
+    const tz=dd?dd.tz:(Number.isInteger(o)?(o===0?"Etc/GMT":`Etc/GMT${o>0?"-":"+"}${Math.abs(o)}`):"Etc/GMT");
+    const rid=d.reportUtc||String(d.report), arr=localISO(arrUTC,o), pick=localISO(pickUTC,Number.isFinite(+next.originUtcOffset)?+next.originUtcOffset:o);
+    if(keep.some(t=>!t.ex&&t.key===code&&t.arr.slice(0,10)===arr.slice(0,10))) return;   /* saved by hand: yours wins */
+    const prev=old.find(t=>t.rid===rid)||{};
+    const dutyH=(d.release-d.report)/36e5;
+    made.push({id:prev.id||newId(),src:"roster",rid,dest:dd?dd.name:code,code,cc:dd?dd.cc:"",key:code,tz,arr,pick,arrUTC,pickUTC,
+      rest:+$("rest").value||10,duty:dutyH>0&&dutyH<=24?Math.round(dutyH*100)/100:0,flights:[d.flights,next.flights].filter(Boolean).join(" / "),
+      allow:prev.allow||0,allowCur:prev.allowCur||Home.cur,allowQAR:prev.allowQAR??0,
+      diff:dd?offH(tz,new Date(arrUTC))-offH(Home.tz,new Date(arrUTC)):o-homeOff});
+  });
+  const sig=JSON.stringify(made.map(t=>[t.rid,t.code,t.arrUTC,t.pickUTC]));
+  if(sig===JSON.stringify(old.map(t=>[t.rid,t.code,t.arrUTC,t.pickUTC]))) return false;
+  state.trips=keep.concat(made); store.set("trips",state.trips);
+  try{ renderTrips(); renderMoney(); renderFatigue(); renderCheck(); }catch(e){}
+  return true;
+}
+window.addEventListener("lay-roster",()=>setTimeout(()=>{ drawMyRoster(); if(syncTripsFromRoster()) toast("Your layovers and fatigue history were updated from your roster."); },0));
+setTimeout(syncTripsFromRoster,0);
 setTimeout(drawMyRoster,0); setInterval(()=>{ if(!$("tab-today").hidden) drawMyRoster(); },5*60e3);
 
 /* Roster picture: every duty with flight numbers, IATA codes and city names, drawn on a canvas */
@@ -4911,7 +4949,7 @@ on("homeMatches","click",async e=>{
   const c=COUNTRY[d.cc]; setHome(d,!homeCurTouched&&c?c[0]:$("homeCur").value);
 });
 
-function renderAll(){renderHeader();renderClocks();renderWeather();renderPlanner();renderIdeas();renderPack();renderTips();renderWish();renderTrips();renderMoney();renderJournal();renderFatigue();renderCheck();renderCrew()}
+function renderAll(){renderHeader();renderClocks();renderWeather();renderPlanner();renderIdeas();renderPack();renderTips();renderWish();renderTrips();renderMoney();renderJournal();renderFatigue();renderCheck();renderCrew();if(window.RosterCheck) setTimeout(()=>{ try{ syncTripsFromRoster(); drawMyRoster(); }catch(e){} },0)}
 (async()=>{
   if(WEBAPP){
     let user=await authGate();
