@@ -616,7 +616,6 @@ a.btn{text-decoration:none}
 .rcfree,.rcproline{display:none}
 body.freeRoster .rcfree{display:block;margin:0}
 body.locked .rcproline{display:block}
-body.locked:not(.freeRoster) #rcAddCard{display:none!important}
 .rc-trips li.rc-trip{display:grid;grid-template-columns:5.2rem 1fr;gap:10px;align-items:start}
 .rc-tdate{font-family:var(--mono);font-size:.8125rem;color:var(--muted);padding-top:2px}
 .rc-trip b{font-size:1rem}
@@ -1457,7 +1456,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.2</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.3</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -1486,12 +1485,9 @@ body.touring .chat-root{display:none}
 <div class="sheet" id="proSheet" hidden role="dialog" aria-modal="true" aria-labelledby="proTitle">
   <h2 id="proTitle">Layover Logbook <span class="probadge">PRO</span></h2>
   <ul class="insights">
+    <li><b>Money:</b> spending in any currency, allowance kept, cost of each layover, Excel export.</li>
     <li><b>The full crew feed:</b> every post, photo and video, in every city.</li>
-    <li><b>Fatigue dashboard:</b> rules, weekly load, trip charts.</li>
-    <li><b>Money insights:</b> allowance kept, cost of each layover, Excel export.</li>
-    <li><b>Roster check:</b> roster to calendar, limits and fatigue checked.</li>
     <li><b>Connect your AI:</b> ask Claude or ChatGPT about your layovers and spending, and log expenses by chat.</li>
-    <li><b>Off together:</b> connect rosters privately with crew friends and find your days off together.</li>
   </ul>
   <div class="plans" id="proPlans">
     <button class="planbtn best" type="button" data-plan="yearly"><b>Yearly</b><span class="p" id="proYear"></span><small>per year · best value</small></button>
@@ -1804,13 +1800,272 @@ body.touring .chat-root{display:none}
   </div>
 </section>
 
-<!-- ===================== MONEY ===================== -->
-<section class="panel" id="tab-money" hidden>
+
+<!-- ===================== REST ===================== -->
+<section class="panel" id="tab-rest" hidden>
   <div class="pagehead">
-    <h1>Money</h1>
-    <div class="seg" role="tablist" aria-label="Money" data-pro>
-      <button type="button" data-sub="add" aria-selected="true">Add</button>
+    <h1>Rest</h1>
+    <div class="seg" role="tablist" aria-label="Rest">
+      <button type="button" data-sub="layovers" aria-selected="true">Fatigue</button>
+      <button type="button" data-sub="roster" aria-selected="false">Roster check</button>
+      <button type="button" data-sub="together" aria-selected="false">Off together</button>
+    </div>
+    <div class="chips" id="fgPeriod">
+      <button class="chip" type="button" data-d="7" aria-pressed="false">Last 7 days</button>
+      <button class="chip" type="button" data-d="30" aria-pressed="true">Last 30 days</button>
+      <button class="chip" type="button" data-d="90" aria-pressed="false">Last 90 days</button>
+    </div>
+  </div>
+  <div data-panel="layovers" class="panel">
+  <div class="card">
+    <div class="banner exBanner" hidden><span>Showing example layovers</span><button class="btn ghost exRemove" type="button">Remove examples</button></div>
+    <div id="fgEmpty" class="field" hidden>
+      <h2>Your fatigue and time-zone load</h2>
+      <p class="hint">Save a layover on Today to start.</p>
+      <div class="row"><button class="btn goPlan" type="button">Save a layover</button><button class="btn ghost exAdd" type="button">See an example</button></div>
+    </div>
+    <div id="fgTop" class="field" style="gap:16px">
+      <div class="fgnow" id="fgNow"></div>
+      <div class="trio" id="fgTrio"></div>
+    </div>
+  </div>
+  <div class="card fgCard">
+    <div class="cardhead"><h2>Route check, by the rules</h2><span class="hint">Up = east, down = west</span></div>
+    <p class="hint">One bar per trip · swipe for older</p>
+    <div class="chartbox" id="fgShift"></div>
+    <div class="legend"><span style="--c:var(--good)">Within the rules</span><span style="--c:var(--mod)">Body clock in unknown state</span><span style="--c:var(--bad)">Not enough rest, away or at home</span></div>
+  </div>
+  <div class="card fgCard">
+    <div class="cardhead"><h2>7-day load</h2><span class="hint">Dashed lines mark moderate and heavy weeks</span></div>
+    <div class="chartbox" id="fgLoad"></div>
+  </div>
+  <div class="card fgCard">
+    <div class="cardhead"><h2>Trip by trip: rest, fatigue and money</h2><span class="hint" id="dashN"></span></div>
+    <div id="dash"></div>
+    <div class="legend"><span style="--c:var(--navy)">Duty</span><span style="--c:var(--good)">Rest</span><span style="--c:var(--bad)">Below minimum rest</span><span style="--c:var(--accent)">Spent</span><span style="--c:color-mix(in srgb,var(--navy) 30%,transparent)">Allowance</span></div>
+    <p class="hint">Tick = minimum rest · faded = estimated</p>
+    <div class="field"><div class="label">What the data shows</div><ul class="insights" id="dashIns"></ul></div>
+  </div>
+  <div class="card fgCard">
+    <h2>Layover by layover</h2>
+    <ul class="list" id="fgList"></ul>
+  </div>
+  <div class="card">
+    <div class="cardhead"><h2>Saved layovers</h2><span class="hint">Added from Today</span></div>
+    <ul class="list" id="trList"></ul>
+  </div>
+  <div class="card">
+    <details class="more" style="border:0;padding:0">
+      <summary>How the rule check works</summary>
+      <ul class="insights">
+        <li><b>Rest at the outstation:</b> at least 10 hours, or as long as the duty before it if that was longer. It must include an 8-hour sleep opportunity. The app counts arrival to pickup.</li>
+        <li><b>Body clock state at pickup:</b> crew stay acclimatised to home time for the first 48 hours. After that, with a time difference of 4 hours or more, the rules treat the body clock as being in an unknown state until enough days pass at the destination (3 to 5 days, depending on the difference).</li>
+        <li><b>Rest at home after the trip:</b> after a trip with a time difference of 4 hours or more, 2 to 5 local nights at home are needed before the next trip, depending on the difference and the length of the trip. Switching between an eastbound and a westbound trip of 4+ hours needs at least 3 local nights. A local night is 8 hours between 22:00 and 08:00 home time.</li>
+        <li>Without your duty hours, the app assumes 10 hours of duty each way. Enter them when saving a layover for a more exact check.</li>
+      </ul>
+      <p class="hint">Based on the European EASA flight time rules (EU regulation 83/2014: ORO.FTL.105, ORO.FTL.235 and CS FTL.1.235), which apply to cabin crew too. Your country's rules and your company's scheme can differ, and your roster and company rules always come first.</p>
+    </details>
+    <details class="more" style="border:0;padding:0">
+      <summary>How the fatigue points are worked out</summary>
+      <ul class="insights">
+        <li>Each hour of difference with your home base adds 1 point. Flying east adds 1.5 per hour, because the body adjusts more slowly to it.</li>
+        <li>A layover under 24 hours adds 2 points, and under 15 hours adds 4.</li>
+        <li>Landing between midnight and 6am home time adds 3 points.</li>
+        <li>Starting a layover less than 48 hours after the previous pickup adds 2 points.</li>
+        <li>A layover is light below 5 points, moderate from 5, heavy from 10. A week is moderate from 10 and heavy from 20.</li>
+      </ul>
+    </details>
+    <p class="note">A planning guide, not your company's rules. Unfit to fly? Report it.</p>
+  </div>
+  </div>
+  <div data-panel="roster" class="panel" hidden>
+    <div class="rc-wrap">
+      <div class="card">
+        <div class="cardhead"><h2>Your airline and rules</h2></div>
+        <label class="field"><span class="label">Airline / rule set</span><select id="rcAirline"></select></label>
+        <div class="field"><span class="label">Home base airport · UTC offset</span>
+          <div class="rc-pair"><input id="rcBase" maxlength="3" aria-label="Home base airport" autocapitalize="characters"><input id="rcOff" type="number" step="0.5" inputmode="decimal" aria-label="UTC offset"></div></div>
+        <div class="field"><b id="rcReg"></b><span><span id="rcStatus" class="rc-badge"></span></span><p class="hint" id="rcNote"></p></div>
+        <details class="more" style="border:0;padding:0">
+          <summary>Edit limits (enter your OM-A values)</summary>
+          <div class="rc-limits" id="rcLimits"></div>
+          <p class="hint" style="margin-top:8px">Leave a box empty to switch that check off. Saved on this phone.</p>
+          <div class="row" style="margin-top:8px"><button class="btn ghost rc-sm" type="button" id="rcReset">Reset to defaults</button></div>
+        </details>
+        <details class="more" style="border:0;padding:0">
+          <summary>Hours from before this roster</summary>
+          <div class="rc-limits">
+            <label class="field"><span class="label">Block h, previous 28 days</span><input type="number" id="rcC28" min="0" step="0.5" inputmode="decimal" placeholder="0"></label>
+            <label class="field"><span class="label">Duty h, previous 28 days</span><input type="number" id="rcCD28" min="0" step="0.5" inputmode="decimal" placeholder="0"></label>
+            <label class="field"><span class="label">Block h so far this year</span><input type="number" id="rcCY" min="0" step="0.5" inputmode="decimal" placeholder="0"></label>
+          </div>
+          <p class="hint" style="margin-top:8px">Limits roll over from last month.</p>
+        </details>
+      </div>
+
+      <div class="card" id="rcAddCard">
+        <div class="cardhead"><h2>Add your roster</h2></div>
+        <div class="rc-grid2">
+          <label class="field"><span class="label">Roster month</span><input type="month" id="rcMonth"></label>
+          <label class="field"><span class="label">Times on the roster are</span><select id="rcBasis"><option value="auto">Auto-detect</option><option value="local">Local time</option><option value="utc">UTC / GMT</option></select></label>
+        </div>
+        <button type="button" class="rc-drop" id="rcDrop"><b>Tap to add roster screenshots</b>PNG or JPG, up to 4 pictures<div class="rc-thumbs" id="rcThumbs"></div></button>
+        <input type="file" id="rcFile" accept="image/*" multiple hidden>
+        <div class="row">
+          <button class="btn" type="button" id="rcRead" disabled>Read my roster</button>
+          <button class="btn ghost" type="button" id="rcSample">See an example</button>
+          <button class="btn ghost" type="button" id="rcAdd">Type a duty</button>
+        </div>
+        <p class="hint" id="rcMsg" role="status"></p>
+        <p class="note">Hide your name and staff number. Pictures aren't stored.</p>
+      </div>
+
+      <div class="card" id="rcReport" hidden>
+        <div class="cardhead"><h2>Your destinations</h2><button class="btn ghost rc-sm" type="button" id="rcCopy">Copy report</button></div>
+        <p class="hint" id="rcRepSub"></p>
+        <div class="rc-stats" id="rcRepStats"></div>
+        <ul class="list rc-trips" id="rcTrips"></ul>
+      </div>
+
+      <div class="rc-wrap" id="rcResults" hidden>
+        <div class="card"><div class="cardhead"><h2>Summary</h2><button class="btn ghost rc-sm" type="button" id="rcClear">Clear roster</button></div><div class="rc-stats" id="rcStats"></div></div>
+        <div class="card"><h2>Flight time limits</h2><div class="rc-wrap" id="rcIssues" style="gap:8px"></div></div>
+        <div class="card">
+          <div class="rc-calhead"><h2>Calendar</h2><div class="row"><button class="btn ghost rc-sm" type="button" id="rcPrev" aria-label="Previous month">‹</button><span id="rcMonthLbl" class="label" style="min-width:104px;text-align:center"></span><button class="btn ghost rc-sm" type="button" id="rcNext" aria-label="Next month">›</button></div></div>
+          <div class="rc-cal" id="rcCal"></div>
+          <div class="legend"><span style="--c:var(--bad)">Limit breach</span><span style="--c:var(--warn)">High fatigue</span><span style="--c:var(--mod)">Moderate fatigue</span><span style="--c:var(--muted)">Dashed = flight home</span></div>
+          <div class="row"><button class="btn" type="button" id="rcIcs">Add to my calendar</button></div>
+          <p class="hint" id="rcIcsMsg"></p>
+        </div>
+        <div class="card">
+          <div class="cardhead"><h2>Duties and fatigue</h2><span class="hint" id="rcDutyHead"></span></div>
+          <ul class="list" id="rcDuties"></ul>
+          <div class="row"><button class="btn ghost rc-sm" type="button" id="rcAdd2">Add a duty</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <details class="more" style="border:0;padding:0">
+          <summary>How the roster check works</summary>
+          <ul class="insights">
+            <li><b>Cumulative limits:</b> duty hours in any 7, 14 and 28 days, block hours in any 28 days and per year, counted on rolling windows.</li>
+            <li><b>Rest:</b> at least the minimum for your rule set, at home base or away, and at least as long as the duty before it where the rules ask for that.</li>
+            <li><b>Weekly rest:</b> a rest of 36 hours (24 for FAA) in every 7 days.</li>
+            <li><b>Maximum duty:</b> the EASA table by report time and number of sectors, plus up to 1 hour for an earlier cabin crew report. Long flights of 9 hours or more are treated as augmented.</li>
+            <li><b>Fatigue score:</b> adds points for early reports, working between 02:00 and 06:00 body-clock time, long duties, short rest, big time-zone changes and busy weeks. Low under 30, moderate from 30, high from 55.</li>
+          </ul>
+        </details>
+        <p class="note">A planning guide. Your OM-A decides what's legal.</p>
+      </div>
+    </div>
+
+    <div class="rc-bg" id="rcEditBg" hidden></div>
+    <div class="rc-sheet" id="rcEdit" role="dialog" aria-modal="true" aria-labelledby="rcEdTitle" hidden>
+      <h2 id="rcEdTitle">Duty</h2>
+      <div class="rc-grid2">
+        <label class="field"><span class="label">Type</span><select id="rcEdKind"><option value="FLY">Flight</option><option value="SBY-A">Airport standby</option><option value="SBY-H">Home standby</option><option value="TRN">Training / office</option><option value="OFF">Day off</option><option value="LEAVE">Leave</option></select></label>
+        <label class="field"><span class="label">Flight number(s)</span><input id="rcEdFlt" placeholder="QR1/QR2"></label>
+        <label class="field"><span class="label">Route</span><input id="rcEdRoute" placeholder="DOH-LHR" autocapitalize="characters"></label>
+        <label class="field"><span class="label">Block time (h:mm)</span><input id="rcEdBlock" placeholder="7:00" inputmode="numeric"></label>
+      </div>
+      <label class="field"><span class="label">Report (home-base time)</span><input id="rcEdRep" type="datetime-local"></label>
+      <label class="field"><span class="label">Release (home-base time)</span><input id="rcEdRel" type="datetime-local"></label>
+      <div class="rc-grid2">
+        <label class="field"><span class="label">Destination UTC offset</span><input id="rcEdDest" type="number" step="0.5" inputmode="decimal"></label>
+        <label class="field"><span class="label">Ends at home base?</span><select id="rcEdHome"><option value="true">Yes</option><option value="false">No (layover)</option></select></label>
+      </div>
+      <p class="hint" id="rcEdMsg" role="alert" style="color:var(--bad)"></p>
+      <div class="row" style="justify-content:space-between"><button class="btn ghost" type="button" id="rcEdDel">Delete</button><span class="row"><button class="btn ghost" type="button" id="rcEdCancel">Cancel</button><button class="btn" type="button" id="rcEdSave">Save</button></span></div>
+    </div>
+  </div>
+  <div data-panel="together" class="panel" id="tgPanel" hidden>
+    <div class="tg-hero" id="tgHero">
+      <div class="tg-scene" aria-hidden="true">
+        <div class="tg-orbit">
+          <span class="tg-page p1"><b>FRI</b><i>27</i></span>
+          <span class="tg-page p2"><b>SAT</b><i>28</i></span>
+          <span class="tg-page p3"><b>SUN</b><i>29</i></span>
+        </div>
+        <svg class="tg-plane a" viewBox="0 0 24 24"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></svg>
+        <svg class="tg-plane b" viewBox="0 0 24 24"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></svg>
+      </div>
+      <div class="tg-copy">
+        <span class="tg-kick" id="tgKick">Next day off together</span>
+        <div class="flapboard" id="tgFlap" role="img" aria-label=""></div>
+        <p id="tgHeroLine"></p>
+      </div>
+    </div>
+
+    <div class="card" id="tgMatchCard">
+      <div class="cardhead"><h2>Off together</h2><span class="hint" id="tgMonthSum"></span></div>
+      <div class="chips" id="tgPicks" aria-label="Match with" hidden></div>
+      <div class="tg-calwrap" id="tgMatchWrap">
+      <div class="rc-calhead"><span class="label">Everyone free <b class="tg-key full">✦</b> · part of the day <b class="tg-key part"></b></span><div class="row"><button class="btn ghost rc-sm tgPrev" type="button" aria-label="Previous month">‹</button><span class="label tgMonthLbl" style="min-width:104px;text-align:center"></span><button class="btn ghost rc-sm tgNext" type="button" aria-label="Next month">›</button></div></div>
+      <div class="tg-cal" id="tgMatchCal" role="grid"></div>
+      <div class="legend" id="tgLegend"></div>
+      </div>
+      <ul class="list tg-hits" id="tgList"></ul>
+    </div>
+
+    <div class="card" id="tgRosterCard">
+      <div class="cardhead"><h2>Your roster</h2><span class="hint" id="tgMeSrc"></span></div>
+      <div class="tg-sign" id="tgSignIn" hidden>
+        <p class="hint">Sign in to share your roster privately with crew friends.</p>
+        <button class="btn" type="button" id="tgSignBtn" style="justify-self:start">Sign in</button>
+      </div>
+      <button type="button" class="rc-drop" id="tgDrop"><b>Upload your roster</b>Screenshots of your monthly roster, up to 4 pictures<div class="rc-thumbs" id="tgThumbs"></div></button>
+      <input type="file" id="tgFile" accept="image/*" multiple hidden>
+      <div class="tg-fields">
+        <label class="field"><span class="label">Your name, as crew friends know you</span><input id="tgName" maxlength="24" placeholder="e.g. Sam" autocomplete="nickname"></label>
+        <label class="field"><span class="label">Roster month</span><input type="month" id="tgMonth"></label>
+      </div>
+      <div class="row"><button class="btn" type="button" id="tgRead" disabled>Read and share my roster</button></div>
+      <p class="hint" id="tgMsg" role="status"></p>
+      <div class="tg-calwrap" id="tgMeWrap">
+      <div class="rc-calhead"><span class="label" id="tgMeOff"></span><div class="row"><button class="btn ghost rc-sm tgPrev" type="button" aria-label="Previous month">‹</button><span class="label tgMonthLbl" style="min-width:104px;text-align:center"></span><button class="btn ghost rc-sm tgNext" type="button" aria-label="Next month">›</button></div></div>
+      <div class="tg-cal" id="tgMeCal"></div>
+      <p class="hint">Read from your roster. To fix a day, edit that duty in Roster check.</p>
+      </div>
+      <p class="note">Only off, duty, away and leave are shared, and only with crew you connect with. No flights, routes, times or hotels.</p>
+    </div>
+
+    <div class="card">
+      <div class="cardhead"><h2>Crew friends</h2><span class="hint" id="tgSync"></span></div>
+      <div class="tg-codebox" id="tgCodeBox" hidden>
+        <span class="label">Your private code</span>
+        <div class="tg-code" id="tgCode"></div>
+        <p class="hint">Send it only to crew you want to plan with. When they connect, you both see each other's days.</p>
+        <div class="row"><button class="btn" type="button" id="tgSend">Send my code</button><button class="btn ghost rc-sm" type="button" id="tgNewCode">New code</button><button class="btn ghost rc-sm" type="button" id="tgStop">Stop sharing</button></div>
+      </div>
+      <ul class="list" id="tgCrewList"></ul>
+      <form class="row cform" id="tgAddForm"><input id="tgPaste" placeholder="Friend's code, e.g. K7QM2XPD4A" aria-label="Friend's private code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="200"><button class="btn" type="submit">Connect</button></form>
+      <p class="hint" id="tgAddMsg" role="status"></p>
+      <button class="btn ghost" type="button" id="tgExample" style="justify-self:start">See an example friend</button>
+    </div>
+
+    <div class="card">
+      <details class="more" style="border:0;padding:0">
+        <summary>How Off together works</summary>
+        <ul class="insights">
+          <li><b>Upload your roster</b> pictures once. The app reads them and works out each day: days with no duty are off, a short duty that ends by 16:00 or starts from 17:00 at home is a part day, nights at an outstation are away.</li>
+          <li><b>Only day types are shared</b>, privately, never flights, routes, times or hotels.</li>
+          <li><b>Send your private code</b> to a crew friend. When they connect, you both see each other's days. Nobody else can.</li>
+          <li><b>✦ days</b> are days everyone picked is off or on leave. Part days mean everyone is free for at least part of the day.</li>
+          <li>Upload next month's roster and your friends see it straight away. Disconnect, change your code or stop sharing at any time.</li>
+        </ul>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PRO ===================== -->
+<section class="panel" id="tab-pro" hidden>
+  <div class="pagehead">
+    <h1>Pro <span class="probadge">PRO</span></h1>
+    <div class="seg" role="tablist" aria-label="Pro">
+      <button type="button" data-sub="add" aria-selected="true">Spending</button>
       <button type="button" data-sub="summary" aria-selected="false">Summary</button>
+      <button type="button" data-sub="all" aria-selected="false">Your plan</button>
     </div>
     <div class="chips" id="spPeriod" data-pro hidden>
       <button class="chip" type="button" data-p="week" aria-pressed="false">This week</button>
@@ -1820,8 +2075,7 @@ body.touring .chat-root{display:none}
       <button class="chip" type="button" data-p="all" aria-pressed="false">All time</button>
     </div>
   </div>
-
-  <div class="card prolock moneylock">
+  <div class="card prolock moneylock" id="moneyLock">
     <div class="cardhead"><h2>Money</h2><span class="probadge">PRO</span></div>
     <p class="hint">Know what you kept from every allowance.</p>
     <ul class="insights">
@@ -1832,6 +2086,7 @@ body.touring .chat-root{display:none}
     </ul>
     <button class="btn proGo" type="button" style="justify-self:start">Unlock with Pro</button>
   </div>
+
 
   <div data-panel="add" class="panel" data-pro>
     <div class="card">
@@ -1887,304 +2142,6 @@ body.touring .chat-root{display:none}
       <p class="hint" id="spNote"></p>
     </div>
   </div>
-</section>
-
-<!-- ===================== REST ===================== -->
-<section class="panel" id="tab-rest" hidden>
-  <div class="pagehead">
-    <h1>Rest</h1>
-    <div class="seg" role="tablist" aria-label="Rest" hidden>
-      <button type="button" data-sub="layovers" aria-selected="true">Layovers</button>
-    </div>
-    <div class="chips" id="fgPeriod">
-      <button class="chip" type="button" data-d="7" aria-pressed="false">Last 7 days</button>
-      <button class="chip" type="button" data-d="30" aria-pressed="true">Last 30 days</button>
-      <button class="chip" type="button" data-d="90" aria-pressed="false">Last 90 days</button>
-    </div>
-  </div>
-  <div data-panel="layovers" class="panel">
-  <div class="card">
-    <div class="banner exBanner" hidden><span>Showing example layovers</span><button class="btn ghost exRemove" type="button">Remove examples</button></div>
-    <div id="fgEmpty" class="field" hidden>
-      <h2>Your fatigue and time-zone load</h2>
-      <p class="hint">Save a layover on Today to start.</p>
-      <div class="row"><button class="btn goPlan" type="button">Save a layover</button><button class="btn ghost exAdd" type="button">See an example</button></div>
-    </div>
-    <div id="fgTop" class="field" style="gap:16px">
-      <div class="fgnow" id="fgNow"></div>
-      <div class="trio" id="fgTrio"></div>
-    </div>
-  </div>
-  <div class="card prolock">
-    <div class="cardhead"><h2>Fatigue dashboard</h2><span class="probadge">PRO</span></div>
-    <p class="hint">Rules, weekly load and every trip at a glance.</p>
-    <button class="btn proGo" type="button" style="justify-self:start">Unlock with Pro</button>
-  </div>
-  <div class="card fgCard" data-pro>
-    <div class="cardhead"><h2>Route check, by the rules</h2><span class="hint">Up = east, down = west</span></div>
-    <p class="hint">One bar per trip · swipe for older</p>
-    <div class="chartbox" id="fgShift"></div>
-    <div class="legend"><span style="--c:var(--good)">Within the rules</span><span style="--c:var(--mod)">Body clock in unknown state</span><span style="--c:var(--bad)">Not enough rest, away or at home</span></div>
-  </div>
-  <div class="card fgCard" data-pro>
-    <div class="cardhead"><h2>7-day load</h2><span class="hint">Dashed lines mark moderate and heavy weeks</span></div>
-    <div class="chartbox" id="fgLoad"></div>
-  </div>
-  <div class="card fgCard" data-pro>
-    <div class="cardhead"><h2>Trip by trip: rest, fatigue and money</h2><span class="hint" id="dashN"></span></div>
-    <div id="dash"></div>
-    <div class="legend"><span style="--c:var(--navy)">Duty</span><span style="--c:var(--good)">Rest</span><span style="--c:var(--bad)">Below minimum rest</span><span style="--c:var(--accent)">Spent</span><span style="--c:color-mix(in srgb,var(--navy) 30%,transparent)">Allowance</span></div>
-    <p class="hint">Tick = minimum rest · faded = estimated</p>
-    <div class="field"><div class="label">What the data shows</div><ul class="insights" id="dashIns"></ul></div>
-  </div>
-  <div class="card fgCard" data-pro>
-    <h2>Layover by layover</h2>
-    <ul class="list" id="fgList"></ul>
-  </div>
-  <div class="card">
-    <div class="cardhead"><h2>Saved layovers</h2><span class="hint">Added from Today</span></div>
-    <ul class="list" id="trList"></ul>
-  </div>
-  <div class="card">
-    <details class="more" style="border:0;padding:0">
-      <summary>How the rule check works</summary>
-      <ul class="insights">
-        <li><b>Rest at the outstation:</b> at least 10 hours, or as long as the duty before it if that was longer. It must include an 8-hour sleep opportunity. The app counts arrival to pickup.</li>
-        <li><b>Body clock state at pickup:</b> crew stay acclimatised to home time for the first 48 hours. After that, with a time difference of 4 hours or more, the rules treat the body clock as being in an unknown state until enough days pass at the destination (3 to 5 days, depending on the difference).</li>
-        <li><b>Rest at home after the trip:</b> after a trip with a time difference of 4 hours or more, 2 to 5 local nights at home are needed before the next trip, depending on the difference and the length of the trip. Switching between an eastbound and a westbound trip of 4+ hours needs at least 3 local nights. A local night is 8 hours between 22:00 and 08:00 home time.</li>
-        <li>Without your duty hours, the app assumes 10 hours of duty each way. Enter them when saving a layover for a more exact check.</li>
-      </ul>
-      <p class="hint">Based on the European EASA flight time rules (EU regulation 83/2014: ORO.FTL.105, ORO.FTL.235 and CS FTL.1.235), which apply to cabin crew too. Your country's rules and your company's scheme can differ, and your roster and company rules always come first.</p>
-    </details>
-    <details class="more" style="border:0;padding:0">
-      <summary>How the fatigue points are worked out</summary>
-      <ul class="insights">
-        <li>Each hour of difference with your home base adds 1 point. Flying east adds 1.5 per hour, because the body adjusts more slowly to it.</li>
-        <li>A layover under 24 hours adds 2 points, and under 15 hours adds 4.</li>
-        <li>Landing between midnight and 6am home time adds 3 points.</li>
-        <li>Starting a layover less than 48 hours after the previous pickup adds 2 points.</li>
-        <li>A layover is light below 5 points, moderate from 5, heavy from 10. A week is moderate from 10 and heavy from 20.</li>
-      </ul>
-    </details>
-    <p class="note">A planning guide, not your company's rules. Unfit to fly? Report it.</p>
-  </div>
-  </div>
-</section>
-
-<!-- ===================== PRO ===================== -->
-<section class="panel" id="tab-pro" hidden>
-  <div class="pagehead">
-    <h1>Pro <span class="probadge">PRO</span></h1>
-    <div class="seg" role="tablist" aria-label="Pro">
-      <button type="button" data-sub="together" aria-selected="true">Off together</button>
-      <button type="button" data-sub="roster" aria-selected="false">Roster check</button>
-      <button type="button" data-sub="all" aria-selected="false">All Pro</button>
-    </div>
-  </div>
-  <div data-panel="roster" class="panel" hidden>
-    <div class="card prolock">
-      <div class="cardhead"><h2>Roster check</h2><span class="probadge">PRO</span></div>
-      <p class="hint">Upload your roster. Get a checked calendar.</p>
-      <ul class="insights">
-        <li>Duty, block and rest limits</li>
-        <li>QR, EK, EY, SQ, EASA and FAA</li>
-        <li>Breaches and fatigue highlighted</li>
-        <li>Sync to your calendar</li>
-      </ul>
-      <p class="rcfree"><b>Try it free:</b> read one roster below and get your destination report.</p>
-      <button class="btn proGo" type="button" style="justify-self:start">Unlock with Pro</button>
-    </div>
-
-    <div class="rc-wrap">
-      <div class="card" data-pro>
-        <div class="cardhead"><h2>Your airline and rules</h2></div>
-        <label class="field"><span class="label">Airline / rule set</span><select id="rcAirline"></select></label>
-        <div class="field"><span class="label">Home base airport · UTC offset</span>
-          <div class="rc-pair"><input id="rcBase" maxlength="3" aria-label="Home base airport" autocapitalize="characters"><input id="rcOff" type="number" step="0.5" inputmode="decimal" aria-label="UTC offset"></div></div>
-        <div class="field"><b id="rcReg"></b><span><span id="rcStatus" class="rc-badge"></span></span><p class="hint" id="rcNote"></p></div>
-        <details class="more" style="border:0;padding:0">
-          <summary>Edit limits (enter your OM-A values)</summary>
-          <div class="rc-limits" id="rcLimits"></div>
-          <p class="hint" style="margin-top:8px">Leave a box empty to switch that check off. Saved on this phone.</p>
-          <div class="row" style="margin-top:8px"><button class="btn ghost rc-sm" type="button" id="rcReset">Reset to defaults</button></div>
-        </details>
-        <details class="more" style="border:0;padding:0">
-          <summary>Hours from before this roster</summary>
-          <div class="rc-limits">
-            <label class="field"><span class="label">Block h, previous 28 days</span><input type="number" id="rcC28" min="0" step="0.5" inputmode="decimal" placeholder="0"></label>
-            <label class="field"><span class="label">Duty h, previous 28 days</span><input type="number" id="rcCD28" min="0" step="0.5" inputmode="decimal" placeholder="0"></label>
-            <label class="field"><span class="label">Block h so far this year</span><input type="number" id="rcCY" min="0" step="0.5" inputmode="decimal" placeholder="0"></label>
-          </div>
-          <p class="hint" style="margin-top:8px">Limits roll over from last month.</p>
-        </details>
-      </div>
-
-      <div class="card" id="rcAddCard">
-        <div class="cardhead"><h2>Add your roster</h2></div>
-        <div class="rc-grid2">
-          <label class="field"><span class="label">Roster month</span><input type="month" id="rcMonth"></label>
-          <label class="field"><span class="label">Times on the roster are</span><select id="rcBasis"><option value="auto">Auto-detect</option><option value="local">Local time</option><option value="utc">UTC / GMT</option></select></label>
-        </div>
-        <button type="button" class="rc-drop" id="rcDrop"><b>Tap to add roster screenshots</b>PNG or JPG, up to 4 pictures<div class="rc-thumbs" id="rcThumbs"></div></button>
-        <input type="file" id="rcFile" accept="image/*" multiple hidden>
-        <div class="row">
-          <button class="btn" type="button" id="rcRead" disabled>Read my roster</button>
-          <button class="btn ghost" type="button" id="rcSample">See an example</button>
-          <button class="btn ghost" type="button" id="rcAdd" data-pro>Type a duty</button>
-        </div>
-        <p class="hint" id="rcMsg" role="status"></p>
-        <p class="note">Hide your name and staff number. Pictures aren't stored.</p>
-      </div>
-
-      <div class="card" id="rcReport" hidden>
-        <div class="cardhead"><h2>Your destinations</h2><button class="btn ghost rc-sm" type="button" id="rcCopy">Copy report</button></div>
-        <p class="hint" id="rcRepSub"></p>
-        <div class="rc-stats" id="rcRepStats"></div>
-        <ul class="list rc-trips" id="rcTrips"></ul>
-        <p class="hint rcproline">Want your flight time limits, fatigue and calendar checked too? <button class="linkbtn proGo" type="button">Unlock with Pro</button></p>
-      </div>
-
-      <div class="rc-wrap" id="rcResults" data-pro hidden>
-        <div class="card"><div class="cardhead"><h2>Summary</h2><button class="btn ghost rc-sm" type="button" id="rcClear">Clear roster</button></div><div class="rc-stats" id="rcStats"></div></div>
-        <div class="card"><h2>Flight time limits</h2><div class="rc-wrap" id="rcIssues" style="gap:8px"></div></div>
-        <div class="card">
-          <div class="rc-calhead"><h2>Calendar</h2><div class="row"><button class="btn ghost rc-sm" type="button" id="rcPrev" aria-label="Previous month">‹</button><span id="rcMonthLbl" class="label" style="min-width:104px;text-align:center"></span><button class="btn ghost rc-sm" type="button" id="rcNext" aria-label="Next month">›</button></div></div>
-          <div class="rc-cal" id="rcCal"></div>
-          <div class="legend"><span style="--c:var(--bad)">Limit breach</span><span style="--c:var(--warn)">High fatigue</span><span style="--c:var(--mod)">Moderate fatigue</span><span style="--c:var(--muted)">Dashed = flight home</span></div>
-          <div class="row"><button class="btn" type="button" id="rcIcs">Add to my calendar</button></div>
-          <p class="hint" id="rcIcsMsg"></p>
-        </div>
-        <div class="card">
-          <div class="cardhead"><h2>Duties and fatigue</h2><span class="hint" id="rcDutyHead"></span></div>
-          <ul class="list" id="rcDuties"></ul>
-          <div class="row"><button class="btn ghost rc-sm" type="button" id="rcAdd2">Add a duty</button></div>
-        </div>
-      </div>
-
-      <div class="card" data-pro>
-        <details class="more" style="border:0;padding:0">
-          <summary>How the roster check works</summary>
-          <ul class="insights">
-            <li><b>Cumulative limits:</b> duty hours in any 7, 14 and 28 days, block hours in any 28 days and per year, counted on rolling windows.</li>
-            <li><b>Rest:</b> at least the minimum for your rule set, at home base or away, and at least as long as the duty before it where the rules ask for that.</li>
-            <li><b>Weekly rest:</b> a rest of 36 hours (24 for FAA) in every 7 days.</li>
-            <li><b>Maximum duty:</b> the EASA table by report time and number of sectors, plus up to 1 hour for an earlier cabin crew report. Long flights of 9 hours or more are treated as augmented.</li>
-            <li><b>Fatigue score:</b> adds points for early reports, working between 02:00 and 06:00 body-clock time, long duties, short rest, big time-zone changes and busy weeks. Low under 30, moderate from 30, high from 55.</li>
-          </ul>
-        </details>
-        <p class="note">A planning guide. Your OM-A decides what's legal.</p>
-      </div>
-    </div>
-
-    <div class="rc-bg" id="rcEditBg" hidden></div>
-    <div class="rc-sheet" id="rcEdit" role="dialog" aria-modal="true" aria-labelledby="rcEdTitle" hidden>
-      <h2 id="rcEdTitle">Duty</h2>
-      <div class="rc-grid2">
-        <label class="field"><span class="label">Type</span><select id="rcEdKind"><option value="FLY">Flight</option><option value="SBY-A">Airport standby</option><option value="SBY-H">Home standby</option><option value="TRN">Training / office</option><option value="OFF">Day off</option><option value="LEAVE">Leave</option></select></label>
-        <label class="field"><span class="label">Flight number(s)</span><input id="rcEdFlt" placeholder="QR1/QR2"></label>
-        <label class="field"><span class="label">Route</span><input id="rcEdRoute" placeholder="DOH-LHR" autocapitalize="characters"></label>
-        <label class="field"><span class="label">Block time (h:mm)</span><input id="rcEdBlock" placeholder="7:00" inputmode="numeric"></label>
-      </div>
-      <label class="field"><span class="label">Report (home-base time)</span><input id="rcEdRep" type="datetime-local"></label>
-      <label class="field"><span class="label">Release (home-base time)</span><input id="rcEdRel" type="datetime-local"></label>
-      <div class="rc-grid2">
-        <label class="field"><span class="label">Destination UTC offset</span><input id="rcEdDest" type="number" step="0.5" inputmode="decimal"></label>
-        <label class="field"><span class="label">Ends at home base?</span><select id="rcEdHome"><option value="true">Yes</option><option value="false">No (layover)</option></select></label>
-      </div>
-      <p class="hint" id="rcEdMsg" role="alert" style="color:var(--bad)"></p>
-      <div class="row" style="justify-content:space-between"><button class="btn ghost" type="button" id="rcEdDel">Delete</button><span class="row"><button class="btn ghost" type="button" id="rcEdCancel">Cancel</button><button class="btn" type="button" id="rcEdSave">Save</button></span></div>
-    </div>
-  </div>
-  <div data-panel="together" class="panel" id="tgPanel">
-    <div class="tg-hero" id="tgHero">
-      <div class="tg-scene" aria-hidden="true">
-        <div class="tg-orbit">
-          <span class="tg-page p1"><b>FRI</b><i>27</i></span>
-          <span class="tg-page p2"><b>SAT</b><i>28</i></span>
-          <span class="tg-page p3"><b>SUN</b><i>29</i></span>
-        </div>
-        <svg class="tg-plane a" viewBox="0 0 24 24"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></svg>
-        <svg class="tg-plane b" viewBox="0 0 24 24"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></svg>
-      </div>
-      <div class="tg-copy">
-        <span class="tg-kick" id="tgKick">Next day off together</span>
-        <div class="flapboard" id="tgFlap" role="img" aria-label=""></div>
-        <p id="tgHeroLine"></p>
-      </div>
-    </div>
-
-    <div class="card prolock">
-      <div class="cardhead"><h2>Off together</h2><span class="probadge">PRO</span></div>
-      <p class="hint">You upload your roster, your crew friends upload theirs. See every day you're all off.</p>
-      <ul class="insights">
-        <li>Upload your roster once. The app reads it, nothing to type</li>
-        <li>Connect privately with a code: only crew you connect with see your days</li>
-        <li>Full and part days together, streaks for a quick trip</li>
-        <li>Match one friend or the whole group, add it to your calendar</li>
-      </ul>
-      <button class="btn proGo" type="button" style="justify-self:start">Unlock with Pro</button>
-    </div>
-
-    <div class="card" id="tgMatchCard" data-pro>
-      <div class="cardhead"><h2>Off together</h2><span class="hint" id="tgMonthSum"></span></div>
-      <div class="chips" id="tgPicks" aria-label="Match with" hidden></div>
-      <div class="tg-calwrap" id="tgMatchWrap">
-      <div class="rc-calhead"><span class="label">Everyone free <b class="tg-key full">✦</b> · part of the day <b class="tg-key part"></b></span><div class="row"><button class="btn ghost rc-sm tgPrev" type="button" aria-label="Previous month">‹</button><span class="label tgMonthLbl" style="min-width:104px;text-align:center"></span><button class="btn ghost rc-sm tgNext" type="button" aria-label="Next month">›</button></div></div>
-      <div class="tg-cal" id="tgMatchCal" role="grid"></div>
-      <div class="legend" id="tgLegend"></div>
-      </div>
-      <ul class="list tg-hits" id="tgList"></ul>
-    </div>
-
-    <div class="card" data-pro id="tgRosterCard">
-      <div class="cardhead"><h2>Your roster</h2><span class="hint" id="tgMeSrc"></span></div>
-      <div class="tg-sign" id="tgSignIn" hidden>
-        <p class="hint">Sign in to share your roster privately with crew friends.</p>
-        <button class="btn" type="button" id="tgSignBtn" style="justify-self:start">Sign in</button>
-      </div>
-      <button type="button" class="rc-drop" id="tgDrop"><b>Upload your roster</b>Screenshots of your monthly roster, up to 4 pictures<div class="rc-thumbs" id="tgThumbs"></div></button>
-      <input type="file" id="tgFile" accept="image/*" multiple hidden>
-      <div class="tg-fields">
-        <label class="field"><span class="label">Your name, as crew friends know you</span><input id="tgName" maxlength="24" placeholder="e.g. Sam" autocomplete="nickname"></label>
-        <label class="field"><span class="label">Roster month</span><input type="month" id="tgMonth"></label>
-      </div>
-      <div class="row"><button class="btn" type="button" id="tgRead" disabled>Read and share my roster</button></div>
-      <p class="hint" id="tgMsg" role="status"></p>
-      <div class="tg-calwrap" id="tgMeWrap">
-      <div class="rc-calhead"><span class="label" id="tgMeOff"></span><div class="row"><button class="btn ghost rc-sm tgPrev" type="button" aria-label="Previous month">‹</button><span class="label tgMonthLbl" style="min-width:104px;text-align:center"></span><button class="btn ghost rc-sm tgNext" type="button" aria-label="Next month">›</button></div></div>
-      <div class="tg-cal" id="tgMeCal"></div>
-      <p class="hint">Read from your roster. To fix a day, edit that duty in Roster check.</p>
-      </div>
-      <p class="note">Only off, duty, away and leave are shared, and only with crew you connect with. No flights, routes, times or hotels.</p>
-    </div>
-
-    <div class="card" data-pro>
-      <div class="cardhead"><h2>Crew friends</h2><span class="hint" id="tgSync"></span></div>
-      <div class="tg-codebox" id="tgCodeBox" hidden>
-        <span class="label">Your private code</span>
-        <div class="tg-code" id="tgCode"></div>
-        <p class="hint">Send it only to crew you want to plan with. When they connect, you both see each other's days.</p>
-        <div class="row"><button class="btn" type="button" id="tgSend">Send my code</button><button class="btn ghost rc-sm" type="button" id="tgNewCode">New code</button><button class="btn ghost rc-sm" type="button" id="tgStop">Stop sharing</button></div>
-      </div>
-      <ul class="list" id="tgCrewList"></ul>
-      <form class="row cform" id="tgAddForm"><input id="tgPaste" placeholder="Friend's code, e.g. K7QM2XPD4A" aria-label="Friend's private code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="200"><button class="btn" type="submit">Connect</button></form>
-      <p class="hint" id="tgAddMsg" role="status"></p>
-      <button class="btn ghost" type="button" id="tgExample" style="justify-self:start">See an example friend</button>
-    </div>
-
-    <div class="card">
-      <details class="more" style="border:0;padding:0">
-        <summary>How Off together works</summary>
-        <ul class="insights">
-          <li><b>Upload your roster</b> pictures once. The app reads them and works out each day: days with no duty are off, a short duty that ends by 16:00 or starts from 17:00 at home is a part day, nights at an outstation are away.</li>
-          <li><b>Only day types are shared</b>, privately, never flights, routes, times or hotels.</li>
-          <li><b>Send your private code</b> to a crew friend. When they connect, you both see each other's days. Nobody else can.</li>
-          <li><b>✦ days</b> are days everyone picked is off or on leave. Part days mean everyone is free for at least part of the day.</li>
-          <li>Upload next month's roster and your friends see it straight away. Disconnect, change your code or stop sharing at any time.</li>
-        </ul>
-      </details>
-    </div>
-  </div>
   <div data-panel="all" class="panel" hidden>
     <div class="card pro-plan" id="proPlanCard">
       <div class="cardhead"><h2>Your plan</h2><span class="probadge">PRO</span></div>
@@ -2193,10 +2150,7 @@ body.touring .chat-root{display:none}
       <button class="btn proGo pro-off-txt" type="button" style="justify-self:start">Unlock with Pro</button>
     </div>
     <div class="pro-grid">
-      <button type="button" class="pro-tile" data-pro-go="pro|together" style="--tc:#B0136E"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M9 14.5l2 2 4-4"/></svg><b>Off together</b><span>Days off with crew friends</span></button>
-      <button type="button" class="pro-tile" data-pro-go="pro|roster" style="--tc:#2E4E86"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h8l4 4v13H7z"/><path d="M15 3.5v4h4M10 12h6M10 15.5h6"/><circle cx="5" cy="18" r="2.5"/></svg><b>Roster check</b><span>Limits and fatigue from a picture</span></button>
-      <button type="button" class="pro-tile" data-pro-go="rest|layovers|fgShift" style="--tc:#13774A"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-5 3 3 5-6"/></svg><b>Fatigue dashboard</b><span>Weekly load, trip by trip</span></button>
-      <button type="button" class="pro-tile" data-pro-go="money|summary" style="--tc:#C98A00"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10h17"/><circle cx="16.5" cy="14.5" r="1.2"/></svg><b>Money</b><span>Spending, allowance kept, Excel export</span></button>
+      <button type="button" class="pro-tile" data-pro-go="pro|summary" style="--tc:#C98A00"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10h17"/><circle cx="16.5" cy="14.5" r="1.2"/></svg><b>Money</b><span>Spending, allowance kept, Excel export</span></button>
       <button type="button" class="pro-tile" data-pro-go="crew" style="--tc:#8A4FD8"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.4-3 2.6-4.8 5.5-4.8s5.1 1.8 5.5 4.8"/><circle cx="16.8" cy="9.8" r="2.5"/><path d="M16.5 14.3c2.2.1 3.7 1.6 4 4.2"/></svg><b>Full crew feed</b><span>Every post, every city</span></button>
     </div>
   </div>
@@ -2335,7 +2289,6 @@ body.touring .chat-root{display:none}
     <button type="button" data-tab="explore" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Explore</button>
     <button type="button" data-tab="crew" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.4-3 2.6-4.8 5.5-4.8s5.100 1.800 5.500 4.800"/><circle cx="16.800" cy="9.800" r="2.500"/><path d="M16.500 14.300c2.200.1 3.700 1.600 4 4.200"/></svg>Crew</button>
     <button type="button" data-tab="news" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11.5v15H6.5A1.5 1.5 0 0 1 5 18z"/><path d="M16.5 8.5H19v9.5a1.5 1.5 0 0 1-3 0"/><path d="M8 8h5.5M8 11.5h5.5M8 15h3.5"/></svg>News</button>
-    <button type="button" data-tab="money" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10h17"/><circle cx="16.5" cy="14.5" r="1.2"/></svg>Money</button>
     <button type="button" data-tab="rest" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/></svg>Rest</button>
     <button type="button" data-tab="pro" aria-selected="false" class="tab-pro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.5L3 7.5l5 4 4-6.5 4 6.5 5-4-1 10z"/><path d="M5 20.5h14"/></svg>Pro</button>
     <button type="button" data-tab="notebook" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M9.5 8h5.5M9.5 11.5h5.5"/></svg>Notebook</button>
@@ -2554,16 +2507,16 @@ function setDest(d){
 /* ---------- tabs ---------- */
 /* Five sections in the bottom bar; some have sub-pages chosen with a segmented control */
 const TAB_ALIAS={plan:["today"],near:["explore","nearby"],ideas:["explore","ideas"],pack:["explore","nearby"],
-  tips:["notebook","notes"],lists:["notebook","notes"],journal:["notebook","journal"],fatigue:["rest","layovers"],layovers:["rest","layovers"],roster:["pro","roster"],together:["pro","together"],pro:["pro","together"],
-  spending:["money","summary"],allowance:["money","summary"]};
+  tips:["notebook","notes"],lists:["notebook","notes"],journal:["notebook","journal"],fatigue:["rest","layovers"],layovers:["rest","layovers"],roster:["rest","roster"],together:["rest","together"],pro:["pro","add"],
+  spending:["pro","summary"],allowance:["pro","summary"],money:["pro","add"]};
 const on=(id,ev,fn)=>{ const el=$(id); if(el) el.addEventListener(ev,fn); };
 function showSub(tab,sub){
   const sec=$("tab-"+tab); if(!sec) return;
   sec.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-selected",x.dataset.sub===sub));
   sec.querySelectorAll(":scope [data-panel]").forEach(p=>p.hidden=p.dataset.panel!==sub);
-  if(tab==="money") $("spPeriod").hidden=sub==="add";
+  if(tab==="pro"){ $("spPeriod").hidden=sub!=="summary"; $("moneyLock").hidden=sub==="all"; }
   if(tab==="rest") $("fgPeriod").hidden=sub!=="layovers";
-  if(tab==="pro"&&sub==="together"&&window.LayoverTogether){ LayoverTogether.render(); LayoverTogether.refresh(); }
+  if(sub==="together"&&window.LayoverTogether){ LayoverTogether.render(); LayoverTogether.refresh(); }
   if(sub==="nearby"&&nb.map) setTimeout(()=>nb.map.invalidateSize(),50);
 }
 function showTab(name,sub){
@@ -3943,9 +3896,9 @@ const TOUR=[
   {sel:"#fgCheck",tab:"today",t:"Fatigue check",b:"The app compares the time difference with your home base and your time on the ground, scores the fatigue, and checks your rest against flight time rules. Save it to keep your history."},
   {sel:'.tabbar [data-tab="explore"]',tab:"today",t:"Explore",b:"Find food, groceries, pharmacies and sights near your hotel, plus ideas that fit your free time."},
   {sel:'.tabbar [data-tab="crew"]',tab:"today",t:"Crew feed",b:"Photos, videos, places and ratings shared by crew of every airline, in every city. It is private to crew: you join with an invite code from a colleague."},
-  {sel:'.tabbar [data-tab="money"]',tab:"today",t:"Money",b:"Record what you spend in any currency. Summary shows your totals in your home currency and how much of your allowance you keep."},
-  {sel:'.tabbar [data-tab="rest"]',tab:"today",t:"Rest",b:"Your trips route by route, checked against flight time rules, and your fatigue over the last weeks. Notebook holds your journal, notes and account, and can replay this tour."},
-  {sel:'.tabbar [data-tab="pro"]',tab:"today",t:"Pro",b:"Every Pro feature in one place: Off together to find days off with crew friends, Roster check, and links to the fatigue dashboard, money insights and the full crew feed."}
+  {sel:'.tabbar [data-tab="news"]',tab:"today",t:"News",b:"Airline news for every airline, filtered to yours, and crew talk about it."},
+  {sel:'.tabbar [data-tab="rest"]',tab:"today",t:"Rest",b:"Your fatigue trip by trip, Roster check to read your roster and check it against flight time rules, and Off together to find days off with crew friends. Notebook holds your journal, notes and account, and can replay this tour."},
+  {sel:'.tabbar [data-tab="pro"]',tab:"today",t:"Pro",b:"Money lives here: record spending in any currency and see how much of each allowance you keep. Pro also unlocks the full crew feed and Connect your AI."}
 ];
 let tourI=-1;
 function tourEls(){
@@ -4018,7 +3971,7 @@ const Plan={
       else{ const r=await fetch(SB+"/rest/v1/app_config?select=paywall",{headers:{apikey:SBKEY}}); if(r.ok){ const j=await r.json(); this.info={paywall:!!(j[0]&&j[0].paywall),pro:false}; } }
       lsSet("lay.plan",this.info);
     }catch(e){}
-    applyPlan(); refreshRosterFree();
+    applyPlan();
   }
 };
 const fmtDay=iso=>{ try{ return new Date(iso).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }catch(e){ return ""; } };
@@ -4034,7 +3987,7 @@ async function refreshRosterFree(){
 window.rosterFreeUsed=()=>{ RosterFree.left=0; lsSet("lay.rosterFree",0); rosterFreeState(); };
 function applyPlan(){
   const pro=Plan.pro;
-  document.body.classList.toggle("locked",!pro); rosterFreeState();
+  document.body.classList.toggle("locked",!pro);
   const crewBtn=document.querySelector('.tabbar [data-tab="crew"]'); if(crewBtn) crewBtn.hidden=!CLOUD_ON;
   const newsBtn=document.querySelector('.tabbar [data-tab="news"]'); if(newsBtn) newsBtn.hidden=!CLOUD_ON;
   const box=$("planBox");
@@ -4043,7 +3996,7 @@ function applyPlan(){
     if(Plan.paywall){
       const i=Plan.info||{};
       $("planName").innerHTML=pro?'Pro <span class="probadge">PRO</span>':"Free";
-      $("planLine").textContent=!pro?"Pro unlocks Money and allowance tracking, Off together, roster check, the full crew feed and the fatigue dashboard."
+      $("planLine").textContent=!pro?"Pro unlocks Money and allowance tracking, the full crew feed and Connect your AI. Roster check, Off together and the fatigue dashboard are free."
         :i.cancel_at?`Your Pro plan ends on ${fmtDay(i.cancel_at)}.`
         :i.status==="past_due"?"Your last payment didn't go through. Update your card to keep Pro."
         :i.period_end?`Renews on ${fmtDay(i.period_end)}.`:"Everything is unlocked.";
@@ -5047,7 +5000,7 @@ return { RULESETS, analyse, toICS, SAMPLE, fmtH, easaMaxFdp, toLocal, dayKey };
 (()=>{
 const RC=window.RosterEngine;
 const el=id=>document.getElementById(id);
-const isLocked=()=>document.body.classList.contains("locked");
+const isLocked=()=>false;   /* roster check is free */
 let ruleId=lsGet("lay.rcRule","qatar"), custom=lsGet("lay.rcCustom",{}), roster=lsGet("lay.roster",[]), carry=lsGet("lay.rcCarry",{});
 let files=[], viewMonth=null, selDay=null, result=null, editIdx=null;
 const save=()=>{ lsSet("lay.rcRule",ruleId); lsSet("lay.rcCustom",custom); lsSet("lay.roster",roster); lsSet("lay.rcCarry",carry); window.dispatchEvent(new Event("lay-roster")); };
@@ -5175,7 +5128,7 @@ async function shrink(file){
   c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
   const url=c.toDataURL("image/jpeg",.85); return {type:"image/jpeg",data:url.slice(url.indexOf(",")+1)};
 }
-const canRead=()=>!isLocked()||document.body.classList.contains("freeRoster");
+const canRead=()=>true;
 async function readRoster(){
   if(!canRead()){ openPro(); return; }
   if(!CLOUD_ON){ msg("Reading pictures needs the online version of the app. You can still type duties in."); return; }
@@ -5189,7 +5142,7 @@ async function readRoster(){
       body:JSON.stringify({images,airline:R.name,homeBase:R.homeBase,homeOffset:R.homeOffset,month:el("rcMonth").value,timeBasis:el("rcBasis").value})}); }
     catch(e){ msg("You're offline. Try again when you have a connection."); return; }
     let j=null; try{ j=await r.json(); }catch(e){}
-    if(r.status===402){ msg("Roster check is part of Pro."); openPro(); return; }
+    if(r.status===429){ msg("You've read 10 rosters today. Try again tomorrow, or type duties in."); return; }
     if(r.status===401){ msg("Sign in again to continue."); return; }
     if(r.status===503){ msg("Reading roster pictures isn't switched on yet. You can type duties in for now."); return; }
     if(!r.ok||!j||!Array.isArray(j.duties)){ msg("Couldn't read that roster. Try a clearer screenshot, or type the duties in."); return; }
