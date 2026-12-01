@@ -617,6 +617,30 @@ a.btn{text-decoration:none}
 #swapBg{z-index:50}
 #swapText{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .tg-fromtoday{margin:0;padding:12px 14px;border-radius:12px;background:var(--accent-soft);font-size:.875rem;line-height:1.45}
+.mr-viewbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mr-monthnav{display:flex;align-items:center;gap:6px}
+.mr-monthnav b{min-width:7.5em;text-align:center;font-size:.9375rem}
+.mr-mbtn{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.1rem;line-height:1;cursor:pointer}
+.mr-mbtn:disabled{opacity:.35;cursor:default}
+.mr-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.mr-cal .wd{font-family:var(--mono);font-size:.625rem;font-weight:600;color:var(--muted);text-align:center;padding:2px 0 4px;text-transform:uppercase}
+.mr-cal .cell{min-height:64px;border-radius:9px;background:var(--sub);padding:4px 3px;display:flex;flex-direction:column;gap:1px;border:1.5px solid transparent;cursor:pointer;text-align:left;font:inherit;color:var(--ink);min-width:0;overflow:hidden}
+.mr-cal .cell.blank{background:transparent;cursor:default}
+.mr-cal .n{font-size:.6875rem;font-weight:700;color:var(--muted)}
+.mr-cal .t1{font-family:var(--mono);font-size:.75rem;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr-cal .t2{font-size:.5625rem;line-height:1.2;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr-cal .t3{font-family:var(--mono);font-size:.5625rem;font-weight:600;color:var(--ink);opacity:.8}
+.mr-cal .fly{background:#13213A;color:#fff}.mr-cal .fly .n,.mr-cal .fly .t2,.mr-cal .fly .t3{color:#C9D3E6;opacity:1}
+.mr-cal .lay{background:#DCE6FA}.mr-cal .home{background:#E7ECF5}
+.mr-cal .off{background:#D9F2E4}.mr-cal .off .t1{color:#13774A}
+.mr-cal .sby{background:#FFF1D6}.mr-cal .leave{background:#EFE3FA}
+.mr-cal .today{border-color:var(--accent)}
+.mr-cal .sel{outline:2px solid var(--accent);outline-offset:1px}
+[data-theme="dark"] .mr-cal .lay{background:#22324f}[data-theme="dark"] .mr-cal .home{background:#1f2838}[data-theme="dark"] .mr-cal .off{background:#173a2a}[data-theme="dark"] .mr-cal .off .t1{color:#7fd9a8}[data-theme="dark"] .mr-cal .sby{background:#3a3020}[data-theme="dark"] .mr-cal .leave{background:#33284a}
+.mr-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.6875rem;color:var(--muted);margin-top:6px}
+.mr-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.mr-daydet{padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:.875rem;line-height:1.45}
+.mr-daydet b{display:block;margin-bottom:2px}
 .newsbox{display:grid;gap:12px}
 .newslist{list-style:none;margin:0;padding:0;display:grid}
 .newslist li{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
@@ -1476,7 +1500,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.6</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v7.7</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -1599,7 +1623,11 @@ body.touring .chat-root{display:none}
     </div>
     <div id="mrBody" hidden>
       <div class="mr-now" id="mrNow"></div>
-      <ul class="mr-list" id="mrList"></ul>
+      <div class="mr-viewbar"><div class="chips" role="group" aria-label="Roster view"><button type="button" class="chip" data-mrview="cal" aria-pressed="true">Calendar</button><button type="button" class="chip" data-mrview="list" aria-pressed="false">List</button></div>
+        <div class="mr-monthnav" id="mrMonthNav"><button type="button" class="mr-mbtn" id="mrPrev" aria-label="Previous month">‹</button><b id="mrMonthLbl"></b><button type="button" class="mr-mbtn" id="mrNext" aria-label="Next month">›</button></div></div>
+      <div id="mrCal"></div>
+      <div class="mr-daydet" id="mrDay" hidden></div>
+      <ul class="mr-list" id="mrList" hidden></ul>
       <div class="row mr-acts">
         <button class="btn" type="button" id="mrPic">Roster picture</button>
         <button class="btn ghost" type="button" id="mrSwap">Post to swaps</button>
@@ -4432,6 +4460,61 @@ function rosterView(){
   });
   return {base,where,detail,rows,first:ds[0],last:ds[ds.length-1],day,off};
 }
+/* Day-by-day view of the roster for the calendar: what each day is, in your home-base days. */
+function rosterDaysMap(v){
+  const R=window.RosterCheck, res=R.result, off=v.off, base=v.base, ds=res.duties, fly=ds.filter(d=>d.kind==="FLY");
+  const K=t=>RosterEngine.dayKey(t,off), local=(t,o)=>new Date(t+(o??off)*36e5), hm=(t,o)=>local(t,o).toISOString().slice(11,16);
+  const codes=d=>(d.route||"").toUpperCase().split("-").map(x=>x.trim()).filter(Boolean);
+  const map={}, put=(k,o)=>{ if(!map[k]||(map[k].prio||0)<=(o.prio||0)) map[k]=o; };
+  const addDays=(k,n)=>{ const d=new Date(k+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
+  ds.forEach(d=>{
+    const k=K(d.report);
+    if(d.kind==="OFF") put(k,{type:"off",t1:"OFF",t2:"Day off",prio:1,det:"Day off"});
+    else if(d.kind==="LEAVE") put(k,{type:"leave",t1:"LEAVE",t2:"Leave",prio:1,det:"Leave"});
+    else if(d.kind==="SBY-A"||d.kind==="SBY-H"||d.kind==="TRN"){ const nm={"SBY-A":"Airport standby","SBY-H":"Home standby",TRN:"Training"}[d.kind];
+      put(k,{type:"sby",t1:d.kind==="TRN"?"TRN":"SBY",t2:nm,t3:hm(d.report),prio:2,det:`${nm} · ${hm(d.report)}–${hm(d.release)} local`}); }
+  });
+  fly.forEach((d,i)=>{
+    const c=codes(d), k=K(d.report), from=c[0]||"", to=c[c.length-1]||"";
+    const away=d.endsAtHomeBase===false, back=from!==base&&to===base, turn=!away&&from===base&&c.length>2;
+    const shown=back?from:turn?(c.filter(x=>x!==base)[0]||to):to;
+    const det=`${d.flights||"Flight"} · ${c.map(apLabel).join(" → ")}\nReport ${hm(d.report,d.originUtcOffset)} local · release ${hm(d.release,d.destUtcOffset)} local`;
+    put(k,{type:"fly",t1:back?base:shown,t2:back?"from "+(apName(from)||from):(apName(shown)||(turn?"Turnaround":"")),t3:hm(d.report,d.originUtcOffset),flights:d.flights||"",prio:3,det,route:c.join("-")});
+    if(away){
+      const next=fly.slice(i+1).find(x=>x.report>d.release); if(!next) return;
+      let kk=addDays(k,1); const endK=K(next.report);
+      for(let g=0;kk<endK&&g<12;g++,kk=addDays(kk,1)) put(kk,{type:"lay",t1:to,t2:apName(to)||"Layover",prio:2,det:`Layover in ${apLabel(to)} · next ${next.flights||"flight"} reports ${hm(next.report,next.originUtcOffset)} local on ${local(next.report,next.originUtcOffset).toISOString().slice(0,10)}`});
+    }
+  });
+  return map;
+}
+let mrView=lsGet("lay.mrView","cal"), mrMonth=null, mrSel=null;
+function mrMonths(v){ const ks=v.rows.map(r=>r.k).sort(); if(!ks.length) return []; const out=[]; let m=ks[0].slice(0,7); const last=ks[ks.length-1].slice(0,7);
+  for(let g=0;m<=last&&g<6;g++){ out.push(m); const d=new Date(m+"-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth()+1); m=d.toISOString().slice(0,7); } return out; }
+function drawMrCalendar(v){
+  const map=rosterDaysMap(v), months=mrMonths(v); if(!months.length){ $("mrCal").innerHTML=""; return; }
+  const todayK=RosterEngine.dayKey(Date.now(),v.off);
+  if(!mrMonth||!months.includes(mrMonth)) mrMonth=months.includes(todayK.slice(0,7))?todayK.slice(0,7):months[0];
+  const i=months.indexOf(mrMonth); $("mrPrev").disabled=i<=0; $("mrNext").disabled=i>=months.length-1;
+  const first=new Date(mrMonth+"-01T00:00:00Z"), dim=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate(), lead=(first.getUTCDay()+6)%7;
+  $("mrMonthLbl").textContent=first.toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
+  let h=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(w=>`<div class="wd">${w}</div>`).join("");
+  for(let b=0;b<lead;b++) h+='<div class="cell blank"></div>';
+  for(let dnum=1;dnum<=dim;dnum++){
+    const k=mrMonth+"-"+String(dnum).padStart(2,"0"), e=map[k];
+    const cls=["cell",e?e.type:"home",k===todayK?"today":"",k===mrSel?"sel":""].join(" ");
+    h+=`<button type="button" class="${cls}" data-mrday="${k}" aria-label="${esc(k+": "+(e?e.det.replace(/\n/g,", "):"At base"))}"><span class="n">${dnum}</span>${e?`<span class="t1">${esc(e.t1)}</span>${e.t2?`<span class="t2">${esc(e.t2)}</span>`:""}${e.t3?`<span class="t3">${esc(e.t3)}</span>`:""}`:""}</button>`;
+  }
+  $("mrCal").innerHTML=`<div class="mr-cal">${h}</div><div class="mr-legend"><span><i style="background:#13213A"></i>Flight (report time)</span><span><i style="background:#DCE6FA"></i>Layover</span><span><i style="background:#D9F2E4"></i>Off</span><span><i style="background:#FFF1D6"></i>Standby / training</span></div>`;
+  const det=$("mrDay");
+  if(mrSel&&mrSel.slice(0,7)===mrMonth){ const e=map[mrSel]; det.hidden=false;
+    det.innerHTML=`<b>${esc(new Date(mrSel+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"}))}</b>${esc(e?e.det:"At base, "+apLabel(v.base)).replace(/\n/g,"<br>")}`; }
+  else det.hidden=true;
+}
+on("mrCal","click",e=>{ const b=e.target.closest("[data-mrday]"); if(!b) return; mrSel=mrSel===b.dataset.mrday?null:b.dataset.mrday; drawMyRoster(); });
+on("mrPrev","click",()=>{ const v=rosterView(); if(!v) return; const ms=mrMonths(v), i=ms.indexOf(mrMonth); if(i>0){ mrMonth=ms[i-1]; mrSel=null; drawMyRoster(); } });
+on("mrNext","click",()=>{ const v=rosterView(); if(!v) return; const ms=mrMonths(v), i=ms.indexOf(mrMonth); if(i<ms.length-1){ mrMonth=ms[i+1]; mrSel=null; drawMyRoster(); } });
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-mrview]"); if(!b) return; mrView=b.dataset.mrview; lsSet("lay.mrView",mrView); drawMyRoster(); });
 function drawMyRoster(){
   const v=rosterView();
   $("mrEmpty").hidden=!!v; $("mrBody").hidden=!v; $("mrBase").textContent=v?"Base "+apLabel(v.base):"";
@@ -4445,6 +4528,10 @@ function drawMyRoster(){
     return `<li class="${r.today?"today":""}"><span class="d">${r.today?"Today":esc(r.date)}</span><div>${what}</div></li>`;
   };
   $("mrList").innerHTML=up.length?up.map(rowHTML).join(""):`<li><span class="d"></span><div class="hint">No more duties on this roster. Upload your next one.</div></li>`;
+  const cal=mrView!=="list";
+  document.querySelectorAll("[data-mrview]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mrview===(cal?"cal":"list")));
+  $("mrList").hidden=cal; $("mrCal").hidden=!cal; $("mrMonthNav").hidden=!cal; if(!cal) $("mrDay").hidden=true;
+  if(cal) drawMrCalendar(v);
 }
 on("mrAdd","click",()=>$("mrFile").click()); on("mrNew","click",()=>$("mrFile").click());
 on("mrFile","change",async e=>{
@@ -4493,34 +4580,42 @@ setTimeout(drawMyRoster,0); setInterval(()=>{ if(!$("tab-today").hidden) drawMyR
 /* Roster picture: every duty with flight numbers, IATA codes and city names, drawn on a canvas */
 function rosterCanvas(){
   const v=rosterView(); if(!v) return null;
-  const rows=v.rows, W=1080, pad=56, rowH=86, head=230, foot=96, H=head+rows.length*rowH+foot;
+  const map=rosterDaysMap(v), months=mrMonths(v); if(!months.length) return null;
+  const W=1240, pad=48, gap=8, cw=Math.floor((W-pad*2-gap*6)/7), ch=150, head=210, foot=90, mHead=70, wdH=40;
+  const blocks=months.map(m=>{ const f=new Date(m+"-01T00:00:00Z"), dim=new Date(Date.UTC(f.getUTCFullYear(),f.getUTCMonth()+1,0)).getUTCDate(), lead=(f.getUTCDay()+6)%7; return {m,f,dim,lead,rows:Math.ceil((lead+dim)/7)}; });
+  const H=head+blocks.reduce((a,b)=>a+mHead+wdH+b.rows*(ch+gap)+20,0)+foot;
   const c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d");
-  const F=(w,sz)=>`${w} ${sz}px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+  const F=(w,sz,mono)=>`${w} ${sz}px ${mono?'"SF Mono", Menlo, Consolas, monospace':'-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'}`;
+  const rr=(x,y,w,h,r)=>{ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
+  const fit=(t,max)=>{ t=String(t||""); while(t.length>1&&g.measureText(t).width>max) t=t.slice(0,-2)+"…"; return t; };
   g.fillStyle="#ffffff"; g.fillRect(0,0,W,H);
-  g.fillStyle="#13213A"; g.fillRect(0,0,W,head-40);
-  g.fillStyle="#F5B731"; g.font=F(700,30); g.fillText("LAYOVER LOGBOOK",pad,70);
-  g.fillStyle="#ffffff"; g.font=F(800,54); g.fillText("My roster",pad,135);
-  g.font=F(500,28); g.fillStyle="#C9D3E6";
-  g.fillText(`${myAirline()[1]} · base ${apLabel(v.base)} · ${v.day(v.first.report)} to ${v.day(v.last.report)}`,pad,176);
+  g.fillStyle="#13213A"; g.fillRect(0,0,W,head-30);
+  g.fillStyle="#F5B731"; g.font=F(700,28); g.fillText("LAYOVER LOGBOOK",pad,62);
+  g.fillStyle="#ffffff"; g.font=F(800,52); g.fillText("My roster",pad,124);
+  g.fillStyle="#C9D3E6"; g.font=F(500,26); g.fillText(`${myAirline()[1]} · base ${apLabel(v.base)}`,pad,162);
+  const C={fly:["#13213A","#ffffff","#C9D3E6"],lay:["#DCE6FA","#13213A","#4A5A78"],off:["#D9F2E4","#13774A","#3C7A5A"],sby:["#FFF1D6","#13213A","#7A5A1C"],leave:["#EFE3FA","#13213A","#5B4A78"],home:["#F1F3F7","#9AA3B2","#9AA3B2"]};
   let y=head;
-  rows.forEach((r,i)=>{
-    const d=r.d;
-    if(i%2){ g.fillStyle="#F4F6FA"; g.fillRect(0,y,W,rowH); }
-    g.fillStyle="#5B6678"; g.font=F(600,26); g.fillText(r.date,pad,y+52);
-    const x=pad+190;
-    if(d.kind==="FLY"){
-      g.fillStyle="#13213A"; g.font=F(800,30); g.fillText(r.c.join(" → "),x,y+40);
-      g.fillStyle="#5B6678"; g.font=F(500,22);
-      const names=r.c.map(cd=>apName(cd)||cd).join(" → ");
-      g.fillText(`${d.flights||""}  ·  ${names}${r.nights?`  ·  ${r.nights} ${r.nights===1?"night":"nights"}`:""}`.slice(0,70),x,y+72);
-    }else{
-      g.fillStyle=d.kind==="OFF"?"#13774A":"#13213A"; g.font=F(700,28);
-      g.fillText({OFF:"Day off","SBY-A":"Airport standby","SBY-H":"Home standby",TRN:"Training",LEAVE:"Leave"}[d.kind]||d.kind,x,y+52);
+  blocks.forEach(B=>{
+    g.fillStyle="#13213A"; g.font=F(800,34); g.fillText(B.f.toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"}),pad,y+44); y+=mHead;
+    g.font=F(700,20,true); g.fillStyle="#5B6678";
+    ["MON","TUE","WED","THU","FRI","SAT","SUN"].forEach((w,i)=>g.fillText(w,pad+i*(cw+gap)+10,y+24)); y+=wdH;
+    for(let n=1;n<=B.dim;n++){
+      const idx=B.lead+n-1, col=idx%7, row=Math.floor(idx/7), x=pad+col*(cw+gap), yy=y+row*(ch+gap);
+      const k=B.m+"-"+String(n).padStart(2,"0"), e=map[k], col3=C[e?e.type:"home"];
+      g.fillStyle=col3[0]; rr(x,yy,cw,ch,14); g.fill();
+      g.fillStyle=col3[2]; g.font=F(700,22); g.fillText(String(n),x+12,yy+30);
+      if(e){
+        g.fillStyle=col3[1]; g.font=F(800,e.t1.length>4?26:32,true); g.fillText(fit(e.t1,cw-20),x+12,yy+72);
+        g.fillStyle=col3[2]; g.font=F(500,18); if(e.t2) g.fillText(fit(e.t2,cw-20),x+12,yy+100);
+        if(e.type==="fly"){ g.font=F(600,17,true); g.fillText(fit((e.t3||"")+(e.flights?" "+e.flights:""),cw-20),x+12,yy+128); }
+        else if(e.t3){ g.font=F(600,17,true); g.fillText(e.t3,x+12,yy+128); }
+      }
     }
-    y+=rowH;
+    y+=B.rows*(ch+gap)+20;
   });
-  g.fillStyle="#E2E6EE"; g.fillRect(0,y,W,2);
-  g.fillStyle="#5B6678"; g.font=F(500,24); g.fillText("Made with Layover Logbook · layoverlogbook.com",pad,y+60);
+  g.font=F(500,20); let lx=pad; const ly=y+18;
+  [["fly","Flight · report time (local) · flight no."],["lay","Layover"],["off","Off"],["sby","Standby / training"]].forEach(([t,l])=>{ g.fillStyle=C[t][0]; rr(lx,ly-16,20,20,5); g.fill(); g.fillStyle="#5B6678"; g.fillText(l,lx+28,ly); lx+=g.measureText(l).width+64; });
+  g.fillStyle="#5B6678"; g.font=F(500,20); g.fillText("Made with Layover Logbook · layoverlogbook.com",pad,ly+44);
   return c;
 }
 const canvasBlob=(c,type,q)=>new Promise(ok=>c.toBlob(ok,type,q));
