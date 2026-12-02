@@ -1783,6 +1783,7 @@ body.touring .chat-root{display:none}
 
   <div class="card">
     <div class="cardhead"><h2>Your free time</h2><span class="hint">Rest comes first</span></div>
+    <p class="hint" id="planSrc" hidden></p>
     <div class="when">
       <label class="whenrow" for="arr"><span class="label">Arrival, local time</span><input id="arr" type="datetime-local"></label>
       <label class="whenrow" for="pick"><span class="label">Pickup, local time</span><input id="pick" type="datetime-local"></label>
@@ -2824,11 +2825,32 @@ function initPlanner(){
   $("arr").value=saved?.arr||local(a); $("pick").value=saved?.pick||local(p);
   if(saved){$("rest").value=saved.rest;$("xfer").value=saved.xfer;$("ready").value=saved.ready}
   ["arr","pick","rest","xfer","ready"].forEach(id=>$(id).addEventListener("input",renderPlanner));
+  /* changing arrival or pickup by hand keeps your times for this layover */
+  ["arr","pick"].forEach(id=>$(id).addEventListener("input",()=>{ const p=store.get("plan",{})||{}; if(p.rid){ p.manual=p.rid; store.set("plan",p); } }));
 }
+/* The layover you're on now, or the next one, from your roster: landing time to pickup for the flight back */
+function rosterLayoverNow(){
+  const now=Date.now(), ts=(state.trips||[]).filter(t=>t.src==="roster"&&t.arrUTC&&t.pickUTC&&t.pickUTC>now).sort((a,b)=>a.arrUTC-b.arrUTC);
+  return ts[0]||null;
+}
+function plannerFromRoster(){
+  const t=rosterLayoverNow(); const el=$("planSrc"); if(!t){ if(el) el.hidden=true; return null; }
+  const p=store.get("plan",{})||{};
+  if(p.manual!==t.rid){
+    $("arr").value=t.arr; $("pick").value=t.pick;
+    /* Rest away from base: at least as long as the duty before it, and never under 10 h */
+    const need=Math.max(10,Math.ceil((t.duty||0)*2)/2);
+    if(p.rid!==t.rid||!(+$("rest").value)){ $("rest").value=need; if(!(+$("xfer").value)) $("xfer").value=1; if(!(+$("ready").value)) $("ready").value=1.5; }
+  }
+  if(el){ el.hidden=false; el.innerHTML=`From your roster: <b>${esc(t.code)}</b>, ${esc(t.flights||"")}. Landing ${esc(t.arr.slice(11,16))} → pickup ${esc(t.pick.slice(11,16))} local.${p.manual===t.rid?' <button class="linkbtn" type="button" id="planReset">Use roster times</button>':""}`; }
+  return t;
+}
+document.addEventListener("click",e=>{ if(e.target.id!=="planReset") return; const p=store.get("plan",{})||{}; p.manual=null; store.set("plan",p); renderPlanner(); });
 function renderPlanner(){
+  const lay=plannerFromRoster(), prev=store.get("plan",{})||{};
   const arr=new Date($("arr").value), pick=new Date($("pick").value);
   const rest=+$("rest").value||0, xfer=+$("xfer").value||0, ready=+$("ready").value||0;
-  store.set("plan",{arr:$("arr").value,pick:$("pick").value,rest,xfer,ready});
+  store.set("plan",{arr:$("arr").value,pick:$("pick").value,rest,xfer,ready,rid:lay?lay.rid:null,manual:lay&&prev.manual===lay.rid?lay.rid:null});
   const total=(pick-arr)/3600e3;
   $("groundH").textContent=total>0?"On the ground for "+fmtH(total):"";
   if(!(total>0)){$("tl").innerHTML="";$("freeH").textContent="Check times";$("freeRange").textContent="Pickup must be after arrival.";return}
@@ -2844,6 +2866,8 @@ function renderPlanner(){
   const o={weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false};
   $("freeH").textContent=fmtH(free);
   $("freeRange").textContent=`${fs.toLocaleString("en-GB",o)} → ${fe.toLocaleString("en-GB",o)} local`;
+  const rs=new Date(arr.getTime()+xfer*3600e3), re=new Date(rs.getTime()+rest*3600e3);
+  $("groundH").textContent=`On the ground for ${fmtH(total)}: rest ${fmtH(rest)} (${rs.toLocaleString("en-GB",o)} → ${re.toLocaleString("en-GB",o)}), then ${fmtH(free)} free.`;
   state.len=free<=4?4:free<=8?8:24; syncChips(); renderIdeas();
 }
 
