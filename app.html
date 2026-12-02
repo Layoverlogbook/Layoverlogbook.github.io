@@ -671,6 +671,22 @@ a.btn{text-decoration:none}
 .xtabs button::after{content:"";display:block;height:4px;width:56px;border-radius:2px;background:transparent}
 .xtabs button[aria-selected="true"]{color:var(--ink);font-weight:800}
 .xtabs button[aria-selected="true"]::after{background:var(--accent)}
+.xair{padding:12px 0 8px;position:relative}
+.xair-btn{width:100%;display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:11px 14px;font:inherit;cursor:pointer;text-align:left}
+.xair-btn .xair-l{font-size:.75rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.xair-btn b{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.9375rem}
+.xair-c{transition:transform .25s ease;color:var(--muted)}
+.xair-btn[aria-expanded="true"] .xair-c{transform:rotate(180deg)}
+.xair-panel{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;max-height:0;overflow:hidden;opacity:0;transition:max-height .3s ease,opacity .2s ease,margin .3s ease;border-radius:14px;background:var(--surface);border:1px solid transparent}
+.xair.open .xair-panel{max-height:min(60vh,440px);opacity:1;margin-top:8px;border-color:var(--line);padding:10px}
+.xair-panel input{width:100%;min-width:0;font:inherit;font-size:1rem;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--bg,#fff);color:var(--ink)}
+.xair-list{overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;gap:2px;min-height:0;max-height:calc(min(60vh,440px) - 70px)}
+.xair-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;background:none;color:var(--ink);font:inherit;font-size:.9375rem;padding:10px 10px;border-radius:10px;cursor:pointer;text-align:left}
+.xair-list button:hover{background:var(--sub)}
+.xair-list button[aria-selected="true"]{background:var(--sub);font-weight:700}
+.xair-list button[aria-selected="true"]::after{content:"✓";color:#B5156B;font-weight:800}
+.xair-list small{color:var(--muted);font-size:.75rem;font-weight:500;margin-left:6px}
+.xair-list .none{padding:10px;color:var(--muted);font-size:.875rem}
 .xchips{display:flex;gap:8px;overflow-x:auto;padding:12px 0;scrollbar-width:none;margin:0 -16px;padding-left:16px;padding-right:16px}
 .xchips::-webkit-scrollbar{display:none}
 .xchips button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:.875rem;font-weight:600;cursor:pointer;white-space:nowrap}
@@ -1951,7 +1967,13 @@ body.touring .chat-root{display:none}
     </div>
   </div>
   <div id="xHead">
-    <div class="xchips" id="newsChips" role="group" aria-label="Airline"></div>
+    <div class="xair" id="newsPick">
+      <button type="button" class="xair-btn" id="newsPickBtn" aria-expanded="false" aria-controls="newsPickPanel"><span class="xair-l">Airline</span><b id="newsPickName">All airlines</b><span class="xair-c" aria-hidden="true">▾</span></button>
+      <div class="xair-panel" id="newsPickPanel" aria-hidden="true">
+        <input type="search" id="newsPickQ" placeholder="Search airlines" autocomplete="off" aria-label="Search airlines">
+        <div class="xair-list" id="newsChips" role="listbox" aria-label="Airline"></div>
+      </div>
+    </div>
     <select id="newsAirline" aria-label="Airline" hidden></select>
     <ul class="xfeed" id="newsList"></ul>
     <button class="xmore" type="button" id="newsMore" hidden>Show more</button>
@@ -4472,8 +4494,20 @@ const XI={reply:BUBBLE,share:SHARE,open:'<svg viewBox="0 0 24 24" aria-hidden="t
 function drawNewsChips(){
   const box=$("newsChips"); if(!box) return;
   const mine=myAirline()[0], list=[NEWS_AIRLINES[0]].concat(NEWS_AIRLINES.slice(1).sort((x,y)=>(y[0]===mine)-(x[0]===mine)));
-  box.innerHTML=list.map(([c,n])=>`<button type="button" data-nair="${c}" aria-pressed="${c===News.airline}">${esc(c?n:"For you · all airlines")}</button>`).join("");
+  const q=(($("newsPickQ")||{}).value||"").trim().toLowerCase();
+  const shown=list.filter(([c,n])=>!q||n.toLowerCase().includes(q)||c.toLowerCase()===q);
+  box.innerHTML=shown.length?shown.map(([c,n])=>`<button type="button" role="option" data-nair="${c}" aria-selected="${c===News.airline}"><span>${esc(n)}${c&&c===mine?"<small>Your airline</small>":""}</span></button>`).join(""):`<div class="none">No airline called “${esc(q)}”.</div>`;
+  const cur=NEWS_AIRLINES.find(a=>a[0]===News.airline)||NEWS_AIRLINES[0];
+  $("newsPickName").textContent=cur[1];
 }
+function newsPick(open){
+  const w=$("newsPick"); if(!w) return; open=open==null?!w.classList.contains("open"):open;
+  w.classList.toggle("open",open); $("newsPickBtn").setAttribute("aria-expanded",open); $("newsPickPanel").setAttribute("aria-hidden",!open);
+  if(!open){ $("newsPickQ").value=""; drawNewsChips(); }
+}
+on("newsPickBtn","click",()=>newsPick());
+on("newsPickQ","input",drawNewsChips);
+document.addEventListener("click",e=>{ const w=$("newsPick"); if(w&&w.classList.contains("open")&&!w.contains(e.target)) newsPick(false); });
 function drawNews(){
   const L=$("newsList"); if(!L) return;
   drawNewsChips();
@@ -4491,7 +4525,7 @@ function drawNews(){
     :`<li class="xempty"><b>No ${esc(name)} headlines yet</b>Nothing in the last 30 days. Try "For you".</li>`;
   $("newsMore").hidden=!News.more;
 }
-on("newsChips","click",e=>{ const b=e.target.closest("[data-nair]"); if(!b) return; const sel=$("newsAirline"); sel.value=b.dataset.nair; sel.dispatchEvent(new Event("change")); });
+on("newsChips","click",e=>{ const b=e.target.closest("[data-nair]"); if(!b) return; newsPick(false); const sel=$("newsAirline"); sel.value=b.dataset.nair; sel.dispatchEvent(new Event("change")); });
 let xTab="head";
 function setXTab(t){ xTab=t; document.querySelectorAll("[data-xtab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.xtab===t)); $("xHead").hidden=t!=="head"; $("xTalk").hidden=t!=="talk"; }
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-xtab]"); if(!b) return; setXTab(b.dataset.xtab); window.scrollTo({top:0}); });
