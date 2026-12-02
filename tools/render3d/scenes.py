@@ -136,8 +136,17 @@ def suitcase():
          (lambda p: sphere(p, A(-.7, -.92, .25), .1), 8), (lambda p: sphere(p, A(.7, -.92, .25), .1), 8)]
     return Scene(P, (14, -30, 0), PAL)
 
+def coins():
+    P = []
+    for i in range(4):
+        P += [(lambda p, i=i: cyl_y(p, A(-.3 + .03 * i, -.85 + i * .2, 0), .62, .09, .04), 2)]
+    P += [(lambda p: cyl_z(p, A(.45, -.05, .35), .62, .1, .05), 2),
+          (lambda p: cyl_z(p, A(.45, -.05, .44), .42, .04, .02), 6),
+          (lambda p: rbox(p, A(.45, -.05, .48), (.07, .26, .03), .03), 3)]
+    return Scene(P, (16, -26, 0), PAL)
+
 if __name__ == "__main__":
     import os, time; os.makedirs(out, exist_ok=True)
-    names = sys.argv[1:] or ["clock", "globe", "crew", "news", "moon", "crown", "notebook", "phone", "pin", "roster", "suitcase"]
+    names = sys.argv[1:] or ["coins", "clock", "globe", "crew", "news", "moon", "crown", "notebook", "phone", "pin", "roster", "suitcase"]
     for nm in names:
         t = time.time(); render(globals()[nm](), out + nm + ".webp"); print(nm, round(time.time() - t, 1))
