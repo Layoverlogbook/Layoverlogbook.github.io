@@ -14,7 +14,9 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.CalendarContract;
 import android.provider.MediaStore;
+import android.view.WindowInsets;
 import android.webkit.GeolocationPermissions;
+import android.widget.FrameLayout;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -36,8 +38,8 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity {
 
     private static final String[] SITES = {
-            "https://layoverlogbook.github.io/app.html",
-            "https://karawene112.github.io/layover/app.html"
+            "https://layoverlogbook.com/app.html",
+            "https://layoverlogbook.github.io/app.html"
     };
     private static final String[] OUR_HOSTS = {"layoverlogbook.com", "www.layoverlogbook.com", "layoverlogbook.github.io", "karawene112.github.io"};
     /* Payment and sign-in pages that must stay inside the app */
@@ -57,7 +59,21 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         web = new WebView(this);
-        setContentView(web);
+        /* Android 15+ draws apps edge to edge: keep the app clear of the status bar,
+           the gesture bar and the keyboard by padding a frame around the WebView. */
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(0xFF13233F);
+        frame.addView(web, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(frame);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            frame.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets b = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(b.left, b.top, b.right, b.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -66,7 +82,7 @@ public class MainActivity extends Activity {
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " LayoverLogbookAndroid/2.1");
+        s.setUserAgentString(s.getUserAgentString() + " LayoverLogbookAndroid/2.2");
         /* Native share sheet, calendar and file saving for the web app (see the bridge in app.html) */
         web.addJavascriptInterface(new Bridge(), "LayoverAndroid");
 
@@ -75,6 +91,9 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
                 String scheme = u.getScheme() == null ? "" : u.getScheme();
+                /* Google and Apple don't allow sign-in inside an app's WebView: use the phone's browser,
+                   which comes back to layoverlogbook://auth (see onNewIntent) */
+                if (isSignIn(u)) { openOutside(u); return true; }
                 if (scheme.equals("file") || isInside(u.getHost())) return false;
                 openOutside(u);
                 return true;
@@ -127,7 +146,8 @@ public class MainActivity extends Activity {
             web.restoreState(saved);
         } else {
             Uri link = getIntent() != null ? getIntent().getData() : null;
-            web.loadUrl(link != null && isInside(link.getHost()) ? link.toString() : SITES[0]);
+            String back = signInReturn(link);
+            web.loadUrl(back != null ? back : link != null && isInside(link.getHost()) ? link.toString() : SITES[0]);
         }
     }
 
@@ -219,6 +239,24 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Supabase's Google / Apple sign-in start page */
+    private boolean isSignIn(Uri u) {
+        String host = u.getHost(), path = u.getPath();
+        return host != null && path != null && host.endsWith(".supabase.co") && path.startsWith("/auth/v1/authorize");
+    }
+
+    /** layoverlogbook://auth#access_token=... from the browser: hand the tokens to the app page */
+    private String signInReturn(Uri link) {
+        if (link == null || !"layoverlogbook".equals(link.getScheme()) || !"auth".equals(link.getHost())) return null;
+        String frag = link.getEncodedFragment();
+        if (frag == null || frag.isEmpty()) {
+            String q = link.getEncodedQuery();   // errors can arrive as ?error=...
+            frag = q == null ? "" : q;
+        }
+        /* a new address so the page reloads and reads the tokens, even if it is already open */
+        return SITES[0] + "?signin=" + System.currentTimeMillis() + (frag.isEmpty() ? "" : "#" + frag);
+    }
+
     private boolean isInside(String host) {
         if (host == null) return false;
         for (String h : OUR_HOSTS) if (host.equals(h)) return true;
@@ -260,7 +298,9 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         Uri link = intent.getData();
-        if (link != null && isInside(link.getHost())) web.loadUrl(link.toString());
+        String back = signInReturn(link);
+        if (back != null) web.loadUrl(back);
+        else if (link != null && isInside(link.getHost())) web.loadUrl(link.toString());
     }
 
     @Override

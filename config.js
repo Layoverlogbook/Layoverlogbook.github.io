@@ -6,6 +6,14 @@ window.LAYOVER_CONFIG = {
   supabaseUrl: "https://zzgtxastnmxzffygdkrg.supabase.co",   // e.g. "https://abcdefghijkl.supabase.co"
   supabaseKey: "sb_publishable_zdlCSLo3OOHr7GdWQmCHng_hpQCiYT-",   // e.g. "sb_publishable_..." or the long "anon public" key
 
+  /* One-tap sign-in. Set to true only after the provider is switched on in
+     Supabase > Authentication > Sign In / Providers (see STORE-RELEASE.md, "Sign in with Google and Apple").
+     The iPhone app shows Google only when Apple is on too, as the App Store requires. */
+  login: {
+    google: false,
+    apple: false
+  },
+
   /* Pro subscription (payments by Paddle). Fill these in from your Paddle dashboard.
      All of these values are made to be public, so they are safe in this file.
      Never put a Paddle API key or webhook secret here. */

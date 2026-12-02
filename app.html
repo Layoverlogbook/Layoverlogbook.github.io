@@ -267,6 +267,12 @@ button,summary,[data-go],[data-goto]{cursor:pointer}
 .pw{position:relative}
 .pw input{padding-right:64px}
 .pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);font-size:.8125rem;font-weight:600;padding:8px}
+.oauth{display:grid;gap:8px;margin-bottom:4px}
+.oauthbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;border-radius:999px;border:1px solid #DADCE0;background:#fff;color:#1F1F1F;font:inherit;font-weight:600;font-size:.9375rem;cursor:pointer}
+.oauthbtn.apple{background:#000;border-color:#000;color:#fff}
+.oauthbtn:disabled{opacity:.6}
+.oauthor{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.8125rem;margin:8px 0 2px}
+.oauthor::before,.oauthor::after{content:"";flex:1;height:1px;background:var(--line)}
 .linkbtn{background:none;border:0;padding:0;color:var(--warn);font-weight:600;font-size:.875rem;justify-self:start}
 .authmsg{margin:0;font-size:.875rem;border-radius:10px;padding:8px 12px}
 .authmsg.err{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
@@ -778,7 +784,7 @@ body.locked .rcproline{display:block}
 .pmore{background:none;border:0;color:var(--ink);font-size:1.25rem;font-weight:800;letter-spacing:1px;padding:4px 10px;border-radius:10px;line-height:1}
 .pmenu{position:absolute;right:10px;top:46px;z-index:3;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(8,14,26,.18);padding:4px;display:grid;min-width:150px}
 .pmenu button{background:none;border:0;text-align:left;padding:10px 12px;border-radius:8px;font:inherit;color:var(--ink)}
-.pmenu button[data-del],.pmenu button[data-rep]{color:var(--bad)}
+.pmenu button[data-del],.pmenu button[data-rep],.pmenu button[data-block]{color:var(--bad)}
 .post.hasmedia .pphoto{aspect-ratio:4/5;max-height:72vh;cursor:zoom-in}
 .pphoto::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%) var(--sub);background-size:200% 100%;animation:shimmer 1.3s linear infinite}
 .pphoto:has(img.in)::before{display:none}
@@ -1587,6 +1593,11 @@ body.touring .chat-root{display:none}
         <button type="button" data-view="signup" aria-selected="false">Create account</button>
       </div>
       <p class="setup" id="authSetup" hidden>Accounts are off for now. You can still use the app as a guest.</p>
+      <div class="oauth" id="oauthBox" hidden>
+        <button class="oauthbtn" type="button" data-provider="google" id="oauthGoogle" hidden><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span>Continue with Google</span></button>
+        <button class="oauthbtn apple" type="button" data-provider="apple" id="oauthApple" hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg><span>Continue with Apple</span></button>
+        <div class="oauthor">or use your email</div>
+      </div>
       <form id="authForm" novalidate>
         <div class="field" id="fEmail"><label class="label" for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required></div>
         <div class="field" id="fPass"><label class="label" for="authPass" id="authPassLbl">Password</label>
@@ -2445,6 +2456,7 @@ body.touring .chat-root{display:none}
       <button class="btn ghost" type="button" id="acctOut" hidden>Sign out</button>
       <button class="btn ghost" type="button" id="acctDel" hidden>Delete account</button>
     </div>
+    <p class="hint" id="blockedLine" hidden><span></span> <button class="btn ghost" type="button" id="unblockAll">Unblock all</button></p>
     <div class="banner" id="delConfirm" hidden><span>This permanently deletes your account and everything saved in it</span><span class="row"><button class="btn" type="button" id="delYes" style="background:var(--bad);color:#fff">Delete forever</button><button class="btn ghost" type="button" id="delNo">Cancel</button></span></div>
     <details class="more" id="siteStats" hidden>
       <summary>Owner dashboard: users, installs, payments (only you see this)</summary>
@@ -3845,6 +3857,7 @@ function setView(v,msg,kind){
   $("authPass").autocomplete=v==="signin"?"current-password":"new-password";
   $("authForgot").hidden=v!=="signin"; $("authBack").hidden=v!=="forgot";
   $("authGuest").hidden=v==="newpass";
+  drawOAuth(v);
   const off=!CLOUD_ON; $("authSetup").hidden=!off||v==="newpass"; $("authGo").disabled=off; $("authGo").style.opacity=off?.5:"";
   showMsg(msg,kind);
 }
@@ -3904,6 +3917,29 @@ $("authForm").addEventListener("submit",async e=>{
   }catch(err){ showMsg(err.status?err.message:"Couldn't connect. Check your internet connection and try again."); }
   finally{ go.disabled=false; if(go.textContent==="Please wait…") go.textContent=label; }
 });
+/* Sign in with Google or Apple (Supabase). Turn each one on in config.js once it is set up in Supabase.
+   Google refuses to sign in inside apps' built-in browsers, so the Android and iPhone apps open the
+   phone's own browser and come back through layoverlogbook://auth with the same tokens as an email link. */
+const LOGIN_CFG=CFG.login||{};
+const IN_STORE_APP=/LayoverLogbook(Android|iOS)/.test(navigator.userAgent);
+const IN_IOS_APP=/LayoverLogbookiOS/.test(navigator.userAgent);
+function oauthOn(p){
+  if(!CLOUD_ON||!LOGIN_CFG[p]) return false;
+  /* App Store rule 4.8: an iPhone app that offers Google sign-in must also offer Sign in with Apple */
+  if(p==="google"&&IN_IOS_APP&&!LOGIN_CFG.apple) return false;
+  return true;
+}
+function drawOAuth(v){
+  const g=oauthOn("google"), a=oauthOn("apple"), show=(g||a)&&(v==="signin"||v==="signup");
+  $("oauthBox").hidden=!show; $("oauthGoogle").hidden=!g; $("oauthApple").hidden=!a;
+}
+$("oauthBox").addEventListener("click",e=>{
+  const b=e.target.closest("[data-provider]"); if(!b||!CLOUD_ON) return;
+  const back=IN_STORE_APP?"layoverlogbook://auth":location.origin+location.pathname;
+  b.disabled=true; showMsg("Opening "+(b.dataset.provider==="google"?"Google":"Apple")+"…","ok");
+  setTimeout(()=>{ b.disabled=false; },4000);
+  location.href=SB+"/auth/v1/authorize?provider="+b.dataset.provider+"&redirect_to="+encodeURIComponent(back);
+});
 function finishLogin(session,note){
   Auth.save(session); lsSet("lay.guest",null); $("authPass").value="";
   hideLogin(); if(note) Cloud.welcome=note; authDone&&authDone(session.user);
@@ -3916,6 +3952,7 @@ async function readAuthLink(){
   history.replaceState(null,"",location.pathname+location.search);
   if(p.get("error")||p.get("error_description")){
     const d=p.get("error_description")||"";
+    if(/access.?denied|cancel/i.test(p.get("error")+" "+d)) return {msg:"Sign-in was cancelled."};
     return {msg:/expired|invalid/i.test(d)?"That link has expired or was already used. Ask for a new one.":"That link didn't work: "+d};
   }
   const t={access_token:p.get("access_token"),refresh_token:p.get("refresh_token"),expires_at:p.get("expires_at"),expires_in:p.get("expires_in")};
@@ -4066,6 +4103,8 @@ $("acctOut").addEventListener("click",async()=>{
 });
 $("acctDel").addEventListener("click",()=>{ $("delConfirm").hidden=false; });
 $("delNo").addEventListener("click",()=>{ $("delConfirm").hidden=true; });
+drawBlocked();
+$("unblockAll").addEventListener("click",()=>{ try{ localStorage.removeItem("lay.blocked"); }catch(e){} drawBlocked(); Crew.posts=null; toast("Everyone is unblocked."); });
 $("delYes").addEventListener("click",async()=>{
   const b=$("delYes"); b.disabled=true; b.textContent="Deleting…";
   try{
@@ -4167,6 +4206,8 @@ const PRO_CFG=CFG.pro||{};
 /* Google Play app (Trusted Web Activity): Play's rules don't allow selling Pro through Paddle inside the app,
    so there it only says how to unlock Pro with an existing account. Kept in sessionStorage so Chrome itself isn't affected. */
 const ANDROID_APP=(()=>{ try{
+  /* Store apps (Google Play and App Store) add LayoverLogbookAndroid / LayoverLogbookiOS to the user agent */
+  if(/LayoverLogbook(Android|iOS)/.test(navigator.userAgent)||window.LayoverAndroid||(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.layover)) return true;
   if(/[?&]src=android(&|$)/.test(location.search)||document.referrer.startsWith("android-app://")) sessionStorage.setItem("lay.android","1");
   return sessionStorage.getItem("lay.android")==="1";
 }catch(e){ return false; } })();
@@ -4214,7 +4255,7 @@ function applyPlan(){
         :i.status==="past_due"?"Your last payment didn't go through. Update your card to keep Pro."
         :i.period_end?`Renews on ${fmtDay(i.period_end)}.`:"Everything is unlocked.";
       if(pro&&!PRO_CFG.manageUrl) $("planLine").textContent+=" To cancel or change your card, use the link in your Paddle receipt email.";
-      $("planUp").hidden=pro;
+      $("planUp").hidden=pro; if(ANDROID_APP) $("planManage").hidden=true;
       const m=$("planManage"); m.hidden=!pro||!PRO_CFG.manageUrl; if(PRO_CFG.manageUrl) m.href=PRO_CFG.manageUrl;
     }
   }
@@ -4229,7 +4270,7 @@ function openPro(){
   $("proYear").textContent=PRO_CFG.yearlyPrice||""; $("proMonth").textContent=PRO_CFG.monthlyPrice||"";
   document.querySelectorAll("#proSheet .planbtn").forEach(b=>{ const id=b.dataset.plan==="yearly"?PRO_CFG.paddleYearlyId:PRO_CFG.paddleMonthlyId; b.disabled=!PAY_ON||!id; });
   $("proPlans").hidden=ANDROID_APP; $("proLinks").hidden=ANDROID_APP;
-  $("proMsg").textContent=ANDROID_APP?"Pro can't be bought in the Android app. If you already have Pro, sign in with the same account and it unlocks here too."
+  $("proMsg").textContent=ANDROID_APP?"Pro can't be bought inside the app. If you already have Pro, sign in with the same account and it unlocks here too."
     :PAY_ON?"":"Pro subscriptions open soon.";
   $("proBackdrop").hidden=false; $("proSheet").hidden=false;
 }
@@ -4377,13 +4418,20 @@ const PIN='<svg viewBox="0 0 24 24" width="12" height="12" style="vertical-align
 const SHARE='<svg viewBox="0 0 24 24"><path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></svg>';
 function likesText(n){ return n>0?`${n} ${n===1?"like":"likes"}`:"Be the first to like this"; }
 function viewCText(n){ return n>1?`View all ${n} comments`:n===1?"View 1 comment":"Add a comment"; }
+/* Blocked crew: hidden from every feed and comment list on this phone */
+function blockedList(){ try{ return JSON.parse(localStorage.getItem("lay.blocked")||"[]"); }catch(e){ return []; } }
+function isBlocked(name){ const n=String(name||"").toLowerCase(); return !!n&&blockedList().some(b=>b.toLowerCase()===n); }
+function blockCrew(name){ const l=blockedList(); if(!isBlocked(name)) l.push(String(name)); try{ localStorage.setItem("lay.blocked",JSON.stringify(l)); }catch(e){} drawBlocked(); }
+function drawBlocked(){ const el=document.getElementById("blockedLine"); if(!el) return; const l=blockedList();
+  el.hidden=!l.length; el.querySelector("span").textContent=l.length===1?"You blocked "+l[0]+".":"You blocked "+l.length+" crew."; }
 function postHTML(x){
+  if(isBlocked(x.name)) return "";
   const media=!x.photo?"":isVideo(x.photo)?`<div class="pphoto pvideo" data-video="${esc(x.photo)}"><img alt="Video shared by ${esc(x.name)}" data-photo="${esc(posterOf(x.photo))}"><button class="playbtn" type="button" aria-label="Play video">▶</button></div>`
     :`<div class="pphoto" data-full><img alt="Photo shared by ${esc(x.name)}" data-photo="${esc(x.photo)}"><span class="burst" aria-hidden="true">♥</span></div>`;
   const sub=x.place?`${PIN} ${esc(x.place)} · ${esc(x.dest_name)}`:esc(x.dest_name);
   return `<article class="post${x.photo?" hasmedia":""}" data-id="${+x.id}">
   <header><button type="button" class="pavbtn ring" data-prof="${esc(x.name)}" aria-label="${esc(x.name)}'s profile">${pav(x.name,x.av)}</button><div><button type="button" class="pname" data-prof="${esc(x.name)}"><b>${esc(x.name)}</b></button><span class="psub">${sub}</span></div><button type="button" class="pmore" data-menu aria-label="More options" aria-expanded="false">···</button>
-    <div class="pmenu" hidden>${x.mine?'<button type="button" data-del>Delete post</button>':'<button type="button" data-rep>Report post</button>'}<button type="button" data-menu>Cancel</button></div></header>
+    <div class="pmenu" hidden>${x.mine?'<button type="button" data-del>Delete post</button>':'<button type="button" data-rep>Report post</button><button type="button" data-block>Block '+esc(x.name)+'</button>'}<button type="button" data-menu>Cancel</button></div></header>
   ${dealHTML(x)}
   ${media}
   <div class="pbody">
@@ -4566,6 +4614,7 @@ async function renderNews(){
 }
 /* Crew talk posts in the style of X: avatar, name, time, text, picture, then reply / like / share */
 function tweetHTML(x){
+  if(isBlocked(x.name)) return "";
   const media=!x.photo||isVideo(x.photo)?"":`<div class="pphoto" data-full><img alt="Photo shared by ${esc(x.name)}" data-photo="${esc(x.photo)}"><span class="burst" aria-hidden="true">♥</span></div>`;
   const txt=esc(x.t||"").replace(/(https:\/\/[^\s<]+)/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${u.length>42?u.slice(0,40)+"…":u}</a>`);
   return `<article class="post xpost" data-id="${+x.id}">
@@ -4573,7 +4622,7 @@ function tweetHTML(x){
   <div style="min-width:0">
     <div class="xmeta"><button type="button" class="pname" data-prof="${esc(x.name)}" style="padding:0;border:0;background:none;font:inherit;color:inherit;min-width:0"><b>${esc(x.name)}</b></button><span class="xh">${esc(x.dest_name||"")}</span><span class="xt">· ${ago(x.at)}</span>
       <button type="button" class="pmore xmenu" data-menu aria-label="More" aria-expanded="false" style="border:0;background:none;color:var(--muted);font-size:1.1rem;cursor:pointer">···</button></div>
-    <div class="pmenu" hidden>${x.mine?'<button type="button" data-del>Delete post</button>':'<button type="button" data-rep>Report post</button>'}<button type="button" data-menu>Cancel</button></div>
+    <div class="pmenu" hidden>${x.mine?'<button type="button" data-del>Delete post</button>':'<button type="button" data-rep>Report post</button><button type="button" data-block>Block '+esc(x.name)+'</button>'}<button type="button" data-menu>Cancel</button></div>
     ${txt?`<div class="xtext">${txt}</div>`:""}
     ${media}
     <div class="xacts"><button type="button" data-comments aria-label="Replies">${BUBBLE}<span>${+x.comments||""}</span></button><button class="like" type="button" data-like aria-pressed="${!!x.liked}" aria-label="Like">${HEART}<span class="xlc">${+x.likes||""}</span></button><button type="button" class="share" data-share aria-label="Share">${SHARE}</button></div>
@@ -4646,7 +4695,23 @@ function rosterView(){
     if(d.kind==="FLY"&&d.endsAtHomeBase===false){ const nx=fly.find(x=>x.report>d.release); if(nx){ const h=(nx.report-d.release)/36e5; nights=Math.max(1,Math.round(h/24)); } }
     return {d,c,k,date:day(d.report,d.originUtcOffset),rep:hm(d.report,d.originUtcOffset)+" local",nights,today:k===todayK,past:d.release<now&&k!==todayK};
   });
-  return {base,where,detail,rows,first:ds[0],last:ds[ds.length-1],day,off};
+  /* The destination the top card should show: where you are on a layover, where you are flying now,
+     or else where your next trip goes (a turnaround shows its outstation) */
+  const tripDest=d=>{ const c=codes(d); if(!c.length) return ""; const to=c[c.length-1]; return to!==base?to:(c.find(x=>x!==base)||""); };
+  let target="";
+  if(cur&&cur.kind==="FLY") target=tripDest(cur);
+  if(!target&&onLayover){ const c=codes(prevFly); target=c[c.length-1]||""; }
+  if(!target&&nextFly) target=tripDest(nextFly);
+  return {base,where,detail,rows,first:ds[0],last:ds[ds.length-1],day,off,target};
+}
+/* Keep the top card on the roster's destination. It only moves when the roster moves on,
+   so a city you pick yourself with Change stays until your next trip. */
+function followRoster(v){
+  const t=v&&v.target; if(!t) return;
+  if(lsGet("lay.rosterDest",null)===t) return;
+  const d=DESTS.find(x=>x.code===t); if(!d) return;
+  lsSet("lay.rosterDest",t);
+  if(!state.dest||state.dest.code!==t){ setDest(d); toast("Today now shows "+d.name+" ("+t+"), from your roster."); }
 }
 /* Day-by-day view of the roster for the calendar: what each day is, in your home-base days. */
 function rosterDaysMap(v){
@@ -4755,6 +4820,7 @@ function drawMyRoster(){
   const v=rosterView();
   $("mrEmpty").hidden=!!v; $("mrBody").hidden=!v; $("mrBase").textContent=v?"Base "+apLabel(v.base):"";
   if(!v){ drawRestRoster(null); return; }
+  followRoster(v);
   $("mrNow").innerHTML=`<small>Now, as per your roster</small><b>${esc(v.where)}</b>${v.detail?`<span>${esc(v.detail)}</span>`:""}`;
   const up=v.rows.filter(r=>!r.past).slice(0,8);
   const rowHTML=r=>{
@@ -5032,6 +5098,7 @@ async function likePost(art,x){
   catch(err){ Object.assign(x,was); show(); throw err; }
 }
 function drawComments(box,list){
+  list=list.filter(c=>!isBlocked(c.name));
   box.dataset.loadav="1";
   box.innerHTML=`${list.length?`<ul class="clist">${list.map(c=>`<li>${pav(c.name,c.av)}<div><button type="button" class="pname" data-prof="${esc(c.name)}" style="display:inline"><b>${esc(c.name)}</b></button> <span class="hint">${ago(c.at)}</span><p>${esc(c.t)}</p></div>${c.mine?`<button class="x" type="button" data-cdel="${+c.id}" aria-label="Delete your comment">×</button>`:""}</li>`).join("")}</ul>`:""}
     <form class="row cform"><input maxlength="300" placeholder="${list.length?"Add a comment":"Be the first to comment"}" aria-label="Add a comment"><button class="btn" type="submit">Send</button></form>`;
@@ -5090,6 +5157,10 @@ async function postClick(e,list,removed){
       if(!confirm("Delete this post?")) return;
       const path=await rpc("crew_post_delete",{p_id:id}); if(path){ sbStore("DELETE","crew-photos/"+path).catch(()=>{}); if(isVideo(path)) sbStore("DELETE","crew-photos/"+posterOf(path)).catch(()=>{}); }
       removed(id);
+    }
+    else if(e.target.closest("[data-block]")){
+      if(!confirm("Block "+x.name+"? You won't see their posts or comments any more. The Layover Logbook team is told too. You can unblock in Notebook > Account and data.")) return;
+      blockCrew(x.name); rpc("crew_report",{p_id:id}).catch(()=>{}); removed(id); toast(x.name+" is blocked.");
     }
     else if(e.target.closest("[data-rep]")){
       if(!confirm("Report this post? Use this for crew hotels, uniforms or faces shown without consent, or abuse.")) return;

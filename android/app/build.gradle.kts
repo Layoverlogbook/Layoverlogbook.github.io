@@ -12,12 +12,13 @@ val build = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
 android {
     namespace = "io.github.layoverlogbook"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.layoverlogbook"
+        // Store ID. It can never change once the app is on Google Play.
+        applicationId = "com.layoverlogbook.app"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = build
         versionName = "2.1.$build"
     }
