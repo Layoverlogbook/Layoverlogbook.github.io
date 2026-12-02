@@ -86,68 +86,97 @@ Airline crew apps often show the roster as a month CALENDAR with no airports and
 - If the calendar shows no airports, ALWAYS fill route with your best guess from what you know of that airline's flight numbers and network (base first, e.g. "DOH-LHR" out and "LHR-DOH" back, or "DOH-KWI-DOH" for a turnaround), and put "route" in estimated. Never leave route empty for a flight: the crew member can correct a wrong guess in the app. If there are no times, use typical times for that flight and put "reportUtc" and "releaseUtc" in estimated.
 Rules: a return flight on a later day is a separate duty. If report time is missing, use first departure minus 75 minutes. If release is missing, use last arrival plus 30 minutes. If a day shows only OFF/leave, make an OFF or LEAVE object covering that local day. Ignore hotel and transport lines. Don't add duties that aren't on the roster. If the pictures are not a roster, call save_roster with an empty list and notRoster true.`;
 
-  const content: unknown[] = imgs.map((i: any) => ({ type: "image", source: { type: "base64", media_type: i.type, data: i.data } }));
-  content.push({ type: "text", text: prompt });
+  // The reading itself (1-2 minutes). Returns [http status, answer].
+  const work = async (): Promise<[number, unknown]> => {
+    const content: unknown[] = imgs.map((i: any) => ({ type: "image", source: { type: "base64", media_type: i.type, data: i.data } }));
+    content.push({ type: "text", text: prompt });
 
-  // The duties come back through a tool call, so the answer is structured JSON. (This model doesn't allow forcing the tool, so it's offered and the prompt asks for it.)
-  const tool = {
-    name: "save_roster",
-    description: "Save every duty read from the roster, in date order.",
-    input_schema: {
-      type: "object",
-      properties: {
-        duties: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              kind: { type: "string", enum: ["FLY", "SBY-A", "SBY-H", "TRN", "OFF", "LEAVE"] },
-              flights: { type: "string" }, route: { type: "string" },
-              reportUtc: { type: "string" }, lastOnUtc: { type: ["string", "null"] }, releaseUtc: { type: "string" },
-              blockMinutes: { type: "integer" }, originUtcOffset: { type: "number" }, destUtcOffset: { type: "number" },
-              endsAtHomeBase: { type: "boolean" }, estimated: { type: "array", items: { type: "string" } },
+    // The duties come back through a tool call, so the answer is structured JSON. (This model doesn't allow forcing the tool, so it's offered and the prompt asks for it.)
+    const tool = {
+      name: "save_roster",
+      description: "Save every duty read from the roster, in date order.",
+      input_schema: {
+        type: "object",
+        properties: {
+          duties: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                kind: { type: "string", enum: ["FLY", "SBY-A", "SBY-H", "TRN", "OFF", "LEAVE"] },
+                flights: { type: "string" }, route: { type: "string" },
+                reportUtc: { type: "string" }, lastOnUtc: { type: ["string", "null"] }, releaseUtc: { type: "string" },
+                blockMinutes: { type: "integer" }, originUtcOffset: { type: "number" }, destUtcOffset: { type: "number" },
+                endsAtHomeBase: { type: "boolean" }, estimated: { type: "array", items: { type: "string" } },
+              },
+              required: ["kind", "reportUtc", "releaseUtc"],
             },
-            required: ["kind", "reportUtc", "releaseUtc"],
           },
+          notRoster: { type: "boolean", description: "true if the pictures are not a crew roster" },
         },
-        notRoster: { type: "boolean", description: "true if the pictures are not a crew roster" },
+        required: ["duties"],
       },
-      required: ["duties"],
-    },
+    };
+
+    let r: Response;
+    try {
+      r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({
+          model: MODEL, max_tokens: 16000, tools: [tool], tool_choice: { type: "auto" },
+          messages: [{ role: "user", content }],
+        }),
+      });
+    } catch (_) { await refund(); return [502, { error: "ai_unreachable" }]; }
+    if (!r.ok) { console.warn("anthropic", r.status, (await r.text()).slice(0, 300)); await refund(); return [502, { error: "ai_error" }]; }
+
+    const out = await r.json();
+    const call = (out?.content ?? []).find((c: any) => c.type === "tool_use" && c.name === "save_roster");
+    let duties: unknown = call?.input?.duties;
+    if (!Array.isArray(duties)) {
+      // Fallback: a JSON array written as text.
+      const text: string = (out?.content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("");
+      const a = text.indexOf("["), b = text.lastIndexOf("]");
+      try { duties = a >= 0 && b > a ? JSON.parse(text.slice(a, b + 1)) : null; } catch (_) { duties = null; }
+    }
+    if (!Array.isArray(duties)) {
+      console.warn("unreadable", out?.stop_reason, JSON.stringify(out?.content ?? []).slice(0, 400));
+      await refund();
+      return [422, { error: out?.stop_reason === "max_tokens" ? "too_long" : "unreadable" }];
+    }
+    duties = (duties as any[]).filter((d) => d && typeof d === "object" && d.kind && d.reportUtc && d.releaseUtc);
+    if (!(duties as any[]).length) { await refund(); return [200, { duties: [], notRoster: !!call?.input?.notRoster }]; }
+    AIRLINE_CODE = /emirates/i.test(airline) ? "EK" : /etihad/i.test(airline) ? "EY" : /singapore/i.test(airline) ? "SQ" : "QR";
+    try { await fillRoutes(duties as any[], base, auth, anon); } catch (e) { console.warn("routes", String(e)); }
+    return [200, { duties: (duties as any[]).slice(0, 120) }];
   };
 
-  let r: Response;
-  try {
-    r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({
-        model: MODEL, max_tokens: 16000, tools: [tool], tool_choice: { type: "auto" },
-        messages: [{ role: "user", content }],
-      }),
-    });
-  } catch (_) { await refund(); return json({ error: "ai_unreachable" }, 502); }
-  if (!r.ok) { console.warn("anthropic", r.status, (await r.text()).slice(0, 300)); await refund(); return json({ error: "ai_error" }, 502); }
-
-  const out = await r.json();
-  const call = (out?.content ?? []).find((c: any) => c.type === "tool_use" && c.name === "save_roster");
-  let duties: unknown = call?.input?.duties;
-  if (!Array.isArray(duties)) {
-    // Fallback: a JSON array written as text.
-    const text: string = (out?.content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("");
-    const a = text.indexOf("["), b = text.lastIndexOf("]");
-    try { duties = a >= 0 && b > a ? JSON.parse(text.slice(a, b + 1)) : null; } catch (_) { duties = null; }
+  // Phones drop long requests (screen locks, app in the background, weak 4G). So the app asks for a "job":
+  // this answers at once with a job id, keeps reading in the background, and the app checks back for the result.
+  if (body.async) {
+    const SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const rest = `${Deno.env.get("SUPABASE_URL")}/rest/v1/roster_jobs`;
+    const srh = { apikey: SR, Authorization: `Bearer ${SR}`, "Content-Type": "application/json" };
+    const uid = (await who.json())?.id;
+    const mk = await fetch(rest, { method: "POST", headers: { ...srh, Prefer: "return=representation" }, body: JSON.stringify({ user_id: uid }) });
+    const row = mk.ok ? (await mk.json())?.[0] : null;
+    if (row?.id) {
+      const finish = (http: number, result: unknown) => fetch(`${rest}?id=eq.${row.id}`, {
+        method: "PATCH", headers: srh,
+        body: JSON.stringify({ status: http === 200 ? "done" : "error", http, result, updated_at: new Date().toISOString() }),
+      });
+      const job = work().then(([s, o]) => finish(s, o)).catch(async (e) => { console.warn("job", String(e)); await refund(); await finish(500, { error: "failed" }); });
+      // @ts-ignore EdgeRuntime is provided by Supabase
+      (globalThis as any).EdgeRuntime?.waitUntil ? (globalThis as any).EdgeRuntime.waitUntil(job) : await job;
+      // tidy old jobs
+      fetch(`${rest}?created_at=lt.${new Date(Date.now() - 2 * 864e5).toISOString()}`, { method: "DELETE", headers: srh }).catch(() => {});
+      return json({ job: row.id }, 202);
+    }
+    console.warn("job_create", mk.status);
   }
-  if (!Array.isArray(duties)) {
-    console.warn("unreadable", out?.stop_reason, JSON.stringify(out?.content ?? []).slice(0, 400));
-    await refund();
-    return json({ error: out?.stop_reason === "max_tokens" ? "too_long" : "unreadable" }, 422);
-  }
-  duties = (duties as any[]).filter((d) => d && typeof d === "object" && d.kind && d.reportUtc && d.releaseUtc);
-  if (!(duties as any[]).length) { await refund(); return json({ duties: [], notRoster: !!call?.input?.notRoster }); }
-  AIRLINE_CODE = /emirates/i.test(airline) ? "EK" : /etihad/i.test(airline) ? "EY" : /singapore/i.test(airline) ? "SQ" : "QR";
-  try { await fillRoutes(duties as any[], base, auth, anon); } catch (e) { console.warn("routes", String(e)); }
-  return json({ duties: (duties as any[]).slice(0, 120) });
+  const [status, answer] = await work();
+  return json(answer, status);
 });
 
 // ---------- Airports for each flight number ----------

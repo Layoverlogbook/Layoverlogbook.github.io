@@ -1583,7 +1583,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v8.2</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v8.3</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -5677,10 +5677,66 @@ async function readRoster(){
     let tok; try{ tok=await validToken(); }catch(e){ tok=null; }
     if(!tok){ msg("Sign in again to continue."); return; }
     const images=(await Promise.all(files.map(shrink))).flat().slice(0,8);
-    let r; try{ r=await fetch(SB+"/functions/v1/roster-read",{method:"POST",headers:{apikey:SBKEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},
-      body:JSON.stringify({images,airline:R.name,homeBase:R.homeBase,homeOffset:R.homeOffset,month:el("rcMonth").value,timeBasis:el("rcBasis").value})}); }
-    catch(e){ msg("You're offline. Try again when you have a connection."); return; }
+    const payload=JSON.stringify({async:true,images,airline:R.name,homeBase:R.homeBase,homeOffset:R.homeOffset,month:el("rcMonth").value,timeBasis:el("rcBasis").value});
+    /* Sending the pictures: tried up to 3 times, because 4G often drops a big upload */
+    let r=null;
+    for(let i=0;i<3&&!r;i++){
+      if(i){ msg("Connection dropped. Trying again…",true); await new Promise(f=>setTimeout(f,2500*i)); try{ tok=await validToken()||tok; }catch(e){} }
+      try{ r=await fetch(SB+"/functions/v1/roster-read",{method:"POST",headers:{apikey:SBKEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:payload}); }catch(e){ r=null; }
+    }
+    if(!r){ msg(navigator.onLine===false?"You're offline. Try again when you have a connection.":"Couldn't send the pictures: the connection keeps dropping. Try again on Wi-Fi or with a stronger signal."); return; }
     let j=null; try{ j=await r.json(); }catch(e){}
+    if(r.status===202&&j&&j.job){
+      try{ localStorage.setItem(JOB_KEY,JSON.stringify({id:j.job,at:Date.now()})); }catch(e){}
+      await waitJob(j.job);
+      return;
+    }
+    handleRead(r.status,j);
+  }catch(e){ msg("Couldn't read that roster. Try a clearer screenshot, or type the duties in."); }
+  finally{ btn.disabled=!files.length; }
+}
+/* The server reads in the background; the app checks back every few seconds. Closing the app or locking
+   the phone doesn't lose the read: it carries on when the app is opened again. */
+const JOB_KEY="llb-roster-job";
+let jobWaiting=null;
+function waitJob(id){
+  if(jobWaiting&&jobWaiting.id===id) return jobWaiting.p;
+  const p=(async()=>{
+    const t0=Date.now(); let saidSlow=false;
+    msg("Reading your roster and looking up the airports… this takes 1 to 2 minutes. You can leave the app; it carries on.",true);
+    while(Date.now()-t0<7*60e3){
+      await new Promise(f=>setTimeout(f,document.hidden?8000:3500));
+      if(document.hidden) continue;
+      let tok=null; try{ tok=await validToken(); }catch(e){}
+      if(!tok){ msg("Waiting for a connection… your roster is still being read.",true); continue; }
+      let st=null;
+      try{ const q=await fetch(SB+"/rest/v1/rpc/roster_job_get",{method:"POST",headers:{apikey:SBKEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify({p_id:id})}); if(q.ok) st=await q.json(); }
+      catch(e){ msg("Waiting for a connection… your roster is still being read.",true); continue; }
+      if(st===null){ break; }
+      if(st.status==="working"){ if(!saidSlow&&Date.now()-t0>45e3){ saidSlow=true; msg("Almost there: looking up the airports of your flights online…",true); } continue; }
+      try{ localStorage.removeItem(JOB_KEY); }catch(e){}
+      handleRead(st.http||500,st.result);
+      return;
+    }
+    try{ localStorage.removeItem(JOB_KEY); }catch(e){}
+    msg("That took too long. Try again, or upload one screenshot at a time.");
+  })().finally(()=>{ jobWaiting=null; });
+  jobWaiting={id,p};
+  return p;
+}
+function resumeJob(){
+  let j=null; try{ j=JSON.parse(localStorage.getItem(JOB_KEY)||"null"); }catch(e){}
+  if(!j||!j.id) return;
+  if(Date.now()-j.at>7*60e3){ try{ localStorage.removeItem(JOB_KEY); }catch(e){} return; }
+  if(jobWaiting) return;
+  const say=(t,spin)=>{ const m=document.getElementById("mrMsg"); if(m) m.innerHTML=(spin?'<span class="rc-spin"></span>':"")+esc(t); };
+  sink=say; waitJob(j.id).finally(()=>{ if(sink===say) sink=null; });
+}
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) resumeJob(); });
+setTimeout(resumeJob,1500);
+function handleRead(status,j){
+  {
+    const r={status,ok:status>=200&&status<300};
     if(r.status===429){ msg(sink?"You've read 10 rosters today. Try again tomorrow.":"You've read 10 rosters today. Try again tomorrow, or type duties in."); return; }
     if(r.status===401){ msg("Sign in again to continue."); return; }
     if(r.status===503){ msg("Reading roster pictures isn't switched on yet. You can type duties in for now."); return; }
@@ -5691,8 +5747,7 @@ async function readRoster(){
     if(j.free&&window.rosterFreeUsed) window.rosterFreeUsed();
     msg(sink?`Read ${roster.length} duties from your roster. To fix one, use Full roster check.`:`Found ${roster.length} duties. Check them below and tap Edit to fix anything.`);
     if(!sink) el(isLocked()?"rcReport":"rcResults").scrollIntoView({behavior:"smooth"});
-  }catch(e){ msg("Couldn't read that roster. Try a clearer screenshot, or type the duties in."); }
-  finally{ btn.disabled=!files.length; }
+  }
 }
 let sink=null;
 function msg(t,spin){ el("rcMsg").innerHTML=(spin?'<span class="rc-spin"></span>':"")+esc(t); if(sink) sink(t,spin); }
