@@ -4701,6 +4701,7 @@ function rosterView(){
   let target="";
   if(cur&&cur.kind==="FLY") target=tripDest(cur);
   if(!target&&onLayover){ const c=codes(prevFly); target=c[c.length-1]||""; }
+  if(!target){ const tk=RosterEngine.dayKey(now,off), todays=fly.find(d=>RosterEngine.dayKey(d.report,off)===tk); if(todays) target=tripDest(todays); }   /* today's flight stays on the card all day */
   if(!target&&nextFly) target=tripDest(nextFly);
   return {base,where,detail,rows,first:ds[0],last:ds[ds.length-1],day,off,target};
 }
