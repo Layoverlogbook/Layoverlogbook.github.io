@@ -614,6 +614,7 @@ a.btn{text-decoration:none}
 .mr-list .f{font-family:var(--mono);font-size:.75rem;font-weight:600;background:var(--sub);border-radius:5px;padding:1px 6px;margin-right:6px}
 .mr-list .r{font-weight:600}
 .mr-list .c{display:block;font-size:.8125rem;color:var(--muted);margin-top:2px}
+.mr-fno{gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}.mr-fno .hint{flex-basis:100%}
 .mr-move{gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}.mr-move .btn{padding:6px 12px;font-size:.8125rem}
 .mr-how{margin-top:10px;font-size:.8125rem;color:var(--muted)}.mr-how summary{cursor:pointer;font-weight:600;color:var(--ink)}.mr-how p{margin:6px 0 0;line-height:1.5}
 .mr-list .lg{display:block;font-family:var(--mono);font-size:.8125rem;font-weight:600;color:var(--ink);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4749,7 +4750,7 @@ function rosterDaysMap(v){
     const shown=back?from:turn?(c.filter(x=>x!==base)[0]||to):to;
     const det=`${d.flights||"Flight"} · ${c.map(apLabel).join(" → ")}\nReport ${hm(d.report,d.originUtcOffset)} local · release ${hm(d.release,d.destUtcOffset)} local`;
     const legLines=(d.legs||[]).length?"\n"+d.legs.map(legText).join("\n")+"\nTimes are local at each airport.":"";
-    put(k,{type:"fly",legs:d.legs||null,dutyRef:d.reportUtc,t1:(back?base:shown)+q,t2:back?"from "+(apName(from)||from)+q:(apName(shown)||(turn?"Turnaround":""))+q,t3:noTime?"":hm(d.report,d.originUtcOffset),flights:d.flights||"",prio:3,
+    put(k,{type:"fly",legs:d.legs||null,dutyRef:d.reportUtc,dutyFlights:d.flights||"",fnoGuess:(d.estimated||[]).includes("flights"),t1:(back?base:shown)+q,t2:back?"from "+(apName(from)||from)+q:(apName(shown)||(turn?"Turnaround":""))+q,t3:noTime?"":hm(d.report,d.originUtcOffset),flights:d.flights||"",prio:3,
       det:(noTime?`${d.flights||"Flight"} · ${c.map(apLabel).join(" → ")}`:det)+legLines+(guess?"\nAirports are a best guess: tap Fix airports if they're wrong.":"")+(noTime?"\nTimes are estimated: your crew app showed none.":""),fix:d.flights||"",route:c.join("-")});
     if(away){
       const next=fly.slice(i+1).find(x=>x.report>d.release); if(!next) return;
@@ -4796,7 +4797,8 @@ function drawMrCalendar(v,fat=mrView==="fat",calId="mrCal",dayId="mrDay"){
     const rs=window.RosterCheck&&window.RosterCheck.rules();
     const fatBox=fat&&e&&(e.fp>0||e.breach)?`<div class="mr-fat ${e.est?"":e.breach||e.band==="High"?"bad":e.band==="Moderate"?"mid":""}"><b>${e.fp>0?`Fatigue ${e.est?"~":""}${e.fp} points · ${esc(e.band)}`:"Limit check"}</b>${e.est?`<span>Your crew roster shows no report time for this day, so these points use typical times and aren't a real check. Add the times in Full roster check for an exact result.</span>`:""}${rs?`<span>Limits: ${esc(rs.regulator||rs.name)}</span>`:""}${(e.breach||[]).map(t=>`<span>⚠ ${esc(t)}</span>`).join("")}${(e.flags||[]).map(t=>`<span>+ ${esc(t)}</span>`).join("")}</div>`:"";
     det.innerHTML=`<b>${esc(new Date(mrSel+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"}))}</b>${esc(e&&e.det?e.det:"At base, "+apLabel(v.base)).replace(/\n/g,"<br>")}`+fatBox
-      +(e&&e.dutyRef&&dayId==="mrDay"?`<div class="row mr-move"><span class="hint">Flight on the wrong day?</span><button class="btn ghost" type="button" data-mvday="-1" data-ref="${esc(e.dutyRef)}">‹ Day before</button><button class="btn ghost" type="button" data-mvday="1" data-ref="${esc(e.dutyRef)}">Day after ›</button></div>`:"")
+      +(e&&e.dutyRef&&dayId==="mrDay"?`<div class="row mr-move"><span class="hint">Flight on the wrong day?</span><button class="btn ghost" type="button" data-mvday="-1" data-ref="${esc(e.dutyRef)}">‹ Day before</button><button class="btn ghost" type="button" data-mvday="1" data-ref="${esc(e.dutyRef)}">Day after ›</button></div>`
+        +((!(e.legs&&e.legs.length)||e.fnoGuess)&&!/\//.test(e.dutyFlights||"")?`<form class="row mr-fno" data-ref="${esc(e.dutyRef)}" data-old="${esc(e.dutyFlights)}"><label class="hint" for="mrFno">Wrong flight number? Your crew app may only show the trip number.</label><input id="mrFno" value="${esc(e.dutyFlights)}" maxlength="8" autocapitalize="characters" style="max-width:120px"><button class="btn" type="submit">Save</button></form>`:""):"")
       +(e&&e.fix?`<form class="mr-fix" data-fixf="${esc(e.fix)}"><label class="label" for="mrFixIn">Airports for ${esc(e.fix)}</label><div class="row"><input id="mrFixIn" value="${esc(e.route)}" placeholder="e.g. DOH-LHR" autocapitalize="characters" maxlength="15"><button class="btn" type="submit">Save</button></div><span class="hint">Your fix helps every crew member who flies ${esc(e.fix.split("/")[0])}.</span></form>`:""); }
   else det.hidden=true;
 }
@@ -4808,6 +4810,13 @@ on("mrDay","click",e=>{
     drawMyRoster(); toast("Flight moved. Fatigue and layovers are worked out again.");
   }
 });
+on("mrDay","submit",e=>{
+  const f=e.target.closest(".mr-fno"); if(!f) return; e.preventDefault(); e.stopImmediatePropagation();
+  const nf=f.querySelector("input").value.toUpperCase().replace(/\s/g,""), m=nf.match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})$/);
+  if(!m){ toast("Type a flight number like QR817."); return; }
+  const now=(m[1]||myAirline()[0])+String(+m[2]); if(now===f.dataset.old) return;
+  if(window.RosterCheck&&window.RosterCheck.renameFlight(f.dataset.old,now,f.dataset.ref)){ lookedUp.delete(now); drawMyRoster(); toast("Saved "+now+". Finding its times…"); setTimeout(lookupFlights,300); }
+},true);
 on("mrDay","submit",async e=>{
   const f=e.target.closest("[data-fixf]"); if(!f) return; e.preventDefault();
   const flights=f.dataset.fixf, route=$("mrFixIn").value.toUpperCase().replace(/[^A-Z]+/g,"-").replace(/^-|-$/g,"");
@@ -6126,8 +6135,8 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
   /* The crew roster drew a flight on the wrong day (e.g. a return that signs off just after midnight):
      move it, and its legs, by whole days. It is then kept where the crew member put it. */
   /* The return flight number was a guess (outbound + 1) and doesn't exist: use the one that does */
-  renameFlight(oldF,newF){
-    let n=0; roster.forEach(d=>{ if(d.kind!=="FLY") return; const fs=String(d.flights||"").split("/");
+  renameFlight(oldF,newF,reportUtc){
+    let n=0; roster.forEach(d=>{ if(d.kind!=="FLY"||(reportUtc&&d.reportUtc!==reportUtc)) return; const fs=String(d.flights||"").split("/");
       const i=fs.findIndex(f=>f.toUpperCase().replace(/\s/g,"")===oldF); if(i<0) return; fs[i]=newF; d.flights=fs.join("/"); delete d.legs; n++; });
     if(n){ save(); run(); } return n;
   },
