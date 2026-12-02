@@ -39,6 +39,8 @@ Deno.serve(async (req: Request) => {
   const db = (path: string, init: RequestInit = {}) => fetch(`${URL_}/rest/v1/${path}`, {
     ...init, headers: { apikey: service, Authorization: `Bearer ${service}`, "Content-Type": "application/json", ...(init.headers || {}) },
   });
+  // Times are looked up at the same time as routes, so the whole call stays within the function's time limit.
+  const timesP = body?.times ? lookupTimes(flights, base, db, apiKey).catch(() => ({})) : Promise.resolve({});
   const known: Record<string, string> = {};
   const k = await db(`flight_routes?select=flight,route&flight=in.(${flights.join(",")})`);
   if (k.ok) for (const r of await k.json()) known[r.flight] = r.route;
@@ -101,7 +103,7 @@ Then call save_routes once with every flight you found: departure and arrival IA
       await db("rpc/flight_route_cache", { method: "POST", body: JSON.stringify({ p_flight: f, p_route: back }) });
     }
   }
-  const times = body?.times ? await lookupTimes(flights, base, db, apiKey) : {};
+  const times = await timesP;
   return json({ routes: known, times });
 });
 
