@@ -933,6 +933,7 @@ button.leg{background:none;border:0;padding:0;color:inherit;font:inherit;text-al
 .rc-dtop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 .rc-meta{font-family:var(--mono);font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .rc-est{font-size:.75rem;color:var(--warn);font-weight:600}
+.rc-issue.check{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
 .rc-fat{font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
 .rc-fat.Low{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
 .rc-fat.Moderate{background:color-mix(in srgb,var(--mod) 18%,transparent);color:var(--mod)}
@@ -4807,7 +4808,8 @@ let lookupBusy=false, lookedUp=new Set();
 async function lookupFlights(){
   const R=window.RosterCheck; if(lookupBusy||!R||!R.result||!DB.cloud||!CLOUD_ON) return;
   const nf=f=>{ const m=String(f||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/); return m?(m[1]||myAirline()[0])+String(+m[2]):""; };
-  const need=[...new Set(R.result.duties.filter(d=>d.kind==="FLY"&&d.routeSource!=="crew"&&(!d.route||(d.estimated||[]).includes("route"))).flatMap(d=>String(d.flights||"").split("/").map(nf)).filter(f=>f&&!lookedUp.has(f)))];
+  const guessT=d=>(d.estimated||[]).some(f=>/Utc$/.test(f));
+  const need=[...new Set(R.result.duties.filter(d=>d.kind==="FLY"&&((d.routeSource!=="crew"&&(!d.route||(d.estimated||[]).includes("route")))||guessT(d))).flatMap(d=>String(d.flights||"").split("/").map(nf)).filter(f=>f&&!lookedUp.has(f)))];
   if(!need.length) return;
   lookupBusy=true; need.forEach(f=>lookedUp.add(f));
   const say=t=>{ const m=$("mrMsg"); if(m) m.innerHTML=t; };
@@ -4815,10 +4817,11 @@ async function lookupFlights(){
   try{
     const tok=await validToken(); if(!tok) throw new Error("offline");
     const r=await fetch(SB+"/functions/v1/flight-lookup",{method:"POST",headers:{apikey:SBKEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},
-      body:JSON.stringify({flights:need,airline:myAirline()[0],base:myBase()})});
+      body:JSON.stringify({flights:need,airline:myAirline()[0],base:myBase(),times:true})});
     const j=r.ok?await r.json():null;
     const n=j&&j.routes?R.applyLegs(j.routes):0;
-    say(n?`Found the airports for ${n} ${n===1?"flight":"flights"} online.`:"Some airports couldn't be confirmed online. Tap a day with a ? to fix it.");
+    const nt=j&&j.times&&R.applyTimes?R.applyTimes(j.times):0;
+    say([n?`Found the airports for ${n} ${n===1?"flight":"flights"} online.`:"",nt?`Set the real scheduled times for ${nt} ${nt===1?"flight":"flights"}.`:""].filter(Boolean).join(" ")||"Some flights couldn't be confirmed online. Tap a day with a ? to fix it.");
   }catch(e){ say(""); } finally{ lookupBusy=false; }
 }
 window.addEventListener("lay-roster",()=>setTimeout(()=>{ lookupFlights(); },400));
@@ -5407,6 +5410,9 @@ function analyse(dutiesIn, R, carry = {}) {
   }
   const off = R.homeOffset;
   const issues = [];
+  // Times read from a calendar that shows only flight numbers are guesses. A rest or FDP "breach" built on a guess
+  // is shown as "check the times", not as a real breach, so crew aren't told a legal roster is illegal.
+  const guessed = x => !!x && (x.estimated || []).some(f => /Utc$/.test(f));
   const add = (sev, d, title, detail) => issues.push({ sev, day: d ? dayKey(d.report, off) : null, dutyId: d?.id, title, detail });
 
   duties.forEach((d, i) => {
@@ -5429,13 +5435,13 @@ function analyse(dutiesIn, R, carry = {}) {
     if (R.fdpModel === 'faa') {
       const cap = d.augmented ? R.augCap : R.faaMaxDuty;
       d.cap = cap;
-      if (d.dutyH > cap + 1e-6) add('breach', d, 'Duty period too long', `${fmtH(d.dutyH)} on duty, limit ${fmtH(cap)}${d.augmented ? ' (extra crew)' : ''}.`);
+      if (d.dutyH > cap + 1e-6) add(guessed(d) ? 'check' : 'breach', d, guessed(d) ? 'Check the times: duty looks too long' : 'Duty period too long', `${fmtH(d.dutyH)} on duty, limit ${fmtH(cap)}${d.augmented ? ' (extra crew)' : ''}.`);
     } else {
       const lt = toLocal(d.report, origOff);
       const mins = lt.getUTCHours() * 60 + lt.getUTCMinutes();
       const cap = (d.augmented ? R.augCap : easaMaxFdp(mins, d.sectors)) + (R.cabinExtra || 0);
       d.cap = cap;
-      if (d.fdpH > cap + 1e-6) add('breach', d, 'Flight duty period too long', `FDP ${fmtH(d.fdpH)}, limit about ${fmtH(cap)} for this report time${d.augmented ? ' (augmented)' : ''}, including up to ${R.cabinExtra || 0} h earlier cabin crew report.`);
+      if (d.fdpH > cap + 1e-6) add(guessed(d) ? 'check' : 'breach', d, guessed(d) ? 'Check the times: FDP looks too long' : 'Flight duty period too long', `FDP ${fmtH(d.fdpH)}, limit about ${fmtH(cap)} for this report time${d.augmented ? ' (augmented)' : ''}, including up to ${R.cabinExtra || 0} h earlier cabin crew report.`);
     }
   });
 
@@ -5447,7 +5453,8 @@ function analyse(dutiesIn, R, carry = {}) {
     const min = atHome ? R.restHome : R.restAway;
     const need = R.restAtLeastDuty ? Math.max(min, prev.dutyH) : min;
     d.restNeed = need;
-    if (d.restBefore + 1e-6 < need) add('breach', d, 'Rest too short', `${fmtH(d.restBefore)} rest ${atHome ? 'at home base' : 'away from base'} before this duty. Needs at least ${fmtH(need)}${R.restAtLeastDuty && need > min ? ' (as long as the previous duty)' : ''}.`);
+    if (d.restBefore + 1e-6 < need && (guessed(d) || guessed(prev))) add('check', d, 'Check the times', `By the guessed times there is only ${fmtH(d.restBefore)} rest before this duty (at least ${fmtH(need)} needed). The times came from the flight number, not your roster, so this is probably wrong: tap Edit and enter your real report and release times.`);
+    else if (d.restBefore + 1e-6 < need) add('breach', d, 'Rest too short', `${fmtH(d.restBefore)} rest ${atHome ? 'at home base' : 'away from base'} before this duty. Needs at least ${fmtH(need)}${R.restAtLeastDuty && need > min ? ' (as long as the previous duty)' : ''}.`);
   });
 
   // --- Recovery: a rest of >= recoveryHours in every 168 h ---
@@ -5529,7 +5536,8 @@ function analyse(dutiesIn, R, carry = {}) {
     }
     if (d.fdpH > 16) f(25, `Very long duty (${fmtH(d.fdpH)})`);
     else if (d.fdpH > 13) f(15, `Long duty (${fmtH(d.fdpH)})`);
-    if (d.restBefore != null && d.restBefore < 10) f(25, `Short rest before (${fmtH(d.restBefore)})`);
+    if (d.restBefore != null && (guessed(d) || guessed(d.prevWork))) { /* rest unknown until the times are confirmed */ }
+    else if (d.restBefore != null && d.restBefore < 10) f(25, `Short rest before (${fmtH(d.restBefore)})`);
     else if (d.restBefore != null && d.restBefore < 12) f(15, `Short-ish rest before (${fmtH(d.restBefore)})`);
     const tz = Math.abs((d.destUtcOffset ?? off) - (d.originUtcOffset ?? off));
     if (tz >= 7) f(20, `Big time-zone jump (${tz} h)`);
@@ -5674,7 +5682,7 @@ function renderStats(R){
 const dayLabel=k=>new Date(k+"T00:00Z").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});
 function renderIssues(){
   const L=result.issues;
-  el("rcIssues").innerHTML=L.length?L.map(i=>`<div class="rc-issue"><b>${esc(i.title)}</b><span>${esc(i.detail)}</span>${i.day?`<small>${dayLabel(i.day)}</small>`:""}</div>`).join("")
+  el("rcIssues").innerHTML=L.length?L.map(i=>`<div class="rc-issue${i.sev==="check"?" check":""}"><b>${esc(i.title)}</b><span>${esc(i.detail)}</span>${i.day?`<small>${dayLabel(i.day)}</small>`:""}</div>`).join("")
     :`<div class="rc-ok">No limit breaches found with these rules.</div>`;
 }
 function outstation(x,R){ const c=(x.route||"").split("-").filter(s=>s&&s!==R.homeBase); return [...new Set(c)].join("/"); }
@@ -5683,7 +5691,7 @@ function renderCal(R){
   el("rcMonthLbl").textContent=new Date(Date.UTC(y,m-1,1)).toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
   const daysIn=new Date(Date.UTC(y,m,0)).getUTCDate(), lead=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7;
   const by={}; result.duties.forEach(d=>{const k=RC.dayKey(d.report,off);(by[k]=by[k]||[]).push(d)});
-  const bad=new Set(result.issues.map(i=>i.day));
+  const bad=new Set(result.issues.filter(i=>i.sev==="breach").map(i=>i.day));
   let h=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<div class="rc-dow">${d}</div>`).join("");
   for(let i=0;i<lead;i++) h+=`<div class="rc-day empty"></div>`;
   for(let d=1;d<=daysIn;d++){
@@ -5696,6 +5704,12 @@ function renderCal(R){
   el("rcCal").innerHTML=h;
 }
 function fmtLocal(t,off){ const d=RC.toLocal(t,off); return d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"})+" "+d.toISOString().slice(11,16); }
+function estLabel(d){
+  const e=d.estimated||[]; if(!e.length) return "";
+  const t=e.some(f=>/Utc$|blockMinutes/.test(f)), r=e.includes("route");
+  const what=t&&r?"Route and times are":t?"Times are":"Route is";
+  return `<div class="rc-est">${what} a guess from the flight number. Tap Edit if ${t&&r?"they're":t?"they're":"it's"} wrong.</div>`;
+}
 function renderDuties(R){
   const off=R.homeOffset; let ds=result.duties;
   if(selDay) ds=ds.filter(d=>RC.dayKey(d.report,off)===selDay);
@@ -5703,11 +5717,11 @@ function renderDuties(R){
   el("rcDuties").innerHTML=ds.length?ds.map(d=>{
     const iss=result.issues.filter(i=>i.dutyId===d.id);
     return `<li class="rc-duty"><div class="rc-dtop"><div><div class="t">${esc(d.kind==="FLY"?(d.route||"Flight"):KIND[d.kind])} <span class="hint">${esc(d.flights||"")}</span></div>
-      <div class="rc-meta">Report ${fmtLocal(d.report,off)} · Release ${RC.toLocal(d.release,off).toISOString().slice(11,16)}</div>
+      <div class="rc-meta">Report ${fmtLocal(d.report,off)} · Release ${RC.dayKey(d.release,off)===RC.dayKey(d.report,off)?RC.toLocal(d.release,off).toISOString().slice(11,16):fmtLocal(d.release,off)}${off===(d.destUtcOffset??off)?"":` (${esc(R.homeBase)} time)`}</div>
       <div class="rc-meta">Duty ${fh(d.dutyH)}${d.kind==="FLY"?` · Block ${fh(d.blockH)} · FDP ${fh(d.fdpH)}${d.cap?" / max "+fh(d.cap):""}`:""}${d.restBefore!=null?` · Rest before ${fh(d.restBefore)}`:""}</div>
-      ${d.estimated&&d.estimated.length?`<div class="rc-est">Estimated: ${esc(d.estimated.join(", "))}</div>`:""}</div>
+      ${estLabel(d)}</div>
       ${d.fatigueBand?`<span class="rc-fat ${d.fatigueBand}">${d.fatigueBand} ${d.fatigue}</span>`:""}</div>
-      ${iss.map(i=>`<div class="rc-issue"><b>${esc(i.title)}</b><span>${esc(i.detail)}</span></div>`).join("")}
+      ${iss.map(i=>`<div class="rc-issue${i.sev==="check"?" check":""}"><b>${esc(i.title)}</b><span>${esc(i.detail)}</span></div>`).join("")}
       ${d.flags.length?`<ul class="insights rc-flags">${d.flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:""}
       <div><button type="button" class="btn ghost rc-sm" data-edit="${d.id}">Edit</button></div></li>`;
   }).join(""):`<li class="hint">No duties on this day.</li>`;
@@ -5905,6 +5919,49 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
       d.route=r; d.endsAtHomeBase=codes[codes.length-1]===base; d.estimated=(d.estimated||[]).filter(x=>x!=="route"); d.routeSource="lookup"; n++;
     });
     if(n){ save(); run(); } return n;
+  },
+  /* Real scheduled times found online ({QR1109:{dep:"22:20",arr:"23:15",arrDay:0,depOff:3,arrOff:3,block:55}}):
+     replace guessed report/release times. The roster only says which day a flight is on, and a late-evening
+     return (e.g. BAH 22:20) is often drawn on the next day's box, so each flight is placed on that day or the
+     day before/after, whichever keeps the duties in order without overlapping. */
+  applyTimes(map){
+    const H=36e5, REPORT=75*60e3, RELEASE=30*60e3;
+    const nf=f=>{ const m=String(f||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/); return m?(m[1]||"QR")+String(+m[2]):""; };
+    const guessT=d=>(d.estimated||[]).some(f=>/Utc$/.test(f));
+    const at=(day,hhmm,o)=>{ const [h,m]=hhmm.split(":").map(Number); return Date.parse(day+"T00:00:00Z")+(h*60+m)*60e3-o*H; };
+    const shiftDay=(day,n)=>new Date(Date.parse(day+"T00:00:00Z")+n*864e5).toISOString().slice(0,10);
+    /* times of a duty if its first flight leaves on local day `day` */
+    const build=(legs,day)=>{
+      let dep=at(day,legs[0].dep,legs[0].depOff), first=dep, arr=dep+legs[0].block*60e3, block=legs[0].block;
+      for(const l of legs.slice(1)){ let d2=at(day,l.dep,l.depOff); while(d2<arr) d2+=864e5; arr=d2+l.block*60e3; block+=l.block; }
+      return {report:first-REPORT,lastOn:arr,release:arr+RELEASE,block};
+    };
+    const plan=[]; const all=roster.map(d=>({d,rep:+new Date(d.reportUtc),rel:+new Date(d.releaseUtc)})).sort((a,b)=>a.rep-b.rep);
+    all.forEach((x,i)=>{
+      const d=x.d; if(d.kind!=="FLY"||!guessT(d)) return;
+      const legs=String(d.flights||"").split("/").map(nf).filter(Boolean).map(f=>map[f]); if(!legs.length||legs.some(l=>!l)) return;
+      const day=new Date(x.rep+legs[0].depOff*H).toISOString().slice(0,10);
+      plan.push({x,i,legs,day,shift:0});
+    });
+    if(!plan.length) return 0;
+    const place=p=>{ const t=build(p.legs,shiftDay(p.day,p.shift)); p.x.rep=t.report; p.x.rel=t.release; p.t=t; };
+    plan.forEach(place);
+    /* fix overlaps: try the day before first (late-evening returns), then the day after */
+    const work=y=>y.d.kind!=="OFF"&&y.d.kind!=="LEAVE";
+    const clash=p=>{ let a=p.i-1,b=p.i+1; while(a>=0&&!work(all[a])) a--; while(b<all.length&&!work(all[b])) b++;
+      const prev=all[a], next=all[b]; return (prev&&p.x.rep<prev.rel)||(next&&p.x.rel>next.rep); };
+    for(let pass=0;pass<2;pass++) plan.forEach(p=>{
+      if(!clash(p)) return;
+      for(const s of [-1,1]){ const keep=p.shift; p.shift=keep+s; place(p); if(!clash(p)) return; p.shift=keep; place(p); }
+    });
+    plan.forEach(p=>{
+      const d=p.x.d, iso=t=>new Date(t).toISOString().replace(/\.\d+Z$/,"Z");
+      d.reportUtc=iso(p.t.report); d.lastOnUtc=iso(p.t.lastOn); d.releaseUtc=iso(p.t.release); d.blockMinutes=p.t.block;
+      d.originUtcOffset=p.legs[0].depOff; d.destUtcOffset=p.legs[p.legs.length-1].arrOff;
+      d.estimated=(d.estimated||[]).filter(f=>!/Utc$|blockMinutes/.test(f)); d.timesSource="schedule";
+    });
+    roster.sort((a,b)=>+new Date(a.reportUtc)-+new Date(b.reportUtc));
+    save(); run(); return plan.length;
   },
   setRoute(flights,route){
     const base=(rules().homeBase||"").toUpperCase(), codes=route.split("-"), key=String(flights).toUpperCase();

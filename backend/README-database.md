@@ -44,3 +44,6 @@ Run `roster-free-and-news.sql` once. It adds:
 - `roster_free_reads`: free users get one roster read. `roster-read.ts` checks `roster_free_left()` and calls `roster_free_use()` after a read that found duties.
 - `airline_news` and `airline_news_state`: headlines cache. Deploy `airline-news.ts` as the Edge Function `airline-news` with JWT verification off. It refreshes from public aviation feeds at most every 3 hours and keeps headlines for 60 days. Only the title, source, date and link are stored.
 - Crew posts can use the category `News`; `crew_feed_view('news')` lists them.
+
+## Real flight times (`backend/flight-times.sql`)
+Run `flight-times.sql` once, then redeploy `flight-lookup`. It adds `flight_times` (scheduled local departure/arrival, UTC offsets, block minutes per flight number; RLS on, no policies). `flight-lookup` fills it when called with `times: true`, and the app uses it to replace guessed report/release times on rosters that only show flight numbers.
