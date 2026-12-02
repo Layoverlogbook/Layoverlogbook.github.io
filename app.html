@@ -2724,7 +2724,9 @@ $("destMatches").addEventListener("click",async e=>{
   if(!d.tz){ const off=Math.round(lon/15); d.tz=off===0?"Etc/GMT":`Etc/GMT${off>0?"-":"+"}${Math.abs(off)}`; d.tzApprox=true; }
   setDest(d);
 });
-function setDest(d){
+function setDest(d,auto){
+  /* A city picked by hand with Change stays until the roster moves on to another trip */
+  if(!auto) lsSet("lay.destManual",{code:d.code||d.name,target:window.rosterTarget||""});
   state.dest=d; store.set("dest",d); walTouched=false; trDestTouched=false;
   closeDest();
   nb.base=null; $("nbBase").hidden=true; $("nbResults").hidden=true; $("nbMatches").innerHTML="";
@@ -4714,11 +4716,12 @@ function rosterView(){
 /* Keep the top card on the roster's destination. It only moves when the roster moves on,
    so a city you pick yourself with Change stays until your next trip. */
 function followRoster(v){
-  const t=v&&v.target; if(!t) return;
-  if(lsGet("lay.rosterDest",null)===t) return;
+  const t=v&&v.target; window.rosterTarget=t||""; if(!t) return;
+  if(state.dest&&state.dest.code===t) return;
+  const man=lsGet("lay.destManual",null); if(man&&man.target===t) return;   /* you chose a city yourself for this trip */
   const d=DESTS.find(x=>x.code===t); if(!d) return;
-  lsSet("lay.rosterDest",t);
-  if(!state.dest||state.dest.code!==t){ setDest(d); toast("Today now shows "+d.name+" ("+t+"), from your roster."); }
+  setDest(d,true);
+  if(lsGet("lay.rosterDest",null)!==t){ lsSet("lay.rosterDest",t); toast("Today now shows "+d.name+" ("+t+"), from your roster."); }
 }
 /* Day-by-day view of the roster for the calendar: what each day is, in your home-base days. */
 function rosterDaysMap(v){
