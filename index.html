@@ -402,26 +402,58 @@ footer p{max-width:70ch}
 .bc{color:var(--ember);font-weight:800}
 h1 .bc{color:#D9480F}
 .bc-lite{color:var(--ember-lite)!important;font-weight:800}
-/* tab tour + how-to guide (v8.4) */
+/* tab tour + how-to guide (v8.5): short, 3D, highlighted */
+mark{background:linear-gradient(transparent 52%,rgba(240,180,41,.6) 52%);color:inherit;font-weight:700;padding:0 .1em;border-radius:2px}
+.crew mark{background:linear-gradient(transparent 52%,rgba(176,19,110,.55) 52%)}
+.ic{flex:none;display:grid;place-items:center;width:3rem;height:3rem;border-radius:15px;color:var(--beacon);
+  background:linear-gradient(150deg,#3A5480 0%,#13233F 70%);
+  box-shadow:0 14px 20px -10px rgba(19,35,63,.7),inset 0 2px 0 rgba(255,255,255,.22),inset 0 -5px 0 rgba(0,0,0,.28);
+  transform:perspective(420px) rotateX(16deg) rotateY(-18deg);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.ic svg{width:58%;height:58%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.ic.gold{color:var(--ink);background:linear-gradient(150deg,#FFD978 0%,#F0B429 55%,#C98A0C 100%);box-shadow:0 14px 20px -10px rgba(201,138,12,.8),inset 0 2px 0 rgba(255,255,255,.55),inset 0 -5px 0 rgba(0,0,0,.18)}
+.ic.big{width:3.8rem;height:3.8rem;border-radius:18px}
+li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) translateY(-3px)}
 .tour{padding:5rem 0 3rem}
-.tour-grid{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1.1rem;margin-top:2rem}
-.tour-grid li{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:1.4rem 1.3rem}
-.tour-grid .tab{display:inline-flex;align-items:center;gap:.4rem;font:800 1.45rem/1 var(--display);letter-spacing:.02em;margin-bottom:.5rem}
-.tour-grid .tab i{width:.65rem;height:.65rem;border-radius:50%;background:var(--airway)}
-.tour-grid .free,.tour-grid .pro{font:800 .72rem/1 var(--body);letter-spacing:.06em;padding:.22rem .45rem;border-radius:5px;margin-left:.35rem;vertical-align:.2em}
-.tour-grid .free{background:#D7EDE3;color:#14613F}.tour-grid .pro{background:var(--beacon);color:var(--ink)}
-.tour-grid p{color:var(--ink-2);font-size:.98rem;line-height:1.5}
-.howto{padding:5rem 0;background:linear-gradient(180deg,transparent,rgba(240,180,41,.08))}
-.howto .sec-head p{max-width:34rem}
-.guide{list-style:none;counter-reset:g;display:grid;gap:1.2rem;margin-top:2rem;max-width:52rem}
-.guide>li{display:grid;grid-template-columns:3rem 1fr;gap:1rem;background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:1.4rem 1.4rem 1.3rem}
-.guide>li::before{counter-increment:g;content:counter(g);display:grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:50%;background:var(--ink);color:var(--beacon);font:800 1.4rem/1 var(--display)}
-.guide h3{font:800 1.55rem/1.05 var(--display);margin-bottom:.35rem}
-.guide p{color:var(--ink-2)}
-.guide ul{margin:.55rem 0 0 1.1rem;color:var(--ink-2);display:grid;gap:.3rem}
-.guide .where{display:inline-block;margin-top:.6rem;font-size:.85rem;font-weight:700;color:var(--airway)}
+.tour-wrap{display:grid;grid-template-columns:1.25fr .75fr;gap:3rem;align-items:center}
+.tour-grid{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:.8rem;margin-top:1.6rem}
+.tour-grid li{display:flex;gap:.9rem;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:.85rem .9rem}
+.tour-grid b{display:block;font:800 1.35rem/1 var(--display);margin-bottom:.2rem}
+.tour-grid b .pro-badge{font-style:normal;font-size:.7rem;margin-left:.2rem}
+.tour-grid span:not(.ic){color:var(--ink-2);font-size:.92rem;line-height:1.35}
+.tour-grid li:last-child:nth-child(odd){grid-column:1/-1}
+.tour-phone .screen{gap:.55rem}
+.t-duty small{color:var(--ink-2);font-size:.72rem}
+.t-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:.2rem}
+.t-row b{font:800 1.05rem/1 var(--display)}
+.t-rest{margin:0 .7rem;display:flex;align-items:center;gap:.5rem;background:var(--ink);color:var(--paper);border-radius:14px;padding:.6rem .8rem}
+.t-rest b{font:800 1.4rem/1 var(--display);color:var(--beacon)}
+.t-rest i{margin-left:auto;font-style:normal;font-weight:800;font-size:.72rem;background:#D7EDE3;color:#14613F;border-radius:99px;padding:.2rem .5rem}
+.t-bar{margin:auto .7rem 0;display:grid;grid-template-columns:repeat(7,1fr);background:var(--paper);border-radius:18px;padding:.45rem .3rem;box-shadow:0 8px 16px -10px rgba(19,35,63,.5)}
+.t-bar span{display:grid;place-items:center;height:1.9rem;color:var(--ink-2);border-radius:10px}
+.t-bar svg{width:1.05rem;height:1.05rem}
+.t-bar .on{background:#3B1550;color:#fff}
+.howto{padding:4.5rem 0;background:linear-gradient(180deg,transparent,rgba(240,180,41,.09))}
+.guide{list-style:none;counter-reset:g;display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;margin-top:2rem}
+.guide li{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:1.4rem 1.1rem 1.2rem;box-shadow:0 22px 36px -28px rgba(19,35,63,.55)}
+.guide li::after{counter-increment:g;content:counter(g);position:absolute;top:.9rem;right:1rem;font:800 2.4rem/1 var(--display);color:rgba(19,35,63,.12)}
+.guide h3{font:800 1.4rem/1.05 var(--display);margin:1rem 0 .4rem}
+.guide p{color:var(--ink-2);font-size:.95rem;line-height:1.45}
 .free-badge{display:inline-block;background:#D7EDE3;color:#14613F;font:800 .85rem/1 var(--display);letter-spacing:.06em;padding:.25rem .45rem;border-radius:5px;vertical-align:.15em;margin-left:.3rem}
-@media (max-width:640px){.guide>li{grid-template-columns:1fr}}
+@media (max-width:900px){
+  .tour-wrap{grid-template-columns:1fr}.tour-phone{max-width:290px}
+  .guide{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 0 1.2rem;margin-inline:-1.25rem;padding-inline:1.25rem;scrollbar-width:none}
+  .guide::-webkit-scrollbar{display:none}
+  .guide li{scroll-snap-align:center}
+}
+.tour-phone{aspect-ratio:9/14}
+@media (max-width:520px){
+  .tour-grid{gap:.6rem}
+  .tour-grid li{flex-direction:column;align-items:flex-start;gap:.55rem;padding:.8rem}
+  .tour-grid b{font-size:1.2rem}
+  .tour-grid span:not(.ic){font-size:.84rem}
+  .tour-grid .ic{width:2.6rem;height:2.6rem;border-radius:13px}
+  .tour-phone{max-width:240px}
+}
 </style>
 </head>
 <body>
@@ -436,7 +468,7 @@ h1 .bc{color:#D9480F}
     <button class="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
     <ul id="menu">
       <li><a href="#tour">The app</a></li>
-      <li><a href="#how">How to use it</a></li>
+      <li><a href="#how">Start</a></li>
       <li><a href="#fatigue">Roster &amp; rest</a></li>
       <li><a href="#crew">Crew</a></li>
       <li><a href="#pricing">Pricing</a></li>
@@ -469,7 +501,7 @@ h1 .bc{color:#D9480F}
       <p class="lede">Upload your roster once. See where you are, your real flight times, your rest and fatigue, your free time in every city, and the places crew actually go. Built by cabin crew, for crew of any airline.</p>
       <div class="cta">
         <a class="btn btn-ink" href="app.html">Start free</a>
-        <a class="btn btn-ghost" href="#how">How to use it</a>
+        <a class="btn btn-ghost" href="#how">Start in 5 steps</a>
       </div>
       <p class="fine">Works on iPhone and Android. Nothing to download from a store. Prefer an app? <a href="https://github.com/Layoverlogbook/layoverlogbook.github.io/releases/download/android-latest/LayoverLogbook.apk">Android</a> or <a href="https://github.com/Layoverlogbook/layoverlogbook.github.io/releases/latest/download/LayoverLogbook-Setup.exe">Windows</a>.</p>
     </div>
@@ -499,56 +531,42 @@ h1 .bc{color:#D9480F}
 </section>
 
 <section class="tour" id="tour">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>Seven tabs, one layover app</h2>
-      <p>Everything sits in the bar at the bottom of the app. Here's what each tab does.</p>
+  <div class="wrap tour-wrap">
+    <div class="tour-copy">
+      <div class="sec-head"><h2>Seven tabs. <mark>One app.</mark></h2></div>
+      <ul class="tour-grid">
+        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><div><b>Today</b><span><mark>Your roster</mark>, where you are, what's next</span></div></li>
+        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><div><b>Explore</b><span><mark>140+ cities</mark>: food, sights, transport</span></div></li>
+        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3.2"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M3.5 19c.6-3.2 3-5 5.5-5s4.9 1.8 5.5 5M14.5 14.3c2.6-.4 5.2 1.1 6 4.7"/></svg></span><div><b>Crew</b><span>Crew-only feed, deals and <mark>trip swaps</mark></span></div></li>
+        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4" width="15" height="16" rx="2"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg></span><div><b>News</b><span><mark>Airline headlines</mark> every day</span></div></li>
+        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14.5A7.5 7.5 0 1 1 10 5a6 6 0 0 0 9 9.5z"/></svg></span><div><b>Rest</b><span><mark>Fatigue</mark>, flight limits, days off together</span></div></li>
+        <li><span class="ic gold"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5h16L18.5 8l-4 3.5L12 6l-2.5 5.5-4-3.5z"/></svg></span><div><b>Pro <i class="pro-badge">PRO</i></b><span><mark>Allowance</mark> and spending tracker</span></div></li>
+        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="3.5" width="13" height="17" rx="2"/><path d="M9 8h6M9 11.5h6"/></svg></span><div><b>Notebook</b><span>Notes, wishlist, <mark>your AI</mark></span></div></li>
+      </ul>
     </div>
-    <ul class="tour-grid">
-      <li><div class="tab"><i></i>Today<span class="free">FREE</span></div><p>Upload your roster picture and see where you are right now, what's next, every destination with its flight number and airport code explained, and a roster picture you can download. Plus your free time, local time and body clock on a layover.</p></li>
-      <li><div class="tab"><i></i>Explore<span class="free">FREE</span></div><p>A postcard and a guide for 140+ layover cities: food, sights, transport, weather and ideas that fit how awake you are. Save places to your wishlist.</p></li>
-      <li><div class="tab"><i></i>Crew<span class="free">FREE</span></div><p>The crew-only feed: photos, videos, tips and crew deals city by city. Follow crew, set your profile picture, and use the swap group to trade trips.</p></li>
-      <li><div class="tab"><i></i>News<span class="free">FREE</span></div><p>Daily airline headlines for every airline, with a picker to follow yours. Crew can post and discuss the news too.</p></li>
-      <li><div class="tab"><i></i>Rest<span class="free">FREE</span></div><p>Roster check against flight time limits, a fatigue score for every duty, your weekly load, and Off together to find days off with crew friends.</p></li>
-      <li><div class="tab"><i></i>Pro<span class="pro">PRO</span></div><p>Money: log spending in any currency, track every allowance and see what you kept, with Excel export. Plus the full crew feed and Connect your AI.</p></li>
-      <li><div class="tab"><i></i>Notebook<span class="free">FREE</span></div><p>Notes, wishlist and journal, your account, data export, and Connect your AI. Your notes sync across your phones when you sign in.</p></li>
-    </ul>
+    <div class="phone tour-phone" aria-hidden="true">
+      <div class="screen">
+        <div class="screen-top"><b>Rest</b><span class="chip">DOH</span></div>
+        <div class="m-card t-duty"><div class="t-row"><b>BAH → DOH</b><span class="lvl l">Low</span></div><small>QR1109 · Thu 22:20 → 23:15</small></div>
+        <div class="t-rest"><span>Rest</span><b>19h 00</b><i>Legal ✓</i></div>
+        <div class="m-card t-duty"><div class="t-row"><b>DOH → LHE</b><span class="lvl m">Moderate</span></div><small>QR620 · Fri report 18:45</small></div>
+        <div class="t-bar">
+          <span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3.2"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M3.5 19c.6-3.2 3-5 5.5-5s4.9 1.8 5.5 5M14.5 14.3c2.6-.4 5.2 1.1 6 4.7"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4" width="15" height="16" rx="2"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg></span><span class="on"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14.5A7.5 7.5 0 1 1 10 5a6 6 0 0 0 9 9.5z"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5h16L18.5 8l-4 3.5L12 6l-2.5 5.5-4-3.5z"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="3.5" width="13" height="17" rx="2"/><path d="M9 8h6M9 11.5h6"/></svg></span>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
 <section class="howto" id="how">
   <div class="wrap">
-    <div class="sec-head">
-      <h2>How to use Layover Logbook</h2>
-      <p>Five minutes from first open to your whole month planned. Need help at any point? Tap the pink chat bubble and ask the app.</p>
-    </div>
+    <div class="sec-head"><h2>Start in <mark>5 steps</mark></h2><p>Stuck? Tap the <b>pink chat bubble</b> in the app.</p></div>
     <ol class="guide">
-      <li><div><h3>Open it and add it to your home screen</h3>
-        <p>Go to <a href="app.html">layoverlogbook.com/app</a> in Safari (iPhone) or Chrome (Android). iPhone: tap Share, then Add to Home Screen. Android: menu, then Install app. It then works like a normal app, even offline.</p></div></li>
-      <li><div><h3>Set your base and sign in</h3>
-        <p>Tap the base button at the top right (for example DOH) and choose your home city and currency. Then tap your initial to create a free account, so your roster and notes are safe and synced on every phone.</p>
-        <span class="where">Top bar: base button, then your initial</span></div></li>
-      <li><div><h3>Upload your roster</h3>
-        <p>On <b>Today</b>, tap <b>Upload roster screenshots</b> and choose screenshots of your month (a tall screenshot is fine). The app reads it in a minute or two, even if your phone locks.</p>
-        <ul><li>Flight numbers become routes and airports, looked up online.</li>
-        <li>Rosters that show only flight numbers get the <b>real scheduled times</b>, so late-evening and midnight flights land on the right day.</li>
-        <li>You'll see where you are now, what's next, and can download a clean roster picture.</li></ul>
-        <span class="where">Today → Upload roster screenshots</span></div></li>
-      <li><div><h3>Check your rest and fatigue</h3>
-        <p>Open <b>Rest</b> to see every duty with report, release, duty and rest times, a fatigue score (Low, Moderate, High) and any limit breaches in red.</p>
-        <ul><li>If a time is marked as a guess, or you see an amber <b>Check the times</b> note, tap <b>Edit</b> and type the real report and release times.</li>
-        <li>Choose your airline's rules (Qatar Airways, Emirates, Etihad, Singapore Airlines, FAA or EASA) in the rules box.</li>
-        <li>Add a crew friend's code in Off together to see the days you're both off.</li></ul>
-        <span class="where">Rest → Duties and fatigue</span></div></li>
-      <li><div><h3>Plan each layover</h3>
-        <p>Your roster's layovers appear on Today by themselves. Open one to see your free window after transfer and rest, local time against your body clock, and ideas for the city. Browse <b>Explore</b> for food, sights and transport, and save places to your wishlist.</p>
-        <span class="where">Today and Explore</span></div></li>
-      <li><div><h3>Join the crew</h3>
-        <p>Get an invite code from a crew member and enter it in <b>Crew</b>. Post tips and photos, follow crew, share deals, and use the swap group to trade trips. Read the <b>News</b> tab for headlines from your airline.</p>
-        <span class="where">Crew and News</span></div></li>
-      <li><div><h3>Track your allowance with Pro</h3>
-        <p>In <b>Pro</b>, log what you spend in any currency. The app converts it to your home currency and shows what you kept from each allowance. Pro is $1.99 a month or $14.99 a year.</p>
-        <span class="where">Pro → Money</span></div></li>
+      <li><span class="ic big"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg></span><h3>Add to home screen</h3><p>Open <a href="app.html">layoverlogbook.com/app</a>, then <mark>Share → Add to Home Screen</mark>.</p></li>
+      <li><span class="ic big"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span><h3>Set your base</h3><p>Tap <mark>DOH · Change</mark> at the top, then your <mark>initial</mark> to sign in.</p></li>
+      <li><span class="ic big gold"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V5M8 9l4-4 4 4M5 15v3.5h14V15"/></svg></span><h3>Upload your roster</h3><p>Today → <mark>Upload roster screenshots</mark>. Real flight times are added.</p></li>
+      <li><span class="ic big"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14.5A7.5 7.5 0 1 1 10 5a6 6 0 0 0 9 9.5z"/></svg></span><h3>Check your rest</h3><p>Rest tab. See <mark>Check the times</mark>? Tap <mark>Edit</mark>.</p></li>
+      <li><span class="ic big"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><h3>Enjoy the layover</h3><p>Your <mark>free time</mark> and city ideas, ready on Today.</p></li>
     </ol>
   </div>
 </section>
@@ -598,9 +616,7 @@ h1 .bc{color:#D9480F}
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>A 7-day fatigue load with a clear warning when it's heavy</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Routes checked against public flight time rules</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Roster check: flight time limits and fatigue from a roster picture</span></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Real scheduled flight times when your roster shows only flight numbers</span></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Guessed times are flagged "Check the times", never shown as a false breach. Tap Edit to fix them</span></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Rules for Qatar Airways, Emirates, Etihad and Singapore Airlines, plus FAA and EASA</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span><mark>Real flight times</mark>, even when your roster shows only flight numbers</span></li>
       </ul>
       <p class="small-print">A guide only: your company's scheme and your own judgement come first.</p>
     </div>
