@@ -1,0 +1,75 @@
+name: Build iPhone app
+
+# Builds Layover Logbook for iPhone on a Mac in the cloud, so you don't need a Mac.
+# Without the App Store secrets it only checks that the app builds.
+# With them it signs the app and uploads it to App Store Connect (TestFlight),
+# where you submit it for review. See STORE-RELEASE.md for the four secrets.
+
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", ".github/workflows/ios-app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    env:
+      HAS_KEY: ${{ secrets.APPSTORE_KEY_P8 != '' }}
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Check that the app builds
+        run: |
+          xcodebuild -project LayoverLogbook.xcodeproj -scheme LayoverLogbook \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -configuration Release CODE_SIGNING_ALLOWED=NO build | tail -n 30
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Sign and upload to App Store Connect
+        if: ${{ env.HAS_KEY == 'true' }}
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          KEY_PATH="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"
+          printf '%s' "$KEY_P8" > "$KEY_PATH"
+          AUTH="-allowProvisioningUpdates -authenticationKeyPath $KEY_PATH -authenticationKeyID $KEY_ID -authenticationKeyIssuerID $ISSUER_ID"
+
+          xcodebuild -project LayoverLogbook.xcodeproj -scheme LayoverLogbook \
+            -sdk iphoneos -destination 'generic/platform=iOS' -configuration Release \
+            -archivePath "$RUNNER_TEMP/LayoverLogbook.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            $AUTH archive | tail -n 40
+
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/LayoverLogbook.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
+            $AUTH | tail -n 40
+          rm -f "$KEY_PATH"
+          echo "Uploaded build ${{ github.run_number }}. It appears in App Store Connect > TestFlight in 10-30 minutes."

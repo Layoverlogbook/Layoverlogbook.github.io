@@ -14,7 +14,9 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.CalendarContract;
 import android.provider.MediaStore;
+import android.view.WindowInsets;
 import android.webkit.GeolocationPermissions;
+import android.widget.FrameLayout;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -36,8 +38,8 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity {
 
     private static final String[] SITES = {
-            "https://layoverlogbook.github.io/app.html",
-            "https://karawene112.github.io/layover/app.html"
+            "https://layoverlogbook.com/app.html",
+            "https://layoverlogbook.github.io/app.html"
     };
     private static final String[] OUR_HOSTS = {"layoverlogbook.com", "www.layoverlogbook.com", "layoverlogbook.github.io", "karawene112.github.io"};
     /* Payment and sign-in pages that must stay inside the app */
@@ -57,7 +59,21 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         web = new WebView(this);
-        setContentView(web);
+        /* Android 15+ draws apps edge to edge: keep the app clear of the status bar,
+           the gesture bar and the keyboard by padding a frame around the WebView. */
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(0xFF13233F);
+        frame.addView(web, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(frame);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            frame.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets b = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(b.left, b.top, b.right, b.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -66,7 +82,7 @@ public class MainActivity extends Activity {
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " LayoverLogbookAndroid/2.1");
+        s.setUserAgentString(s.getUserAgentString() + " LayoverLogbookAndroid/2.2");
         /* Native share sheet, calendar and file saving for the web app (see the bridge in app.html) */
         web.addJavascriptInterface(new Bridge(), "LayoverAndroid");
 

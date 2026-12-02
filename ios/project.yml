@@ -1,0 +1,57 @@
+# Layover Logbook for iPhone.
+# The Xcode project is generated from this file (XcodeGen), so no Mac is needed:
+# the "Build iPhone app" GitHub Action builds it and sends it to App Store Connect.
+name: LayoverLogbook
+options:
+  bundleIdPrefix: com.layoverlogbook
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  LayoverLogbook:
+    type: application
+    platform: iOS
+    scheme: {}
+    sources:
+      - path: LayoverLogbook
+    settings:
+      base:
+        PRODUCT_NAME: LayoverLogbook
+        PRODUCT_BUNDLE_IDENTIFIER: com.layoverlogbook.app
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: LayoverLogbook/LayoverLogbook.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_BITCODE: NO
+    info:
+      path: LayoverLogbook/Info.plist
+      properties:
+        CFBundleDisplayName: Layover Logbook
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UIRequiresFullScreen: true
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIViewControllerBasedStatusBarAppearance: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        NSLocationWhenInUseUsageDescription: "Layover Logbook uses your location to suggest places to eat, explore and rest near your layover hotel."
+        NSCameraUsageDescription: "Take photos and videos to share in the crew feed or to read your roster."
+        NSMicrophoneUsageDescription: "Record sound with videos you share in the crew feed."
+        NSPhotoLibraryUsageDescription: "Choose photos and videos to share in the crew feed, or a picture of your roster."
+        NSPhotoLibraryAddUsageDescription: "Save your roster picture to your photos."
+        WKAppBoundDomains:
+          - layoverlogbook.github.io
+          - layoverlogbook.com
+          - www.layoverlogbook.com
+          - karawene112.github.io
