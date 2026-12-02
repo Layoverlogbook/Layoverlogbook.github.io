@@ -645,6 +645,7 @@ a.btn{text-decoration:none}
 .mr-cal .fp{font-family:var(--mono);font-size:.5625rem;font-weight:800;line-height:1;padding:2px 3px;border-radius:4px;background:rgba(0,0,0,.08);color:inherit}
 .mr-cal .fred{box-shadow:inset 0 0 0 2.5px #D6293E}
 .mr-cal .fred .fp{background:#D6293E;color:#fff}
+.mr-cal .fp.est{background:rgba(127,127,127,.25)!important;color:inherit!important;font-weight:600}
 .mr-cal .famber{box-shadow:inset 0 0 0 2px #E89B1C}
 .mr-cal .famber .fp{background:#E89B1C;color:#fff}
 .mr-cal .fred.home,.mr-cal .fred.lay,.mr-cal .fred.sby{background:#FDE3E6}
@@ -1582,7 +1583,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v8.1</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v8.2</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -4644,21 +4645,24 @@ function drawMrCalendar(v){
   const i=months.indexOf(mrMonth); $("mrPrev").disabled=i<=0; $("mrNext").disabled=i>=months.length-1;
   const first=new Date(mrMonth+"-01T00:00:00Z"), dim=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate(), lead=(first.getUTCDay()+6)%7;
   $("mrMonthLbl").textContent=first.toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
-  let redDays=0, amberDays=0;
+  let redDays=0, amberDays=0, estDays=0;
   let h=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(w=>`<div class="wd">${w}</div>`).join("");
   for(let b=0;b<lead;b++) h+='<div class="cell blank"></div>';
   for(let dnum=1;dnum<=dim;dnum++){
     const k=mrMonth+"-"+String(dnum).padStart(2,"0"), e=map[k];
-    const red=e&&(e.breach||e.band==="High"), amber=e&&!red&&e.band==="Moderate";
+    const red=e&&!e.est&&(e.breach||e.band==="High"), amber=e&&!e.est&&!red&&e.band==="Moderate";
     const cls=["cell",e?e.type:"home",red?"fred":"",amber?"famber":"",k===todayK?"today":"",k===mrSel?"sel":""].join(" ");
-    h+=`<button type="button" class="${cls}" data-mrday="${k}" aria-label="${esc(k+": "+(e?e.det.replace(/\n/g,", "):"At base"))}"><span class="n">${dnum}${e&&(e.fp>0||e.breach)?`<span class="fp" title="Fatigue points">${e.breach?"!":""}${e.fp>0?e.fp:""}</span>`:""}</span>${e&&e.t1?`<span class="t1">${esc(e.t1)}</span>${e.t2?`<span class="t2">${esc(e.t2)}</span>`:""}${e.t3?`<span class="t3">${esc(e.t3)}</span>`:""}`:""}</button>`;
-    if(e&&(e.band==="High"||e.breach)){ redDays++; } else if(e&&e.band==="Moderate") amberDays++;
+    h+=`<button type="button" class="${cls}" data-mrday="${k}" aria-label="${esc(k+": "+(e?e.det.replace(/\n/g,", "):"At base"))}"><span class="n">${dnum}${e&&(e.fp>0||e.breach)?`<span class="fp${e.est?" est":""}" title="${e.est?"Fatigue points from estimated times":"Fatigue points"}">${e.est?"~":e.breach?"!":""}${e.fp>0?e.fp:""}</span>`:""}</span>${e&&e.t1?`<span class="t1">${esc(e.t1)}</span>${e.t2?`<span class="t2">${esc(e.t2)}</span>`:""}${e.t3?`<span class="t3">${esc(e.t3)}</span>`:""}`:""}</button>`;
+    if(e&&e.est&&(e.fp>0||e.breach)) estDays++;
+    else if(e&&(e.band==="High"||e.breach)){ redDays++; } else if(e&&e.band==="Moderate") amberDays++;
   }
-  const fsum=redDays||amberDays?`<div class="mr-fsum${redDays?" bad":""}"><b>${redDays?`${redDays} ${redDays===1?"day":"days"} with high fatigue or a limit breach`:"No high-fatigue days"}</b>${amberDays?` · ${amberDays} moderate`:""}<span>Red days are the ones to watch. Tap a day to see why.</span></div>`:`<div class="mr-fsum ok"><b>No high-fatigue days this month</b></div>`;
+  const estNote=estDays?`<span>${estDays} ${estDays===1?"day has":"days have"} no times on your crew roster, so ${estDays===1?"it isn't":"they aren't"} checked: points marked ~ are estimates only.</span>`:"";
+  const fsum=redDays||amberDays?`<div class="mr-fsum${redDays?" bad":""}"><b>${redDays?`${redDays} ${redDays===1?"day":"days"} with high fatigue or a limit breach`:"No high-fatigue days"}</b>${amberDays?` · ${amberDays} moderate`:""}<span>Red days are the ones to watch. Tap a day to see why.</span>${estNote}</div>`:`<div class="mr-fsum ok"><b>No high-fatigue days${estDays?" found":" this month"}</b>${estNote}</div>`;
   $("mrCal").innerHTML=fsum+`<div class="mr-cal">${h}</div><div class="mr-legend"><span><i style="background:#fff;outline:2px solid #D6293E"></i>High fatigue / limit</span><span><i style="background:#fff;outline:2px solid #E89B1C"></i>Moderate</span><span><i style="background:#13213A"></i>Flight (report time)</span><span><i style="background:#DCE6FA"></i>Layover</span><span><i style="background:#D9F2E4"></i>Off</span><span><i style="background:#FFF1D6"></i>Standby / training</span></div>`;
   const det=$("mrDay");
   if(mrSel&&mrSel.slice(0,7)===mrMonth){ const e=map[mrSel]; det.hidden=false;
-    const fat=e&&(e.fp>0||e.breach)?`<div class="mr-fat ${e.breach||e.band==="High"?"bad":e.band==="Moderate"?"mid":""}"><b>${e.fp>0?`Fatigue ${e.fp} points · ${esc(e.band)}`:"Limit check"}${e.est?" (times estimated)":""}</b>${(e.breach||[]).map(t=>`<span>⚠ ${esc(t)}</span>`).join("")}${(e.flags||[]).map(t=>`<span>+ ${esc(t)}</span>`).join("")}</div>`:"";
+    const rs=window.RosterCheck&&window.RosterCheck.rules();
+    const fat=e&&(e.fp>0||e.breach)?`<div class="mr-fat ${e.est?"":e.breach||e.band==="High"?"bad":e.band==="Moderate"?"mid":""}"><b>${e.fp>0?`Fatigue ${e.est?"~":""}${e.fp} points · ${esc(e.band)}`:"Limit check"}</b>${e.est?`<span>Your crew roster shows no report time for this day, so these points use typical times and aren't a real check. Add the times in Full roster check for an exact result.</span>`:""}${rs?`<span>Limits: ${esc(rs.regulator||rs.name)}</span>`:""}${(e.breach||[]).map(t=>`<span>⚠ ${esc(t)}</span>`).join("")}${(e.flags||[]).map(t=>`<span>+ ${esc(t)}</span>`).join("")}</div>`:"";
     det.innerHTML=`<b>${esc(new Date(mrSel+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"}))}</b>${esc(e&&e.det?e.det:"At base, "+apLabel(v.base)).replace(/\n/g,"<br>")}`+fat
       +(e&&e.fix?`<form class="mr-fix" data-fixf="${esc(e.fix)}"><label class="label" for="mrFixIn">Airports for ${esc(e.fix)}</label><div class="row"><input id="mrFixIn" value="${esc(e.route)}" placeholder="e.g. DOH-LHR" autocapitalize="characters" maxlength="15"><button class="btn" type="submit">Save</button></div><span class="hint">Your fix helps every crew member who flies ${esc(e.fix.split("/")[0])}.</span></form>`:""); }
   else det.hidden=true;
@@ -4786,10 +4790,10 @@ function rosterCanvas(){
       const idx=B.lead+n-1, col=idx%7, row=Math.floor(idx/7), x=pad+col*(cw+gap), yy=y+row*(ch+gap);
       const k=B.m+"-"+String(n).padStart(2,"0"), e=map[k], col3=C[e?e.type:"home"];
       g.fillStyle=col3[0]; rr(x,yy,cw,ch,14); g.fill();
-      const red=e&&(e.breach||e.band==="High"), amb=e&&!red&&e.band==="Moderate";
+      const red=e&&!e.est&&(e.breach||e.band==="High"), amb=e&&!e.est&&!red&&e.band==="Moderate";
       if(red||amb){ g.lineWidth=6; g.strokeStyle=red?"#D6293E":"#E89B1C"; rr(x+3,yy+3,cw-6,ch-6,12); g.stroke(); }
       g.fillStyle=col3[2]; g.font=F(700,22); g.fillText(String(n),x+12,yy+30);
-      if(e&&(e.fp>0||e.breach)){ const lab=(e.breach?"! ":"")+(e.fp>0?e.fp+" pts":"limit"); g.font=F(800,17,true); const w=g.measureText(lab).width+14;
+      if(e&&(e.fp>0||e.breach)){ const lab=e.est?"~"+(e.fp||0)+" pts":(e.breach?"! ":"")+(e.fp>0?e.fp+" pts":"limit"); g.font=F(800,17,true); const w=g.measureText(lab).width+14;
         g.fillStyle=red?"#D6293E":amb?"#E89B1C":"rgba(0,0,0,.25)"; rr(x+cw-w-8,yy+10,w,26,7); g.fill(); g.fillStyle="#fff"; g.fillText(lab,x+cw-w-1,yy+29); }
       if(e){
         g.fillStyle=col3[1]; g.font=F(800,e.t1.length>4?26:32,true); g.fillText(fit(e.t1,cw-20),x+12,yy+72);
@@ -5324,6 +5328,20 @@ function analyse(dutiesIn, R, carry = {}) {
       fdpEnd: d.lastOnUtc ? +new Date(d.lastOnUtc) : +new Date(d.releaseUtc) - 0.5 * H }))
     .filter(d => !isNaN(d.report) && !isNaN(d.release))
     .sort((a, b) => a.report - b.report);
+  // A turnaround is one duty: legs less than 3 h apart (e.g. QR1126 DOH-MCT then QR1127 MCT-DOH) are joined,
+  // so the short sit at the outstation isn't counted as "rest".
+  for (let i = duties.length - 1; i > 0; i--) {
+    const a = duties[i - 1], b = duties[i];
+    if (a.kind !== 'FLY' || b.kind !== 'FLY' || b.report - a.release >= 3 * H || a.endsAtHomeBase !== false) continue;
+    const ra = (a.route || '').split('-').filter(Boolean), rb = (b.route || '').split('-').filter(Boolean);
+    a.route = ra.concat(rb[0] === ra[ra.length - 1] ? rb.slice(1) : rb).join('-');
+    a.flights = [a.flights, b.flights].filter(Boolean).join('/');
+    a.release = b.release; a.fdpEnd = b.fdpEnd; a.lastOnUtc = b.lastOnUtc; a.releaseUtc = b.releaseUtc;
+    a.blockMinutes = (a.blockMinutes || 0) + (b.blockMinutes || 0);
+    a.endsAtHomeBase = b.endsAtHomeBase; a.destUtcOffset = b.destUtcOffset;
+    a.estimated = [...new Set([...(a.estimated || []), ...(b.estimated || [])])];
+    duties.splice(i, 1);
+  }
   const off = R.homeOffset;
   const issues = [];
   const add = (sev, d, title, detail) => issues.push({ sev, day: d ? dayKey(d.report, off) : null, dutyId: d?.id, title, detail });
@@ -5334,8 +5352,10 @@ function analyse(dutiesIn, R, carry = {}) {
     d.blockH = (d.blockMinutes || 0) / 60;
     d.sectors = d.route ? Math.max(1, d.route.split('-').length - 1) : 0;
     d.augmented = d.augmented ?? (d.kind === 'FLY' && d.blockH >= 9);
-    const prev = duties[i - 1];
-    d.restBefore = prev ? (d.report - prev.release) / H : null;
+    let p = i - 1; while (p >= 0 && (duties[p].kind === 'OFF' || duties[p].kind === 'LEAVE')) p--;
+    const prev = p >= 0 ? duties[p] : null;
+    d.prevWork = prev;
+    d.restBefore = prev && d.kind !== 'OFF' && d.kind !== 'LEAVE' ? (d.report - prev.release) / H : null;
     d.fatigue = 0; d.flags = [];
   });
 
@@ -5358,8 +5378,8 @@ function analyse(dutiesIn, R, carry = {}) {
 
   // --- Rest between duties ---
   duties.forEach((d, i) => {
-    const prev = duties[i - 1];
-    if (!prev || prev.kind === 'OFF' || d.kind === 'OFF') return;
+    const prev = d.prevWork;
+    if (!prev || d.kind === 'OFF' || d.kind === 'LEAVE' || d.restBefore == null) return;
     const atHome = prev.endsAtHomeBase !== false;
     const min = atHome ? R.restHome : R.restAway;
     const need = R.restAtLeastDuty ? Math.max(min, prev.dutyH) : min;
