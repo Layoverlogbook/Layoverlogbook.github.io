@@ -4695,7 +4695,23 @@ function rosterView(){
     if(d.kind==="FLY"&&d.endsAtHomeBase===false){ const nx=fly.find(x=>x.report>d.release); if(nx){ const h=(nx.report-d.release)/36e5; nights=Math.max(1,Math.round(h/24)); } }
     return {d,c,k,date:day(d.report,d.originUtcOffset),rep:hm(d.report,d.originUtcOffset)+" local",nights,today:k===todayK,past:d.release<now&&k!==todayK};
   });
-  return {base,where,detail,rows,first:ds[0],last:ds[ds.length-1],day,off};
+  /* The destination the top card should show: where you are on a layover, where you are flying now,
+     or else where your next trip goes (a turnaround shows its outstation) */
+  const tripDest=d=>{ const c=codes(d); if(!c.length) return ""; const to=c[c.length-1]; return to!==base?to:(c.find(x=>x!==base)||""); };
+  let target="";
+  if(cur&&cur.kind==="FLY") target=tripDest(cur);
+  if(!target&&onLayover){ const c=codes(prevFly); target=c[c.length-1]||""; }
+  if(!target&&nextFly) target=tripDest(nextFly);
+  return {base,where,detail,rows,first:ds[0],last:ds[ds.length-1],day,off,target};
+}
+/* Keep the top card on the roster's destination. It only moves when the roster moves on,
+   so a city you pick yourself with Change stays until your next trip. */
+function followRoster(v){
+  const t=v&&v.target; if(!t) return;
+  if(lsGet("lay.rosterDest",null)===t) return;
+  const d=DESTS.find(x=>x.code===t); if(!d) return;
+  lsSet("lay.rosterDest",t);
+  if(!state.dest||state.dest.code!==t){ setDest(d); toast("Today now shows "+d.name+" ("+t+"), from your roster."); }
 }
 /* Day-by-day view of the roster for the calendar: what each day is, in your home-base days. */
 function rosterDaysMap(v){
@@ -4804,6 +4820,7 @@ function drawMyRoster(){
   const v=rosterView();
   $("mrEmpty").hidden=!!v; $("mrBody").hidden=!v; $("mrBase").textContent=v?"Base "+apLabel(v.base):"";
   if(!v){ drawRestRoster(null); return; }
+  followRoster(v);
   $("mrNow").innerHTML=`<small>Now, as per your roster</small><b>${esc(v.where)}</b>${v.detail?`<span>${esc(v.detail)}</span>`:""}`;
   const up=v.rows.filter(r=>!r.past).slice(0,8);
   const rowHTML=r=>{
