@@ -403,6 +403,13 @@ footer p{max-width:70ch}
 h1 .bc{color:#D9480F}
 .bc-lite{color:var(--ember-lite)!important;font-weight:800}
 /* tab tour + how-to guide (v8.5): short, 3D, highlighted */
+.i3d{flex:none;width:4.4rem;height:4.4rem;margin:-.6rem -.3rem -.6rem -.5rem;filter:drop-shadow(0 6px 8px rgba(19,35,63,.18));transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.i3d.big{width:6.5rem;height:6.5rem;margin:-1rem 0 -.8rem -.8rem}
+li:hover .i3d{transform:translateY(-4px) rotate(-4deg) scale(1.06)}
+@media (prefers-reduced-motion:no-preference){.i3d{animation:bob 5s ease-in-out infinite}.tour-grid li:nth-child(2n) .i3d,.guide li:nth-child(2n) .i3d{animation-delay:-2.5s}}
+@keyframes bob{50%{translate:0 -4px}}
+@media (max-width:520px){.i3d{width:3.8rem;height:3.8rem;margin:-.4rem 0 -.5rem -.4rem}}
+
 mark{background:linear-gradient(transparent 52%,rgba(240,180,41,.6) 52%);color:inherit;font-weight:700;padding:0 .1em;border-radius:2px}
 .crew mark{background:linear-gradient(transparent 52%,rgba(176,19,110,.55) 52%)}
 .ic{flex:none;display:grid;place-items:center;width:3rem;height:3rem;border-radius:15px;color:var(--beacon);
@@ -535,13 +542,13 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
     <div class="tour-copy">
       <div class="sec-head"><h2>Seven tabs. <mark>One app.</mark></h2></div>
       <ul class="tour-grid">
-        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><div><b>Today</b><span><mark>Your roster</mark>, where you are, what's next</span></div></li>
-        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><div><b>Explore</b><span><mark>140+ cities</mark>: food, sights, transport</span></div></li>
-        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3.2"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M3.5 19c.6-3.2 3-5 5.5-5s4.9 1.8 5.5 5M14.5 14.3c2.6-.4 5.2 1.1 6 4.7"/></svg></span><div><b>Crew</b><span>Crew-only feed, deals and <mark>trip swaps</mark></span></div></li>
-        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4" width="15" height="16" rx="2"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg></span><div><b>News</b><span><mark>Airline headlines</mark> every day</span></div></li>
-        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14.5A7.5 7.5 0 1 1 10 5a6 6 0 0 0 9 9.5z"/></svg></span><div><b>Rest</b><span><mark>Fatigue</mark>, flight limits, days off together</span></div></li>
-        <li><span class="ic gold"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5h16L18.5 8l-4 3.5L12 6l-2.5 5.5-4-3.5z"/></svg></span><div><b>Pro <i class="pro-badge">PRO</i></b><span><mark>Allowance</mark> and spending tracker</span></div></li>
-        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="3.5" width="13" height="17" rx="2"/><path d="M9 8h6M9 11.5h6"/></svg></span><div><b>Notebook</b><span>Notes, wishlist, <mark>your AI</mark></span></div></li>
+        <li><img class="i3d" src="img3d/clock.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Today</b><span><mark>Your roster</mark>, where you are, what's next</span></div></li>
+        <li><img class="i3d" src="img3d/globe.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Explore</b><span><mark>140+ cities</mark>: food, sights, transport</span></div></li>
+        <li><img class="i3d" src="img3d/crew.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Crew</b><span>Crew-only feed, deals and <mark>trip swaps</mark></span></div></li>
+        <li><img class="i3d" src="img3d/news.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>News</b><span><mark>Airline headlines</mark> every day</span></div></li>
+        <li><img class="i3d" src="img3d/moon.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Rest</b><span><mark>Fatigue</mark>, flight limits, days off together</span></div></li>
+        <li><img class="i3d" src="img3d/crown.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Pro <i class="pro-badge">PRO</i></b><span><mark>Allowance</mark> and spending tracker</span></div></li>
+        <li><img class="i3d" src="img3d/notebook.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Notebook</b><span>Notes, wishlist, <mark>your AI</mark></span></div></li>
       </ul>
     </div>
     <div class="phone tour-phone" aria-hidden="true">
@@ -562,11 +569,11 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
   <div class="wrap">
     <div class="sec-head"><h2>Start in <mark>5 steps</mark></h2><p>Stuck? Tap the <b>pink chat bubble</b> in the app.</p></div>
     <ol class="guide">
-      <li><span class="ic big"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg></span><h3>Add to home screen</h3><p>Open <a href="app.html">layoverlogbook.com/app</a>, then <mark>Share → Add to Home Screen</mark>.</p></li>
-      <li><span class="ic big"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span><h3>Set your base</h3><p>Tap <mark>DOH · Change</mark> at the top, then your <mark>initial</mark> to sign in.</p></li>
-      <li><span class="ic big gold"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V5M8 9l4-4 4 4M5 15v3.5h14V15"/></svg></span><h3>Upload your roster</h3><p>Today → <mark>Upload roster screenshots</mark>. Real flight times are added.</p></li>
-      <li><span class="ic big"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14.5A7.5 7.5 0 1 1 10 5a6 6 0 0 0 9 9.5z"/></svg></span><h3>Check your rest</h3><p>Rest tab. See <mark>Check the times</mark>? Tap <mark>Edit</mark>.</p></li>
-      <li><span class="ic big"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><h3>Enjoy the layover</h3><p>Your <mark>free time</mark> and city ideas, ready on Today.</p></li>
+      <li><img class="i3d big" src="img3d/phone.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><h3>Add to home screen</h3><p>Open <a href="app.html">layoverlogbook.com/app</a>, then <mark>Share → Add to Home Screen</mark>.</p></li>
+      <li><img class="i3d big" src="img3d/pin.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><h3>Set your base</h3><p>Tap <mark>DOH · Change</mark> at the top, then your <mark>initial</mark> to sign in.</p></li>
+      <li><img class="i3d big" src="img3d/roster.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><h3>Upload your roster</h3><p>Today → <mark>Upload roster screenshots</mark>. Real flight times are added.</p></li>
+      <li><img class="i3d big" src="img3d/moon.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><h3>Check your rest</h3><p>Rest tab. See <mark>Check the times</mark>? Tap <mark>Edit</mark>.</p></li>
+      <li><img class="i3d big" src="img3d/suitcase.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><h3>Enjoy the layover</h3><p>Your <mark>free time</mark> and city ideas, ready on Today.</p></li>
     </ol>
   </div>
 </section>
