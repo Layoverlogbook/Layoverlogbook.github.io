@@ -4716,7 +4716,7 @@ function rosterView(){
 /* Keep the top card on the roster's destination. It only moves when the roster moves on,
    so a city you pick yourself with Change stays until your next trip. */
 function followRoster(v){
-  const t=v&&v.target; window.rosterTarget=t||""; if(!t) return;
+  const t=v&&v.target; window.rosterTarget=t||""; if(!t||!window.appReady) return;
   if(state.dest&&state.dest.code===t) return;
   const man=lsGet("lay.destManual",null); if(man&&man.target===t) return;   /* you chose a city yourself for this trip */
   const d=DESTS.find(x=>x.code===t); if(!d) return;
@@ -5402,7 +5402,7 @@ function renderAll(){renderHeader();renderClocks();renderWeather();renderPlanner
     let user=await authGate();
     while(user&&!(await startCloud(user))){ Auth.save(null); user=await new Promise(res=>{ authDone=res; showLogin("signin","Your session has ended. Please sign in again."); }); }
   } else await loadDB();
-  loadState(); fillMissingQAR();
+  loadState(); fillMissingQAR(); window.appReady=true;   /* the roster may set the destination only after your saved data is loaded */
   $("walDate").value=todayISO(); $("jDate").value=todayISO();
   syncWalType(); initPlanner(); syncChips(); applyPlan(); renderAll(); Plan.refresh(); loadRates(); initInstallTip(); initBackup();
   setInterval(renderClocks,30000);
