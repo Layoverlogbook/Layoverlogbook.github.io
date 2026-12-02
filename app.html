@@ -4906,7 +4906,7 @@ async function lookupFlights(){
   const R=window.RosterCheck; if(lookupBusy||!R||!R.result||!DB.cloud||!CLOUD_ON) return;
   const nf=f=>{ const m=String(f||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/); return m?(m[1]||myAirline()[0])+String(+m[2]):""; };
   const guessT=d=>(d.estimated||[]).some(f=>/Utc$/.test(f));
-  const need=[...new Set(R.result.duties.filter(d=>d.kind==="FLY"&&((d.routeSource!=="crew"&&(!d.route||(d.estimated||[]).includes("route")))||guessT(d)||!(d.legs&&d.legs.length))).flatMap(d=>String(d.flights||"").split("/").map(nf)).filter(f=>f&&!lookedUp.has(f)))];
+  const need=[...new Set(R.result.duties.filter(d=>d.kind==="FLY"&&((d.routeSource!=="crew"&&(!d.route||(d.estimated||[]).includes("route")))||guessT(d)||!(d.legs&&d.legs.length)||(d.timesSource==="schedule"&&d.barRule!==2&&!d.dayFixed))).flatMap(d=>String(d.flights||"").split("/").map(nf)).filter(f=>f&&!lookedUp.has(f)))];
   if(!need.length) return;
   lookupBusy=true; need.forEach(f=>lookedUp.add(f));
   const say=t=>{ const m=$("mrMsg"); if(m) m.innerHTML=t; };
@@ -6035,7 +6035,9 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
      return (e.g. BAH 22:20) is often drawn on the next day's box, so each flight is placed on that day or the
      day before/after, whichever keeps the duties in order without overlapping. */
   applyTimes(map){
-    const H=36e5, REPORT=75*60e3, RELEASE=30*60e3;
+    /* Crew report and sign-off as the Qatar Airways crew app shows them: report 1 h 50 before a long flight
+       (75 min before a short one), sign-off 45 min after landing */
+    const H=36e5, RELEASE=45*60e3, reportLead=legs=>(legs[0].block>=240?110:75)*60e3;
     const nf=f=>{ const m=String(f||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/); return m?(m[1]||"QR")+String(+m[2]):""; };
     const guessT=d=>(d.estimated||[]).some(f=>/Utc$/.test(f));
     const at=(day,hhmm,o)=>{ const [h,m]=hhmm.split(":").map(Number); return Date.parse(day+"T00:00:00Z")+(h*60+m)*60e3-o*H; };
@@ -6044,14 +6046,24 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
     const build=(legs,day)=>{
       let dep=at(day,legs[0].dep,legs[0].depOff), first=dep, arr=dep+legs[0].block*60e3, block=legs[0].block;
       for(const l of legs.slice(1)){ let d2=at(day,l.dep,l.depOff); while(d2<arr) d2+=864e5; arr=d2+l.block*60e3; block+=l.block; }
-      return {report:first-REPORT,lastOn:arr,release:arr+RELEASE,block};
+      return {report:first-reportLead(legs),lastOn:arr,release:arr+RELEASE,block};
     };
+    const REPORT_OLD=75*60e3;   /* duties placed by the older rule: their first departure was report + 75 min */
+    const RC_BASE=()=>{ try{ return (rules().homeBase||"").toUpperCase(); }catch(e){ return ""; } };
     const plan=[]; const all=roster.map(d=>({d,rep:+new Date(d.reportUtc),rel:+new Date(d.releaseUtc)})).sort((a,b)=>a.rep-b.rep);
     all.forEach((x,i)=>{
-      const d=x.d; if(d.kind!=="FLY"||!guessT(d)||d.dayFixed) return;
+      const d=x.d; if(d.kind!=="FLY"||d.dayFixed||!(guessT(d)||(d.timesSource==="schedule"&&d.barRule!==2))) return;
       const legs=String(d.flights||"").split("/").map(nf).filter(Boolean).map(f=>map[f]); if(!legs.length||legs.some(l=>!l)) return;
-      const day=new Date(x.rep+legs[0].depOff*H).toISOString().slice(0,10);
-      plan.push({x,i,legs,day,shift:0});
+      /* the day the crew calendar shows this duty on */
+      const day=d.barDay||new Date(x.rep+(d.timesSource==="schedule"?REPORT_OLD:0)+legs[0].depOff*H).toISOString().slice(0,10);
+      d.barDay=day;
+      /* The crew calendar shows a trip's last day on the day you sign off (Doha time). A return that lands
+         just before midnight and signs off after it is drawn on the next day, so it really left the day before. */
+      const codes=String(d.route||"").toUpperCase().split("-").map(c=>c.trim()).filter(Boolean), base=RC_BASE();
+      const toBase=codes.length>1&&codes[0]!==codes[codes.length-1]&&(base?codes[codes.length-1]===base:!!d.endsAtHomeBase);
+      let shift=0;
+      if(toBase){ const t=build(legs,day), off=legs[legs.length-1].arrOff, relDay=new Date(t.release+off*H).toISOString().slice(0,10); if(relDay>day) shift=-1; }
+      plan.push({x,i,legs,day,shift});
     });
     if(!plan.length) return 0;
     const place=p=>{ const t=build(p.legs,shiftDay(p.day,p.shift)); p.x.rep=t.report; p.x.rel=t.release; p.t=t; };
@@ -6068,7 +6080,7 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
       const d=p.x.d, iso=t=>new Date(t).toISOString().replace(/\.\d+Z$/,"Z");
       d.reportUtc=iso(p.t.report); d.lastOnUtc=iso(p.t.lastOn); d.releaseUtc=iso(p.t.release); d.blockMinutes=p.t.block;
       d.originUtcOffset=p.legs[0].depOff; d.destUtcOffset=p.legs[p.legs.length-1].arrOff;
-      d.estimated=(d.estimated||[]).filter(f=>!/Utc$|blockMinutes/.test(f)); d.timesSource="schedule";
+      d.estimated=(d.estimated||[]).filter(f=>!/Utc$|blockMinutes/.test(f)); d.timesSource="schedule"; d.barRule=2; delete d.legs;
     });
     roster.sort((a,b)=>+new Date(a.reportUtc)-+new Date(b.reportUtc));
     save(); run(); return plan.length;
@@ -6084,7 +6096,7 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
       const fs=String(d.flights||"").split("/").map(nf).filter(Boolean), ts=fs.map(f=>map[f]); if(!fs.length||ts.some(t=>!t)) return;
       const rep=+new Date(d.reportUtc); if(!rep) return;
       const codes=String(d.route||"").toUpperCase().split("-").map(x=>x.trim()).filter(Boolean), exact=codes.length===fs.length+1;
-      const want=rep+75*60e3, day=new Date(want+ts[0].depOff*H).toISOString().slice(0,10);
+      const want=rep+(ts[0].block>=240?110:75)*60e3, day=new Date(want+ts[0].depOff*H).toISOString().slice(0,10);
       let prev=0; const legs=ts.map((t,i)=>{
         let dep=at(day,t.dep,t.depOff);
         if(i===0){ while(dep-want>12*H) dep-=864e5; while(want-dep>12*H) dep+=864e5; } else { while(dep<prev) dep+=864e5; }
