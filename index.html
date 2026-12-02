@@ -402,6 +402,26 @@ footer p{max-width:70ch}
 .bc{color:var(--ember);font-weight:800}
 h1 .bc{color:#D9480F}
 .bc-lite{color:var(--ember-lite)!important;font-weight:800}
+/* tab tour + how-to guide (v8.4) */
+.tour{padding:5rem 0 3rem}
+.tour-grid{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1.1rem;margin-top:2rem}
+.tour-grid li{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:1.4rem 1.3rem}
+.tour-grid .tab{display:inline-flex;align-items:center;gap:.4rem;font:800 1.45rem/1 var(--display);letter-spacing:.02em;margin-bottom:.5rem}
+.tour-grid .tab i{width:.65rem;height:.65rem;border-radius:50%;background:var(--airway)}
+.tour-grid .free,.tour-grid .pro{font:800 .72rem/1 var(--body);letter-spacing:.06em;padding:.22rem .45rem;border-radius:5px;margin-left:.35rem;vertical-align:.2em}
+.tour-grid .free{background:#D7EDE3;color:#14613F}.tour-grid .pro{background:var(--beacon);color:var(--ink)}
+.tour-grid p{color:var(--ink-2);font-size:.98rem;line-height:1.5}
+.howto{padding:5rem 0;background:linear-gradient(180deg,transparent,rgba(240,180,41,.08))}
+.howto .sec-head p{max-width:34rem}
+.guide{list-style:none;counter-reset:g;display:grid;gap:1.2rem;margin-top:2rem;max-width:52rem}
+.guide>li{display:grid;grid-template-columns:3rem 1fr;gap:1rem;background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:1.4rem 1.4rem 1.3rem}
+.guide>li::before{counter-increment:g;content:counter(g);display:grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:50%;background:var(--ink);color:var(--beacon);font:800 1.4rem/1 var(--display)}
+.guide h3{font:800 1.55rem/1.05 var(--display);margin-bottom:.35rem}
+.guide p{color:var(--ink-2)}
+.guide ul{margin:.55rem 0 0 1.1rem;color:var(--ink-2);display:grid;gap:.3rem}
+.guide .where{display:inline-block;margin-top:.6rem;font-size:.85rem;font-weight:700;color:var(--airway)}
+.free-badge{display:inline-block;background:#D7EDE3;color:#14613F;font:800 .85rem/1 var(--display);letter-spacing:.06em;padding:.25rem .45rem;border-radius:5px;vertical-align:.15em;margin-left:.3rem}
+@media (max-width:640px){.guide>li{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -415,11 +435,10 @@ h1 .bc{color:#D9480F}
     </a>
     <button class="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
     <ul id="menu">
-      <li><a href="#board">Right now</a></li>
-      <li><a href="#features">Features</a></li>
-      <li><a href="#together">Off together</a></li>
-      <li><a href="#crew">Crew feed</a></li>
-      <li><a href="#ai">Ask your AI</a></li>
+      <li><a href="#tour">The app</a></li>
+      <li><a href="#how">How to use it</a></li>
+      <li><a href="#fatigue">Roster &amp; rest</a></li>
+      <li><a href="#crew">Crew</a></li>
       <li><a href="#pricing">Pricing</a></li>
       <li><a href="#install">Install</a></li>
     </ul>
@@ -447,10 +466,10 @@ h1 .bc{color:#D9480F}
   <div class="wrap">
     <div class="hero-copy">
       <h1>Every layover, planned around your <span class="bc">body clock</span>.</h1>
-      <p class="lede">Your free time, your rest, your allowance, and the places crew actually go. Built by cabin crew, for crew of any airline.</p>
+      <p class="lede">Upload your roster once. See where you are, your real flight times, your rest and fatigue, your free time in every city, and the places crew actually go. Built by cabin crew, for crew of any airline.</p>
       <div class="cta">
         <a class="btn btn-ink" href="app.html">Start free</a>
-        <a class="btn btn-ghost" href="#features">See how it works</a>
+        <a class="btn btn-ghost" href="#how">How to use it</a>
       </div>
       <p class="fine">Works on iPhone and Android. Nothing to download from a store. Prefer an app? <a href="https://github.com/Layoverlogbook/layoverlogbook.github.io/releases/download/android-latest/LayoverLogbook.apk">Android</a> or <a href="https://github.com/Layoverlogbook/layoverlogbook.github.io/releases/latest/download/LayoverLogbook-Setup.exe">Windows</a>.</p>
     </div>
@@ -479,13 +498,71 @@ h1 .bc{color:#D9480F}
   </div>
 </section>
 
+<section class="tour" id="tour">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Seven tabs, one layover app</h2>
+      <p>Everything sits in the bar at the bottom of the app. Here's what each tab does.</p>
+    </div>
+    <ul class="tour-grid">
+      <li><div class="tab"><i></i>Today<span class="free">FREE</span></div><p>Upload your roster picture and see where you are right now, what's next, every destination with its flight number and airport code explained, and a roster picture you can download. Plus your free time, local time and body clock on a layover.</p></li>
+      <li><div class="tab"><i></i>Explore<span class="free">FREE</span></div><p>A postcard and a guide for 140+ layover cities: food, sights, transport, weather and ideas that fit how awake you are. Save places to your wishlist.</p></li>
+      <li><div class="tab"><i></i>Crew<span class="free">FREE</span></div><p>The crew-only feed: photos, videos, tips and crew deals city by city. Follow crew, set your profile picture, and use the swap group to trade trips.</p></li>
+      <li><div class="tab"><i></i>News<span class="free">FREE</span></div><p>Daily airline headlines for every airline, with a picker to follow yours. Crew can post and discuss the news too.</p></li>
+      <li><div class="tab"><i></i>Rest<span class="free">FREE</span></div><p>Roster check against flight time limits, a fatigue score for every duty, your weekly load, and Off together to find days off with crew friends.</p></li>
+      <li><div class="tab"><i></i>Pro<span class="pro">PRO</span></div><p>Money: log spending in any currency, track every allowance and see what you kept, with Excel export. Plus the full crew feed and Connect your AI.</p></li>
+      <li><div class="tab"><i></i>Notebook<span class="free">FREE</span></div><p>Notes, wishlist and journal, your account, data export, and Connect your AI. Your notes sync across your phones when you sign in.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="howto" id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>How to use Layover Logbook</h2>
+      <p>Five minutes from first open to your whole month planned. Need help at any point? Tap the pink chat bubble and ask the app.</p>
+    </div>
+    <ol class="guide">
+      <li><div><h3>Open it and add it to your home screen</h3>
+        <p>Go to <a href="app.html">layoverlogbook.com/app</a> in Safari (iPhone) or Chrome (Android). iPhone: tap Share, then Add to Home Screen. Android: menu, then Install app. It then works like a normal app, even offline.</p></div></li>
+      <li><div><h3>Set your base and sign in</h3>
+        <p>Tap the base button at the top right (for example DOH) and choose your home city and currency. Then tap your initial to create a free account, so your roster and notes are safe and synced on every phone.</p>
+        <span class="where">Top bar: base button, then your initial</span></div></li>
+      <li><div><h3>Upload your roster</h3>
+        <p>On <b>Today</b>, tap <b>Upload roster screenshots</b> and choose screenshots of your month (a tall screenshot is fine). The app reads it in a minute or two, even if your phone locks.</p>
+        <ul><li>Flight numbers become routes and airports, looked up online.</li>
+        <li>Rosters that show only flight numbers get the <b>real scheduled times</b>, so late-evening and midnight flights land on the right day.</li>
+        <li>You'll see where you are now, what's next, and can download a clean roster picture.</li></ul>
+        <span class="where">Today → Upload roster screenshots</span></div></li>
+      <li><div><h3>Check your rest and fatigue</h3>
+        <p>Open <b>Rest</b> to see every duty with report, release, duty and rest times, a fatigue score (Low, Moderate, High) and any limit breaches in red.</p>
+        <ul><li>If a time is marked as a guess, or you see an amber <b>Check the times</b> note, tap <b>Edit</b> and type the real report and release times.</li>
+        <li>Choose your airline's rules (Qatar Airways, Emirates, Etihad, Singapore Airlines, FAA or EASA) in the rules box.</li>
+        <li>Add a crew friend's code in Off together to see the days you're both off.</li></ul>
+        <span class="where">Rest → Duties and fatigue</span></div></li>
+      <li><div><h3>Plan each layover</h3>
+        <p>Your roster's layovers appear on Today by themselves. Open one to see your free window after transfer and rest, local time against your body clock, and ideas for the city. Browse <b>Explore</b> for food, sights and transport, and save places to your wishlist.</p>
+        <span class="where">Today and Explore</span></div></li>
+      <li><div><h3>Join the crew</h3>
+        <p>Get an invite code from a crew member and enter it in <b>Crew</b>. Post tips and photos, follow crew, share deals, and use the swap group to trade trips. Read the <b>News</b> tab for headlines from your airline.</p>
+        <span class="where">Crew and News</span></div></li>
+      <li><div><h3>Track your allowance with Pro</h3>
+        <p>In <b>Pro</b>, log what you spend in any currency. The app converts it to your home currency and shows what you kept from each allowance. Pro is $1.99 a month or $14.99 a year.</p>
+        <span class="where">Pro → Money</span></div></li>
+    </ol>
+  </div>
+</section>
+
 <section class="feature" id="features">
   <div class="wrap">
     <div class="text">
-      <h3>Land, open the app, know what to do</h3>
-      <p>Enter arrival and pickup. The app takes away transfer and rest, and shows the hours that are really yours. Then it shows you a postcard of where you are, and ideas that fit how awake you feel.</p>
+      <span class="new-badge">New</span> <span class="free-badge">FREE</span>
+      <h3>Your roster on Today, your layover in one look</h3>
+      <p>Upload your roster and Today shows where you are right now and what's next, with every flight number, airport code and city spelled out. Each layover's free time is worked out for you: transfer and rest taken away, the hours that are really yours left over.</p>
       <ul class="ticks">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Local time, home time and <span class="bc">body clock</span> side by side</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Where you are now and what's next, straight from your roster</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>A clean roster picture to download and share</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Ideas for the city that fit how awake you are</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Nearby food, transport and weather from where you stay</li>
       </ul>
@@ -514,12 +591,16 @@ h1 .bc{color:#D9480F}
 <section class="feature flip" id="fatigue">
   <div class="wrap">
     <div class="text">
+      <span class="free-badge">FREE</span>
       <h3>See fatigue before it sees you</h3>
-      <p>Every trip adds up. Time zones crossed, nights landed in, short turnarounds: the app scores them and shows your week at a glance.</p>
+      <p>Every duty on your roster is checked: report and release, duty and flight duty period, the rest before it, time zones crossed and nights worked. You get a fatigue score for each duty and your week at a glance.</p>
       <ul class="ticks">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>A 7-day fatigue load with a clear warning when it's heavy</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Routes checked against public flight time rules</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Roster check: flight time limits and fatigue from a roster picture</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Real scheduled flight times when your roster shows only flight numbers</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Guessed times are flagged "Check the times", never shown as a false breach. Tap Edit to fix them</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Rules for Qatar Airways, Emirates, Etihad and Singapore Airlines, plus FAA and EASA</span></li>
       </ul>
       <p class="small-print">A guide only: your company's scheme and your own judgement come first.</p>
     </div>
@@ -545,6 +626,7 @@ h1 .bc{color:#D9480F}
 <section class="feature" id="money">
   <div class="wrap">
     <div class="text">
+      <span class="pro-badge">PRO</span>
       <h3>Know what you kept from every allowance</h3>
       <p>Log spending in any currency. It's converted to your home currency at live rates, so you see what each layover really cost.</p>
       <ul class="ticks">
@@ -576,7 +658,7 @@ h1 .bc{color:#D9480F}
 <section class="feature flip" id="together">
   <div class="wrap">
     <div class="text">
-      <span class="new-badge">New</span> <span class="pro-badge">PRO</span>
+      <span class="free-badge">FREE</span>
       <h3>Find the days you're both off</h3>
       <p>Rosters never line up by luck. You upload your roster, your crew friend uploads theirs, and the app lights up every day you're both free, so the brunch, the beach day or the weekend away actually happens. New month? Upload the new roster and your friends see it straight away.</p>
       <ul class="ticks">
@@ -585,7 +667,7 @@ h1 .bc{color:#D9480F}
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Full and part days together, with streaks for a quick trip</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Match with one friend or the whole group, then add it to your calendar</li>
       </ul>
-      <p class="small-print">Part of Pro. Disconnect or stop sharing at any time.</p>
+      <p class="small-print">Free for everyone. In the app: Rest, then Off together. Disconnect or stop sharing at any time.</p>
     </div>
     <div class="phone" aria-hidden="true">
       <div class="screen">
@@ -627,7 +709,8 @@ h1 .bc{color:#D9480F}
       <ol class="steps">
         <li><h3>Get a code</h3><p>A crew member who already uses the app shares an invite code with you. Each code works only once.</p></li>
         <li><h3>Join</h3><p>Create a free account and enter the code in the Crew tab.</p></li>
-        <li><h3>You're in</h3><p>Post, like, comment, follow crew and share deals, with 3 codes of your own for colleagues you trust.</p></li>
+        <li><h3>You're in</h3><p>Post photos and videos, like, comment, follow crew and share deals, with 3 codes of your own for colleagues you trust.</p></li>
+        <li><h3>Swap and chat</h3><p>Post a trip in the swap group to trade it with other crew, set your own profile picture, and chat with crew by city from the pink chat bubble.</p></li>
       </ol>
       <div class="invite tilt" aria-hidden="true">
         <small>Your invite code</small>
@@ -689,12 +772,14 @@ h1 .bc{color:#D9480F}
         <ul>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Free-time planner, <span class="bc">body clock</span> and fatigue check</span></li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Nearby places, weather and city essentials</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Airline news for every airline</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Roster upload on Today: where you are, what's next, roster picture</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Airline news for every airline, with crew discussion</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Roster check: flight time limits and fatigue from a roster picture</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Off together: find days off with crew friends</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Fatigue dashboard with trip-by-trip charts</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Notes, wishlist and journal, synced to your account</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Crew feed: the 10 newest posts (invite only)</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Crew feed: the 10 newest posts, swap group and crew chat (invite only)</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Ask the app: help chat with answers about every feature</li>
         </ul>
         <a class="btn btn-ghost" href="app.html">Start free</a>
       </div>
@@ -721,7 +806,7 @@ h1 .bc{color:#D9480F}
     <ol>
       <li class="tilt"><h3>Open the app</h3><p>Go to <a href="app.html">Layover Logbook</a> in Safari on iPhone or Chrome on Android.</p></li>
       <li class="tilt"><h3>Add to home screen</h3><p>iPhone: tap Share, then Add to Home Screen. Android: tap the menu, then Install app.</p></li>
-      <li class="tilt"><h3>Set your base</h3><p>Choose your home city and currency. Your times, fatigue and money all follow it.</p></li>
+      <li class="tilt"><h3>Set your base</h3><p>Choose your home city and currency, then upload your roster on Today. Your times, fatigue and money all follow it.</p></li>
     </ol>
     <p class="win-note">On Android, open the downloaded file and allow your browser to install apps if asked. On Windows, the first time you open the app Windows may say "Windows protected your PC". Click More info, then Run anyway.</p>
   </div>
@@ -735,13 +820,15 @@ h1 .bc{color:#D9480F}
       <details><summary>Who can see my data?</summary><p>Only you. Your layovers, money and notes are private to your account. In the crew feed, only crew who joined with an invite code see posts, and location data is removed from photos before upload. In Off together, friends you connect with see only your day types (off, duty, away), never flights, routes or times.</p></details>
       <details><summary>Do I need an account?</summary><p>No. You can use the app as a guest and everything stays on your phone. A free account keeps your data safe and in step across your devices, and is needed for the crew feed and Pro.</p></details>
       <details><summary>How does Roster check read my roster?</summary><p>You upload a screenshot of your roster. It is read once to build your calendar and check flight time limits and fatigue, then the picture isn&#x27;t kept. Always check the result against your roster: it&#x27;s a planning guide, and your company&#x27;s scheme comes first.</p></details>
+      <details><summary>My roster shows only flight numbers. Where do the times come from?</summary><p>Many crew apps show a calendar with flight numbers and no times. Layover Logbook looks up each flight's published schedule online, places it on the right day (a late-evening or midnight flight can sit on the next day's box) and works out report and release from it. If a time still can't be confirmed, the duty says it's a guess and any rest problem shows as "Check the times". Tap Edit to enter your real times.</p></details>
+      <details><summary>Is the roster check free?</summary><p>Yes. Roster upload, the rest and fatigue check, and Off together are free for everyone. Pro adds Money and allowance tracking, the full crew feed and Connect your AI.</p></details>
       <details><summary>Are the fatigue scores official?</summary><p>No. They are a planning guide based on public flight time rules and how many time zones and night flights you&#x27;ve had. They are not medical advice and don&#x27;t replace your airline&#x27;s rules or your own judgement.</p></details>
       <details><summary>What does Connect your AI do?</summary><p>It lets an AI assistant like Claude or ChatGPT read your own layovers and spending, and add expenses or wishlist items when you ask. You create a private key in the app (Notebook, then Connect your AI) and can remove it at any time. The assistant never sees the crew feed or your friends. Part of Pro.</p></details>
       <details><summary>Do I need to download anything?</summary><p>No. Open the app in Safari or Chrome and add it to your home screen. It works like a normal app, even offline. There are also Android and Windows versions if you prefer.</p></details>
       <details><summary>Can I cancel Pro?</summary><p>Yes, any time, and you keep Pro until the end of the period you paid for. If you change your mind within 14 days, you get a full refund. Payments are handled by Paddle.</p></details>
     </div>
   </div>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Layover Logbook made by my airline?", "acceptedAnswer": {"@type": "Answer", "text": "No. It's an independent app made by cabin crew, for crew of any airline. It isn't affiliated with any airline, and your airline doesn't see anything you save."}}, {"@type": "Question", "name": "Who can see my data?", "acceptedAnswer": {"@type": "Answer", "text": "Only you. Your layovers, money and notes are private to your account. In the crew feed, only crew who joined with an invite code see posts, and location data is removed from photos before upload. In Off together, friends you connect with see only your day types (off, duty, away), never flights, routes or times."}}, {"@type": "Question", "name": "Do I need an account?", "acceptedAnswer": {"@type": "Answer", "text": "No. You can use the app as a guest and everything stays on your phone. A free account keeps your data safe and in step across your devices, and is needed for the crew feed and Pro."}}, {"@type": "Question", "name": "How does Roster check read my roster?", "acceptedAnswer": {"@type": "Answer", "text": "You upload a screenshot of your roster. It is read once to build your calendar and check flight time limits and fatigue, then the picture isn't kept. Always check the result against your roster: it's a planning guide, and your company's scheme comes first."}}, {"@type": "Question", "name": "Are the fatigue scores official?", "acceptedAnswer": {"@type": "Answer", "text": "No. They are a planning guide based on public flight time rules and how many time zones and night flights you've had. They are not medical advice and don't replace your airline's rules or your own judgement."}}, {"@type": "Question", "name": "What does Connect your AI do?", "acceptedAnswer": {"@type": "Answer", "text": "It lets an AI assistant like Claude or ChatGPT read your own layovers and spending, and add expenses or wishlist items when you ask. You create a private key in the app (Notebook, then Connect your AI) and can remove it at any time. The assistant never sees the crew feed or your friends. Part of Pro."}}, {"@type": "Question", "name": "Do I need to download anything?", "acceptedAnswer": {"@type": "Answer", "text": "No. Open the app in Safari or Chrome and add it to your home screen. It works like a normal app, even offline. There are also Android and Windows versions if you prefer."}}, {"@type": "Question", "name": "Can I cancel Pro?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, any time, and you keep Pro until the end of the period you paid for. If you change your mind within 14 days, you get a full refund. Payments are handled by Paddle."}}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Layover Logbook made by my airline?", "acceptedAnswer": {"@type": "Answer", "text": "No. It's an independent app made by cabin crew, for crew of any airline. It isn't affiliated with any airline, and your airline doesn't see anything you save."}}, {"@type": "Question", "name": "Who can see my data?", "acceptedAnswer": {"@type": "Answer", "text": "Only you. Your layovers, money and notes are private to your account. In the crew feed, only crew who joined with an invite code see posts, and location data is removed from photos before upload. In Off together, friends you connect with see only your day types (off, duty, away), never flights, routes or times."}}, {"@type": "Question", "name": "Do I need an account?", "acceptedAnswer": {"@type": "Answer", "text": "No. You can use the app as a guest and everything stays on your phone. A free account keeps your data safe and in step across your devices, and is needed for the crew feed and Pro."}}, {"@type": "Question", "name": "Is the roster check free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Roster upload, the rest and fatigue check, and Off together are free for everyone. Pro adds Money and allowance tracking, the full crew feed and Connect your AI."}}, {"@type": "Question", "name": "My roster shows only flight numbers. Where do the times come from?", "acceptedAnswer": {"@type": "Answer", "text": "Layover Logbook looks up each flight's published schedule online, places it on the right day and works out report and release from it. If a time can't be confirmed, the duty says it's a guess and you can tap Edit to enter your real times."}}, {"@type": "Question", "name": "How does Roster check read my roster?", "acceptedAnswer": {"@type": "Answer", "text": "You upload a screenshot of your roster. It is read once to build your calendar and check flight time limits and fatigue, then the picture isn't kept. Always check the result against your roster: it's a planning guide, and your company's scheme comes first."}}, {"@type": "Question", "name": "Are the fatigue scores official?", "acceptedAnswer": {"@type": "Answer", "text": "No. They are a planning guide based on public flight time rules and how many time zones and night flights you've had. They are not medical advice and don't replace your airline's rules or your own judgement."}}, {"@type": "Question", "name": "What does Connect your AI do?", "acceptedAnswer": {"@type": "Answer", "text": "It lets an AI assistant like Claude or ChatGPT read your own layovers and spending, and add expenses or wishlist items when you ask. You create a private key in the app (Notebook, then Connect your AI) and can remove it at any time. The assistant never sees the crew feed or your friends. Part of Pro."}}, {"@type": "Question", "name": "Do I need to download anything?", "acceptedAnswer": {"@type": "Answer", "text": "No. Open the app in Safari or Chrome and add it to your home screen. It works like a normal app, even offline. There are also Android and Windows versions if you prefer."}}, {"@type": "Question", "name": "Can I cancel Pro?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, any time, and you keep Pro until the end of the period you paid for. If you change your mind within 14 days, you get a full refund. Payments are handled by Paddle."}}]}</script>
 </section>
 
 <section class="last">
