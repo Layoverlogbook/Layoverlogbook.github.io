@@ -671,6 +671,22 @@ a.btn{text-decoration:none}
 .xtabs button::after{content:"";display:block;height:4px;width:56px;border-radius:2px;background:transparent}
 .xtabs button[aria-selected="true"]{color:var(--ink);font-weight:800}
 .xtabs button[aria-selected="true"]::after{background:var(--accent)}
+.xair{padding:12px 0 8px;position:relative}
+.xair-btn{width:100%;display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:11px 14px;font:inherit;cursor:pointer;text-align:left}
+.xair-btn .xair-l{font-size:.75rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.xair-btn b{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.9375rem}
+.xair-c{transition:transform .25s ease;color:var(--muted)}
+.xair-btn[aria-expanded="true"] .xair-c{transform:rotate(180deg)}
+.xair-panel{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;max-height:0;overflow:hidden;opacity:0;transition:max-height .3s ease,opacity .2s ease,margin .3s ease;border-radius:14px;background:var(--surface);border:1px solid transparent}
+.xair.open .xair-panel{max-height:min(60vh,440px);opacity:1;margin-top:8px;border-color:var(--line);padding:10px}
+.xair-panel input{width:100%;min-width:0;font:inherit;font-size:1rem;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--bg,#fff);color:var(--ink)}
+.xair-list{overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;gap:2px;min-height:0;max-height:calc(min(60vh,440px) - 70px)}
+.xair-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;background:none;color:var(--ink);font:inherit;font-size:.9375rem;padding:10px 10px;border-radius:10px;cursor:pointer;text-align:left}
+.xair-list button:hover{background:var(--sub)}
+.xair-list button[aria-selected="true"]{background:var(--sub);font-weight:700}
+.xair-list button[aria-selected="true"]::after{content:"✓";color:#B5156B;font-weight:800}
+.xair-list small{color:var(--muted);font-size:.75rem;font-weight:500;margin-left:6px}
+.xair-list .none{padding:10px;color:var(--muted);font-size:.875rem}
 .xchips{display:flex;gap:8px;overflow-x:auto;padding:12px 0;scrollbar-width:none;margin:0 -16px;padding-left:16px;padding-right:16px}
 .xchips::-webkit-scrollbar{display:none}
 .xchips button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:.875rem;font-weight:600;cursor:pointer;white-space:nowrap}
@@ -876,7 +892,7 @@ button.leg{background:none;border:0;padding:0;color:inherit;font:inherit;text-al
 .vbadge{position:absolute;left:8px;bottom:8px;background:rgba(13,24,56,.78);color:#fff;border-radius:999px;padding:3px 10px;font-size:.8125rem;font-weight:600}
 
 /* ---- Roster check (Pro) ---- */
-.rc-wrap{display:grid;gap:16px}
+.rc-wrap{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 .rc-pair{display:grid;grid-template-columns:1fr 88px;gap:8px}
 .rc-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:520px){.rc-wrap .rc-grid2{grid-template-columns:1fr}}
@@ -1583,7 +1599,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v8.2</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v8.3</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -1951,7 +1967,13 @@ body.touring .chat-root{display:none}
     </div>
   </div>
   <div id="xHead">
-    <div class="xchips" id="newsChips" role="group" aria-label="Airline"></div>
+    <div class="xair" id="newsPick">
+      <button type="button" class="xair-btn" id="newsPickBtn" aria-expanded="false" aria-controls="newsPickPanel"><span class="xair-l">Airline</span><b id="newsPickName">All airlines</b><span class="xair-c" aria-hidden="true">▾</span></button>
+      <div class="xair-panel" id="newsPickPanel" aria-hidden="true">
+        <input type="search" id="newsPickQ" placeholder="Search airlines" autocomplete="off" aria-label="Search airlines">
+        <div class="xair-list" id="newsChips" role="listbox" aria-label="Airline"></div>
+      </div>
+    </div>
     <select id="newsAirline" aria-label="Airline" hidden></select>
     <ul class="xfeed" id="newsList"></ul>
     <button class="xmore" type="button" id="newsMore" hidden>Show more</button>
@@ -2076,7 +2098,15 @@ body.touring .chat-root{display:none}
       </div>
 
       <div class="card" id="rcAddCard">
-        <div class="cardhead"><h2>Add your roster</h2></div>
+        <div class="cardhead"><h2 id="rcAddTitle">Add your roster</h2><span class="hint" id="rcmCount"></span></div>
+        <div id="rcMine" hidden>
+          <p class="tg-fromtoday" style="margin-top:0">This is the roster you uploaded on Today. The checks on this page use it.</p>
+          <div class="mr-monthnav" style="justify-content:center;margin-bottom:8px"><button type="button" class="mr-mbtn" id="rcmPrev" aria-label="Previous month">‹</button><b id="rcmLbl"></b><button type="button" class="mr-mbtn" id="rcmNext" aria-label="Next month">›</button></div>
+          <div id="rcmCal" class="mr"></div>
+          <div class="mr-daydet" id="rcmDay" hidden></div>
+          <div class="row" style="margin-top:10px"><button class="btn ghost" type="button" id="rcmNew">Upload a new roster</button></div>
+        </div>
+        <div id="rcUpWrap">
         <div class="rc-grid2">
           <label class="field"><span class="label">Roster month</span><input type="month" id="rcMonth"></label>
           <label class="field"><span class="label">Times on the roster are</span><select id="rcBasis"><option value="auto">Auto-detect</option><option value="local">Local time</option><option value="utc">UTC / GMT</option></select></label>
@@ -2087,6 +2117,7 @@ body.touring .chat-root{display:none}
           <button class="btn" type="button" id="rcRead" disabled>Read my roster</button>
           <button class="btn ghost" type="button" id="rcSample">See an example</button>
           <button class="btn ghost" type="button" id="rcAdd">Type a duty</button>
+        </div>
         </div>
         <p class="hint" id="rcMsg" role="status"></p>
         <p class="note">Hide your name and staff number. Pictures aren't stored.</p>
@@ -4463,8 +4494,20 @@ const XI={reply:BUBBLE,share:SHARE,open:'<svg viewBox="0 0 24 24" aria-hidden="t
 function drawNewsChips(){
   const box=$("newsChips"); if(!box) return;
   const mine=myAirline()[0], list=[NEWS_AIRLINES[0]].concat(NEWS_AIRLINES.slice(1).sort((x,y)=>(y[0]===mine)-(x[0]===mine)));
-  box.innerHTML=list.map(([c,n])=>`<button type="button" data-nair="${c}" aria-pressed="${c===News.airline}">${esc(c?n:"For you · all airlines")}</button>`).join("");
+  const q=(($("newsPickQ")||{}).value||"").trim().toLowerCase();
+  const shown=list.filter(([c,n])=>!q||n.toLowerCase().includes(q)||c.toLowerCase()===q);
+  box.innerHTML=shown.length?shown.map(([c,n])=>`<button type="button" role="option" data-nair="${c}" aria-selected="${c===News.airline}"><span>${esc(n)}${c&&c===mine?"<small>Your airline</small>":""}</span></button>`).join(""):`<div class="none">No airline called “${esc(q)}”.</div>`;
+  const cur=NEWS_AIRLINES.find(a=>a[0]===News.airline)||NEWS_AIRLINES[0];
+  $("newsPickName").textContent=cur[1];
 }
+function newsPick(open){
+  const w=$("newsPick"); if(!w) return; open=open==null?!w.classList.contains("open"):open;
+  w.classList.toggle("open",open); $("newsPickBtn").setAttribute("aria-expanded",open); $("newsPickPanel").setAttribute("aria-hidden",!open);
+  if(!open){ $("newsPickQ").value=""; drawNewsChips(); }
+}
+on("newsPickBtn","click",()=>newsPick());
+on("newsPickQ","input",drawNewsChips);
+document.addEventListener("click",e=>{ const w=$("newsPick"); if(w&&w.classList.contains("open")&&!w.contains(e.target)) newsPick(false); });
 function drawNews(){
   const L=$("newsList"); if(!L) return;
   drawNewsChips();
@@ -4482,7 +4525,7 @@ function drawNews(){
     :`<li class="xempty"><b>No ${esc(name)} headlines yet</b>Nothing in the last 30 days. Try "For you".</li>`;
   $("newsMore").hidden=!News.more;
 }
-on("newsChips","click",e=>{ const b=e.target.closest("[data-nair]"); if(!b) return; const sel=$("newsAirline"); sel.value=b.dataset.nair; sel.dispatchEvent(new Event("change")); });
+on("newsChips","click",e=>{ const b=e.target.closest("[data-nair]"); if(!b) return; newsPick(false); const sel=$("newsAirline"); sel.value=b.dataset.nair; sel.dispatchEvent(new Event("change")); });
 let xTab="head";
 function setXTab(t){ xTab=t; document.querySelectorAll("[data-xtab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.xtab===t)); $("xHead").hidden=t!=="head"; $("xTalk").hidden=t!=="talk"; }
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-xtab]"); if(!b) return; setXTab(b.dataset.xtab); window.scrollTo({top:0}); });
@@ -4681,10 +4724,30 @@ on("mrCal","click",e=>{ const b=e.target.closest("[data-mrday]"); if(!b) return;
 on("mrPrev","click",()=>{ const v=rosterView(); if(!v) return; const ms=mrMonths(v), i=ms.indexOf(mrMonth); if(i>0){ mrMonth=ms[i-1]; mrSel=null; drawMyRoster(); } });
 on("mrNext","click",()=>{ const v=rosterView(); if(!v) return; const ms=mrMonths(v), i=ms.indexOf(mrMonth); if(i<ms.length-1){ mrMonth=ms[i+1]; mrSel=null; drawMyRoster(); } });
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-mrview]"); if(!b) return; mrView=b.dataset.mrview; lsSet("lay.mrView",mrView); drawMyRoster(); });
+/* Rest > Roster check shows the same roster as Today, so there's no need to upload it twice */
+let rcUpOpen=false;
+function drawRestRoster(v){
+  const mine=$("rcMine"); if(!mine) return;
+  mine.hidden=!v; $("rcUpWrap").hidden=!!v&&!rcUpOpen;
+  $("rcAddTitle").textContent=v?"Your roster":"Add your roster";
+  $("rcmNew").textContent=rcUpOpen?"Cancel":"Upload a new roster";
+  const n=window.RosterCheck&&window.RosterCheck.result?window.RosterCheck.result.duties.length:0;
+  $("rcmCount").textContent=v&&n?n+" duties":"";
+  if(!v) return;
+  $("rcmCal").innerHTML=$("mrCal").innerHTML; $("rcmLbl").textContent=$("mrMonthLbl").textContent;
+  $("rcmPrev").disabled=$("mrPrev").disabled; $("rcmNext").disabled=$("mrNext").disabled;
+  const det=$("mrDay"), rd=$("rcmDay"), sel=!!(mrSel&&mrSel.slice(0,7)===mrMonth);
+  rd.hidden=!sel; rd.innerHTML=sel?det.innerHTML.replace(/<form class="mr-fix"[\s\S]*?<\/form>/,""):"";
+}
+on("rcmCal","click",e=>{ const b=e.target.closest("[data-mrday]"); if(!b) return; mrSel=mrSel===b.dataset.mrday?null:b.dataset.mrday; drawMyRoster(); });
+on("rcmPrev","click",()=>$("mrPrev").click());
+on("rcmNext","click",()=>$("mrNext").click());
+on("rcmNew","click",()=>{ rcUpOpen=!rcUpOpen; drawMyRoster(); if(rcUpOpen) $("rcUpWrap").scrollIntoView({behavior:"smooth",block:"center"}); });
+window.addEventListener("lay-roster",()=>{ rcUpOpen=false; });
 function drawMyRoster(){
   const v=rosterView();
   $("mrEmpty").hidden=!!v; $("mrBody").hidden=!v; $("mrBase").textContent=v?"Base "+apLabel(v.base):"";
-  if(!v) return;
+  if(!v){ drawRestRoster(null); return; }
   $("mrNow").innerHTML=`<small>Now, as per your roster</small><b>${esc(v.where)}</b>${v.detail?`<span>${esc(v.detail)}</span>`:""}`;
   const up=v.rows.filter(r=>!r.past).slice(0,8);
   const rowHTML=r=>{
@@ -4696,8 +4759,8 @@ function drawMyRoster(){
   $("mrList").innerHTML=up.length?up.map(rowHTML).join(""):`<li><span class="d"></span><div class="hint">No more duties on this roster. Upload your next one.</div></li>`;
   const cal=mrView!=="list";
   document.querySelectorAll("[data-mrview]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mrview===(cal?"cal":"list")));
-  $("mrList").hidden=cal; $("mrCal").hidden=!cal; $("mrMonthNav").hidden=!cal; if(!cal) $("mrDay").hidden=true;
-  if(cal) drawMrCalendar(v);
+  $("mrList").hidden=cal; $("mrCal").hidden=!cal; $("mrMonthNav").hidden=!cal;
+  drawMrCalendar(v); drawRestRoster(v); if(!cal) $("mrDay").hidden=true;
 }
 on("mrAdd","click",()=>$("mrFile").click()); on("mrNew","click",()=>$("mrFile").click());
 on("mrFile","change",async e=>{
@@ -5677,10 +5740,66 @@ async function readRoster(){
     let tok; try{ tok=await validToken(); }catch(e){ tok=null; }
     if(!tok){ msg("Sign in again to continue."); return; }
     const images=(await Promise.all(files.map(shrink))).flat().slice(0,8);
-    let r; try{ r=await fetch(SB+"/functions/v1/roster-read",{method:"POST",headers:{apikey:SBKEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},
-      body:JSON.stringify({images,airline:R.name,homeBase:R.homeBase,homeOffset:R.homeOffset,month:el("rcMonth").value,timeBasis:el("rcBasis").value})}); }
-    catch(e){ msg("You're offline. Try again when you have a connection."); return; }
+    const payload=JSON.stringify({async:true,images,airline:R.name,homeBase:R.homeBase,homeOffset:R.homeOffset,month:el("rcMonth").value,timeBasis:el("rcBasis").value});
+    /* Sending the pictures: tried up to 3 times, because 4G often drops a big upload */
+    let r=null;
+    for(let i=0;i<3&&!r;i++){
+      if(i){ msg("Connection dropped. Trying again…",true); await new Promise(f=>setTimeout(f,2500*i)); try{ tok=await validToken()||tok; }catch(e){} }
+      try{ r=await fetch(SB+"/functions/v1/roster-read",{method:"POST",headers:{apikey:SBKEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:payload}); }catch(e){ r=null; }
+    }
+    if(!r){ msg(navigator.onLine===false?"You're offline. Try again when you have a connection.":"Couldn't send the pictures: the connection keeps dropping. Try again on Wi-Fi or with a stronger signal."); return; }
     let j=null; try{ j=await r.json(); }catch(e){}
+    if(r.status===202&&j&&j.job){
+      try{ localStorage.setItem(JOB_KEY,JSON.stringify({id:j.job,at:Date.now()})); }catch(e){}
+      await waitJob(j.job);
+      return;
+    }
+    handleRead(r.status,j);
+  }catch(e){ msg("Couldn't read that roster. Try a clearer screenshot, or type the duties in."); }
+  finally{ btn.disabled=!files.length; }
+}
+/* The server reads in the background; the app checks back every few seconds. Closing the app or locking
+   the phone doesn't lose the read: it carries on when the app is opened again. */
+const JOB_KEY="llb-roster-job";
+let jobWaiting=null;
+function waitJob(id){
+  if(jobWaiting&&jobWaiting.id===id) return jobWaiting.p;
+  const p=(async()=>{
+    const t0=Date.now(); let saidSlow=false;
+    msg("Reading your roster and looking up the airports… this takes 1 to 2 minutes. You can leave the app; it carries on.",true);
+    while(Date.now()-t0<7*60e3){
+      await new Promise(f=>setTimeout(f,document.hidden?8000:3500));
+      if(document.hidden) continue;
+      let tok=null; try{ tok=await validToken(); }catch(e){}
+      if(!tok){ msg("Waiting for a connection… your roster is still being read.",true); continue; }
+      let st=null;
+      try{ const q=await fetch(SB+"/rest/v1/rpc/roster_job_get",{method:"POST",headers:{apikey:SBKEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify({p_id:id})}); if(q.ok) st=await q.json(); }
+      catch(e){ msg("Waiting for a connection… your roster is still being read.",true); continue; }
+      if(st===null){ break; }
+      if(st.status==="working"){ if(!saidSlow&&Date.now()-t0>45e3){ saidSlow=true; msg("Almost there: looking up the airports of your flights online…",true); } continue; }
+      try{ localStorage.removeItem(JOB_KEY); }catch(e){}
+      handleRead(st.http||500,st.result);
+      return;
+    }
+    try{ localStorage.removeItem(JOB_KEY); }catch(e){}
+    msg("That took too long. Try again, or upload one screenshot at a time.");
+  })().finally(()=>{ jobWaiting=null; });
+  jobWaiting={id,p};
+  return p;
+}
+function resumeJob(){
+  let j=null; try{ j=JSON.parse(localStorage.getItem(JOB_KEY)||"null"); }catch(e){}
+  if(!j||!j.id) return;
+  if(Date.now()-j.at>7*60e3){ try{ localStorage.removeItem(JOB_KEY); }catch(e){} return; }
+  if(jobWaiting) return;
+  const say=(t,spin)=>{ const m=document.getElementById("mrMsg"); if(m) m.innerHTML=(spin?'<span class="rc-spin"></span>':"")+esc(t); };
+  sink=say; waitJob(j.id).finally(()=>{ if(sink===say) sink=null; });
+}
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) resumeJob(); });
+setTimeout(resumeJob,1500);
+function handleRead(status,j){
+  {
+    const r={status,ok:status>=200&&status<300};
     if(r.status===429){ msg(sink?"You've read 10 rosters today. Try again tomorrow.":"You've read 10 rosters today. Try again tomorrow, or type duties in."); return; }
     if(r.status===401){ msg("Sign in again to continue."); return; }
     if(r.status===503){ msg("Reading roster pictures isn't switched on yet. You can type duties in for now."); return; }
@@ -5691,8 +5810,7 @@ async function readRoster(){
     if(j.free&&window.rosterFreeUsed) window.rosterFreeUsed();
     msg(sink?`Read ${roster.length} duties from your roster. To fix one, use Full roster check.`:`Found ${roster.length} duties. Check them below and tap Edit to fix anything.`);
     if(!sink) el(isLocked()?"rcReport":"rcResults").scrollIntoView({behavior:"smooth"});
-  }catch(e){ msg("Couldn't read that roster. Try a clearer screenshot, or type the duties in."); }
-  finally{ btn.disabled=!files.length; }
+  }
 }
 let sink=null;
 function msg(t,spin){ el("rcMsg").innerHTML=(spin?'<span class="rc-spin"></span>':"")+esc(t); if(sink) sink(t,spin); }
