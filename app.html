@@ -267,6 +267,12 @@ button,summary,[data-go],[data-goto]{cursor:pointer}
 .pw{position:relative}
 .pw input{padding-right:64px}
 .pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);font-size:.8125rem;font-weight:600;padding:8px}
+.oauth{display:grid;gap:8px;margin-bottom:4px}
+.oauthbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;border-radius:999px;border:1px solid #DADCE0;background:#fff;color:#1F1F1F;font:inherit;font-weight:600;font-size:.9375rem;cursor:pointer}
+.oauthbtn.apple{background:#000;border-color:#000;color:#fff}
+.oauthbtn:disabled{opacity:.6}
+.oauthor{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.8125rem;margin:8px 0 2px}
+.oauthor::before,.oauthor::after{content:"";flex:1;height:1px;background:var(--line)}
 .linkbtn{background:none;border:0;padding:0;color:var(--warn);font-weight:600;font-size:.875rem;justify-self:start}
 .authmsg{margin:0;font-size:.875rem;border-radius:10px;padding:8px 12px}
 .authmsg.err{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
@@ -1587,6 +1593,11 @@ body.touring .chat-root{display:none}
         <button type="button" data-view="signup" aria-selected="false">Create account</button>
       </div>
       <p class="setup" id="authSetup" hidden>Accounts are off for now. You can still use the app as a guest.</p>
+      <div class="oauth" id="oauthBox" hidden>
+        <button class="oauthbtn" type="button" data-provider="google" id="oauthGoogle" hidden><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span>Continue with Google</span></button>
+        <button class="oauthbtn apple" type="button" data-provider="apple" id="oauthApple" hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg><span>Continue with Apple</span></button>
+        <div class="oauthor">or use your email</div>
+      </div>
       <form id="authForm" novalidate>
         <div class="field" id="fEmail"><label class="label" for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required></div>
         <div class="field" id="fPass"><label class="label" for="authPass" id="authPassLbl">Password</label>
@@ -3846,6 +3857,7 @@ function setView(v,msg,kind){
   $("authPass").autocomplete=v==="signin"?"current-password":"new-password";
   $("authForgot").hidden=v!=="signin"; $("authBack").hidden=v!=="forgot";
   $("authGuest").hidden=v==="newpass";
+  drawOAuth(v);
   const off=!CLOUD_ON; $("authSetup").hidden=!off||v==="newpass"; $("authGo").disabled=off; $("authGo").style.opacity=off?.5:"";
   showMsg(msg,kind);
 }
@@ -3905,6 +3917,29 @@ $("authForm").addEventListener("submit",async e=>{
   }catch(err){ showMsg(err.status?err.message:"Couldn't connect. Check your internet connection and try again."); }
   finally{ go.disabled=false; if(go.textContent==="Please wait…") go.textContent=label; }
 });
+/* Sign in with Google or Apple (Supabase). Turn each one on in config.js once it is set up in Supabase.
+   Google refuses to sign in inside apps' built-in browsers, so the Android and iPhone apps open the
+   phone's own browser and come back through layoverlogbook://auth with the same tokens as an email link. */
+const LOGIN_CFG=CFG.login||{};
+const IN_STORE_APP=/LayoverLogbook(Android|iOS)/.test(navigator.userAgent);
+const IN_IOS_APP=/LayoverLogbookiOS/.test(navigator.userAgent);
+function oauthOn(p){
+  if(!CLOUD_ON||!LOGIN_CFG[p]) return false;
+  /* App Store rule 4.8: an iPhone app that offers Google sign-in must also offer Sign in with Apple */
+  if(p==="google"&&IN_IOS_APP&&!LOGIN_CFG.apple) return false;
+  return true;
+}
+function drawOAuth(v){
+  const g=oauthOn("google"), a=oauthOn("apple"), show=(g||a)&&(v==="signin"||v==="signup");
+  $("oauthBox").hidden=!show; $("oauthGoogle").hidden=!g; $("oauthApple").hidden=!a;
+}
+$("oauthBox").addEventListener("click",e=>{
+  const b=e.target.closest("[data-provider]"); if(!b||!CLOUD_ON) return;
+  const back=IN_STORE_APP?"layoverlogbook://auth":location.origin+location.pathname;
+  b.disabled=true; showMsg("Opening "+(b.dataset.provider==="google"?"Google":"Apple")+"…","ok");
+  setTimeout(()=>{ b.disabled=false; },4000);
+  location.href=SB+"/auth/v1/authorize?provider="+b.dataset.provider+"&redirect_to="+encodeURIComponent(back);
+});
 function finishLogin(session,note){
   Auth.save(session); lsSet("lay.guest",null); $("authPass").value="";
   hideLogin(); if(note) Cloud.welcome=note; authDone&&authDone(session.user);
@@ -3917,6 +3952,7 @@ async function readAuthLink(){
   history.replaceState(null,"",location.pathname+location.search);
   if(p.get("error")||p.get("error_description")){
     const d=p.get("error_description")||"";
+    if(/access.?denied|cancel/i.test(p.get("error")+" "+d)) return {msg:"Sign-in was cancelled."};
     return {msg:/expired|invalid/i.test(d)?"That link has expired or was already used. Ask for a new one.":"That link didn't work: "+d};
   }
   const t={access_token:p.get("access_token"),refresh_token:p.get("refresh_token"),expires_at:p.get("expires_at"),expires_in:p.get("expires_in")};

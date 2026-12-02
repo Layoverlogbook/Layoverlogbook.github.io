@@ -1,13 +1,14 @@
 import UIKit
 import WebKit
 import CoreLocation
+import AuthenticationServices
 
 /// Layover Logbook for iPhone.
 /// Shows the live app full screen so crew always have the latest version, and adds what a
 /// website can't do on its own: location for "near me", camera and photos for the crew feed,
 /// saving and sharing files (calendar, Excel, backups), pull to refresh, and an offline screen.
 final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate,
-                               WKScriptMessageHandler {
+                               WKScriptMessageHandler, ASWebAuthenticationPresentationContextProviding {
 
     private let sites = [
         URL(string: "https://layoverlogbook.com/app.html")!,
@@ -22,6 +23,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var siteIndex = 0
     private let location = CLLocationManager()
     private var downloads: [WKDownload: URL] = [:]
+    private var signIn: ASWebAuthenticationSession?
     private let ink = UIColor(red: 0x13 / 255, green: 0x23 / 255, blue: 0x3F / 255, alpha: 1)
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
@@ -83,6 +85,11 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         case "about", "blob", "data", "file":
             return decisionHandler(.allow)
         case "http", "https":
+            // Google and Apple don't allow sign-in inside a web view: use Apple's secure sign-in sheet.
+            if isSignIn(url) {
+                startSignIn(url)
+                return decisionHandler(.cancel)
+            }
             // Only the main page is restricted; images, maps and data from other sites load as usual.
             if action.targetFrame?.isMainFrame == false || isOurs(url) { return decisionHandler(.allow) }
             UIApplication.shared.open(url)
@@ -121,6 +128,34 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         webView.reload()
+    }
+
+    // MARK: Sign in with Google or Apple
+
+    private func isSignIn(_ url: URL) -> Bool {
+        (url.host?.hasSuffix(".supabase.co") ?? false) && url.path.hasPrefix("/auth/v1/authorize")
+    }
+
+    private func startSignIn(_ url: URL) {
+        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: "layoverlogbook") { [weak self] callback, error in
+            guard let self = self else { return }
+            self.signIn = nil
+            guard error == nil, let callback = callback else { return }   // cancelled: stay on the sign-in screen
+            // layoverlogbook://auth#access_token=... -> the app page reads the tokens like an email link
+            var parts = URLComponents(url: self.sites[0], resolvingAgainstBaseURL: false)!
+            parts.queryItems = [URLQueryItem(name: "signin", value: String(Int(Date().timeIntervalSince1970)))]
+            let got = URLComponents(url: callback, resolvingAgainstBaseURL: false)
+            parts.percentEncodedFragment = got?.percentEncodedFragment ?? got?.percentEncodedQuery   // tokens, or ?error=...
+            if let back = parts.url { DispatchQueue.main.async { self.web.load(URLRequest(url: back)) } }
+        }
+        session.presentationContextProvider = self
+        session.prefersEphemeralWebBrowserSession = false
+        signIn = session
+        session.start()
+    }
+
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        view.window ?? ASPresentationAnchor()
     }
 
     // MARK: Links that open a new window (target=_blank)

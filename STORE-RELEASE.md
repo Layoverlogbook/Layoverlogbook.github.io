@@ -93,6 +93,58 @@ App Store Connect → TestFlight. Install TestFlight on your iPhone to try it be
   > and a crew-only feed. Crew posts can be reported and authors blocked from the ··· menu
   > on each post. Accounts can be deleted in Notebook → Account and data → Delete account.
   > Pro is purchased on our website only; the app offers no purchase and no link to buy.
+  > Sign in with Apple is offered alongside Google sign-in.
+
+---
+
+## Sign in with Google and Apple
+
+Crew tap **Continue with Google** (or Apple) instead of typing an email and password. It
+works on the website, Android and iPhone. On the phone apps it opens the phone's own
+browser or Apple's secure sign-in sheet, because Google blocks sign-in inside apps.
+Crew who sign in this way still need an invite code to join the crew feed.
+
+The buttons stay hidden until you switch each one on in `config.js` (`login: { google: true }`).
+The **iPhone app only shows Google when Apple is on too**: App Store rule 4.8 requires Sign in
+with Apple in any app that offers Google sign-in.
+
+Supabase callback address (used below): `https://zzgtxastnmxzffygdkrg.supabase.co/auth/v1/callback`
+
+### Supabase, once for both
+Authentication → URL Configuration → Redirect URLs → add:
+- `https://layoverlogbook.com/**`
+- `https://layoverlogbook.github.io/**`
+- `layoverlogbook://auth`
+
+### Google (free, about 10 minutes)
+1. https://console.cloud.google.com → create a project called **Layover Logbook**.
+2. Google Auth Platform → **Branding**: app name Layover Logbook, your support email,
+   home page https://layoverlogbook.com, privacy https://layoverlogbook.com/privacy-policy.html,
+   terms https://layoverlogbook.com/terms.html, authorised domain `layoverlogbook.com`
+   and `supabase.co`.
+3. **Audience**: External → **Publish app** (so anyone can sign in, not only test users).
+4. **Clients** → Create client → Web application.
+   - Authorised JavaScript origins: `https://layoverlogbook.com`
+   - Authorised redirect URIs: the Supabase callback address above.
+5. Copy the Client ID and Client secret into Supabase → Authentication → Sign In / Providers →
+   **Google** → Enable → Save.
+6. In `config.js` set `google: true`.
+
+### Apple (needs the Apple Developer account)
+1. developer.apple.com → Certificates, IDs & Profiles → Identifiers → `com.layoverlogbook.app`
+   → tick **Sign in with Apple** → Save.
+2. Identifiers → + → **Services IDs** → identifier `com.layoverlogbook.web` → tick Sign in
+   with Apple → Configure: domain `zzgtxastnmxzffygdkrg.supabase.co`, return URL the
+   Supabase callback address above.
+3. Keys → + → tick Sign in with Apple → download the `.p8` file and note the Key ID.
+4. Supabase → Sign In / Providers → **Apple** → Enable. Client IDs: `com.layoverlogbook.web`.
+   Secret key: make it with the generator in Supabase's Apple guide
+   (https://supabase.com/docs/guides/auth/social-sign-in/auth-apple) from your Team ID,
+   Key ID and `.p8` file.
+5. In `config.js` set `apple: true`.
+
+**Put a reminder in your calendar:** Apple's secret key expires after 6 months. Make a new
+one with the same `.p8` file and paste it into Supabase before then, or Apple sign-in stops.
 
 ---
 

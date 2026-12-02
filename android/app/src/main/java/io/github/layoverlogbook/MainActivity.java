@@ -91,6 +91,9 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
                 String scheme = u.getScheme() == null ? "" : u.getScheme();
+                /* Google and Apple don't allow sign-in inside an app's WebView: use the phone's browser,
+                   which comes back to layoverlogbook://auth (see onNewIntent) */
+                if (isSignIn(u)) { openOutside(u); return true; }
                 if (scheme.equals("file") || isInside(u.getHost())) return false;
                 openOutside(u);
                 return true;
@@ -143,7 +146,8 @@ public class MainActivity extends Activity {
             web.restoreState(saved);
         } else {
             Uri link = getIntent() != null ? getIntent().getData() : null;
-            web.loadUrl(link != null && isInside(link.getHost()) ? link.toString() : SITES[0]);
+            String back = signInReturn(link);
+            web.loadUrl(back != null ? back : link != null && isInside(link.getHost()) ? link.toString() : SITES[0]);
         }
     }
 
@@ -235,6 +239,24 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Supabase's Google / Apple sign-in start page */
+    private boolean isSignIn(Uri u) {
+        String host = u.getHost(), path = u.getPath();
+        return host != null && path != null && host.endsWith(".supabase.co") && path.startsWith("/auth/v1/authorize");
+    }
+
+    /** layoverlogbook://auth#access_token=... from the browser: hand the tokens to the app page */
+    private String signInReturn(Uri link) {
+        if (link == null || !"layoverlogbook".equals(link.getScheme()) || !"auth".equals(link.getHost())) return null;
+        String frag = link.getEncodedFragment();
+        if (frag == null || frag.isEmpty()) {
+            String q = link.getEncodedQuery();   // errors can arrive as ?error=...
+            frag = q == null ? "" : q;
+        }
+        /* a new address so the page reloads and reads the tokens, even if it is already open */
+        return SITES[0] + "?signin=" + System.currentTimeMillis() + (frag.isEmpty() ? "" : "#" + frag);
+    }
+
     private boolean isInside(String host) {
         if (host == null) return false;
         for (String h : OUR_HOSTS) if (host.equals(h)) return true;
@@ -276,7 +298,9 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         Uri link = intent.getData();
-        if (link != null && isInside(link.getHost())) web.loadUrl(link.toString());
+        String back = signInReturn(link);
+        if (back != null) web.loadUrl(back);
+        else if (link != null && isInside(link.getHost())) web.loadUrl(link.toString());
     }
 
     @Override
