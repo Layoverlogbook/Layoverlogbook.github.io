@@ -1036,6 +1036,12 @@ body{font-family:var(--body);letter-spacing:0}
 b,strong{font-weight:700}
 h1{font-weight:800;font-size:2.5rem;line-height:.95}
 h2{font-weight:800;font-size:1.65rem;line-height:1;letter-spacing:.005em}
+.card > h2.has3d,.cardhead h2.has3d{display:flex;align-items:center;gap:8px}
+.h3d{width:2.6rem;height:2.6rem;flex:none;margin:-.45rem 0 -.45rem -.15rem;filter:drop-shadow(0 4px 5px rgba(19,35,63,.18));pointer-events:none}
+.empty3d{display:block;width:5.5rem;height:5.5rem;margin:0 auto 6px;filter:drop-shadow(0 6px 8px rgba(19,35,63,.18))}
+@media (prefers-reduced-motion:no-preference){.h3d,.empty3d{animation:bob3d 5s ease-in-out infinite}}
+@keyframes bob3d{50%{translate:0 -2px}}
+
 .big{font-weight:700;font-size:2rem;line-height:1;letter-spacing:.02em}
 .trio .big{font-size:1.75rem}.wallet .big{font-size:1.6rem}.fgnow .big{font-size:1.7rem}
 /* small figures read better in the body face */
@@ -1600,7 +1606,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v8.4</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v8.5</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -6068,6 +6074,34 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
   b.querySelector("a").href="https://layoverlogbook.com/app.html";
   b.querySelector("button").onclick=function(){ b.remove(); try{ sessionStorage.setItem("lay.movedNote","1"); }catch(e){} };
   document.body.appendChild(b);
+})();
+</script>
+<script>
+/* 3D pictures next to section headings (same set as the website, img3d/). Empty states get a bigger one. */
+(function(){
+  var M=[[/^(my roster|your roster|calendar|add your roster)/i,"roster"],
+    [/(fatigue|rest|7-day load|flight time limits|route check)/i,"moon"],
+    [/(money|allowance|cost of each|entries|summary|spending)/i,"coins"],
+    [/(crew|off together|follow|swap)/i,"crew"],
+    [/(free time|your plan|saved layovers|layover by layover|trip by trip|what fits)/i,"suitcase"],
+    [/(destinations|places i've been|city essentials|quick finds|around you|good areas)/i,"globe"],
+    [/(where are you|home base|based)/i,"pin"],
+    [/(connect your ai|new to the app)/i,"phone"],
+    [/(account|about and legal|notes)/i,"notebook"],
+    [/(news|headlines)/i,"news"]];
+  function pick(t){ for(var i=0;i<M.length;i++) if(M[i][0].test(t)) return M[i][1]; return null; }
+  function img(n,c){ var e=document.createElement("img"); e.src="img3d/"+n+".webp"; e.alt=""; e.className=c; e.width=e.height=100; e.decoding="async"; return e; }
+  function deco(root){
+    root.querySelectorAll(".card > h2, .cardhead h2").forEach(function(h){
+      if(h.dataset.d3) return; h.dataset.d3="1"; var t=h.textContent.trim(), n=pick(t); if(!n) return;
+      if(/^(no |nothing )/i.test(t)){ h.parentNode.insertBefore(img(n,"empty3d"),h); return; }
+      h.classList.add("has3d"); h.insertBefore(img(n,"h3d"),h.firstChild);
+    });
+  }
+  function go(){ deco(document);
+    new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++) for(var j=0;j<ms[i].addedNodes.length;j++){ var x=ms[i].addedNodes[j]; if(x.nodeType===1&&x.querySelector&&(x.tagName==="H2"||x.querySelector("h2"))) deco(x.parentNode||document); } })
+      .observe(document.body,{childList:true,subtree:true}); }
+  document.readyState==="loading"?document.addEventListener("DOMContentLoaded",go):go();
 })();
 </script>
 </html>
