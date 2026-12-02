@@ -876,7 +876,7 @@ button.leg{background:none;border:0;padding:0;color:inherit;font:inherit;text-al
 .vbadge{position:absolute;left:8px;bottom:8px;background:rgba(13,24,56,.78);color:#fff;border-radius:999px;padding:3px 10px;font-size:.8125rem;font-weight:600}
 
 /* ---- Roster check (Pro) ---- */
-.rc-wrap{display:grid;gap:16px}
+.rc-wrap{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 .rc-pair{display:grid;grid-template-columns:1fr 88px;gap:8px}
 .rc-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:520px){.rc-wrap .rc-grid2{grid-template-columns:1fr}}
@@ -2076,7 +2076,15 @@ body.touring .chat-root{display:none}
       </div>
 
       <div class="card" id="rcAddCard">
-        <div class="cardhead"><h2>Add your roster</h2></div>
+        <div class="cardhead"><h2 id="rcAddTitle">Add your roster</h2><span class="hint" id="rcmCount"></span></div>
+        <div id="rcMine" hidden>
+          <p class="tg-fromtoday" style="margin-top:0">This is the roster you uploaded on Today. The checks on this page use it.</p>
+          <div class="mr-monthnav" style="justify-content:center;margin-bottom:8px"><button type="button" class="mr-mbtn" id="rcmPrev" aria-label="Previous month">‹</button><b id="rcmLbl"></b><button type="button" class="mr-mbtn" id="rcmNext" aria-label="Next month">›</button></div>
+          <div id="rcmCal" class="mr"></div>
+          <div class="mr-daydet" id="rcmDay" hidden></div>
+          <div class="row" style="margin-top:10px"><button class="btn ghost" type="button" id="rcmNew">Upload a new roster</button></div>
+        </div>
+        <div id="rcUpWrap">
         <div class="rc-grid2">
           <label class="field"><span class="label">Roster month</span><input type="month" id="rcMonth"></label>
           <label class="field"><span class="label">Times on the roster are</span><select id="rcBasis"><option value="auto">Auto-detect</option><option value="local">Local time</option><option value="utc">UTC / GMT</option></select></label>
@@ -2087,6 +2095,7 @@ body.touring .chat-root{display:none}
           <button class="btn" type="button" id="rcRead" disabled>Read my roster</button>
           <button class="btn ghost" type="button" id="rcSample">See an example</button>
           <button class="btn ghost" type="button" id="rcAdd">Type a duty</button>
+        </div>
         </div>
         <p class="hint" id="rcMsg" role="status"></p>
         <p class="note">Hide your name and staff number. Pictures aren't stored.</p>
@@ -4681,10 +4690,30 @@ on("mrCal","click",e=>{ const b=e.target.closest("[data-mrday]"); if(!b) return;
 on("mrPrev","click",()=>{ const v=rosterView(); if(!v) return; const ms=mrMonths(v), i=ms.indexOf(mrMonth); if(i>0){ mrMonth=ms[i-1]; mrSel=null; drawMyRoster(); } });
 on("mrNext","click",()=>{ const v=rosterView(); if(!v) return; const ms=mrMonths(v), i=ms.indexOf(mrMonth); if(i<ms.length-1){ mrMonth=ms[i+1]; mrSel=null; drawMyRoster(); } });
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-mrview]"); if(!b) return; mrView=b.dataset.mrview; lsSet("lay.mrView",mrView); drawMyRoster(); });
+/* Rest > Roster check shows the same roster as Today, so there's no need to upload it twice */
+let rcUpOpen=false;
+function drawRestRoster(v){
+  const mine=$("rcMine"); if(!mine) return;
+  mine.hidden=!v; $("rcUpWrap").hidden=!!v&&!rcUpOpen;
+  $("rcAddTitle").textContent=v?"Your roster":"Add your roster";
+  $("rcmNew").textContent=rcUpOpen?"Cancel":"Upload a new roster";
+  const n=window.RosterCheck&&window.RosterCheck.result?window.RosterCheck.result.duties.length:0;
+  $("rcmCount").textContent=v&&n?n+" duties":"";
+  if(!v) return;
+  $("rcmCal").innerHTML=$("mrCal").innerHTML; $("rcmLbl").textContent=$("mrMonthLbl").textContent;
+  $("rcmPrev").disabled=$("mrPrev").disabled; $("rcmNext").disabled=$("mrNext").disabled;
+  const det=$("mrDay"), rd=$("rcmDay"), sel=!!(mrSel&&mrSel.slice(0,7)===mrMonth);
+  rd.hidden=!sel; rd.innerHTML=sel?det.innerHTML.replace(/<form class="mr-fix"[\s\S]*?<\/form>/,""):"";
+}
+on("rcmCal","click",e=>{ const b=e.target.closest("[data-mrday]"); if(!b) return; mrSel=mrSel===b.dataset.mrday?null:b.dataset.mrday; drawMyRoster(); });
+on("rcmPrev","click",()=>$("mrPrev").click());
+on("rcmNext","click",()=>$("mrNext").click());
+on("rcmNew","click",()=>{ rcUpOpen=!rcUpOpen; drawMyRoster(); if(rcUpOpen) $("rcUpWrap").scrollIntoView({behavior:"smooth",block:"center"}); });
+window.addEventListener("lay-roster",()=>{ rcUpOpen=false; });
 function drawMyRoster(){
   const v=rosterView();
   $("mrEmpty").hidden=!!v; $("mrBody").hidden=!v; $("mrBase").textContent=v?"Base "+apLabel(v.base):"";
-  if(!v) return;
+  if(!v){ drawRestRoster(null); return; }
   $("mrNow").innerHTML=`<small>Now, as per your roster</small><b>${esc(v.where)}</b>${v.detail?`<span>${esc(v.detail)}</span>`:""}`;
   const up=v.rows.filter(r=>!r.past).slice(0,8);
   const rowHTML=r=>{
@@ -4696,8 +4725,8 @@ function drawMyRoster(){
   $("mrList").innerHTML=up.length?up.map(rowHTML).join(""):`<li><span class="d"></span><div class="hint">No more duties on this roster. Upload your next one.</div></li>`;
   const cal=mrView!=="list";
   document.querySelectorAll("[data-mrview]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mrview===(cal?"cal":"list")));
-  $("mrList").hidden=cal; $("mrCal").hidden=!cal; $("mrMonthNav").hidden=!cal; if(!cal) $("mrDay").hidden=true;
-  if(cal) drawMrCalendar(v);
+  $("mrList").hidden=cal; $("mrCal").hidden=!cal; $("mrMonthNav").hidden=!cal;
+  drawMrCalendar(v); drawRestRoster(v); if(!cal) $("mrDay").hidden=true;
 }
 on("mrAdd","click",()=>$("mrFile").click()); on("mrNew","click",()=>$("mrFile").click());
 on("mrFile","change",async e=>{
