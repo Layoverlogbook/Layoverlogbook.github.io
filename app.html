@@ -1765,12 +1765,6 @@ body.touring .chat-root{display:none}
       <div id="mrCal"></div>
       <div class="mr-daydet" id="mrDay" hidden></div>
       <ul class="mr-list" id="mrList" hidden></ul>
-      <div class="picsheet" id="picSheet" hidden><div class="picbox" role="dialog" aria-label="Your roster picture">
-        <div class="row" style="justify-content:space-between;align-items:center"><b>Your roster picture</b><button class="btn ghost" type="button" id="picClose" aria-label="Close">✕</button></div>
-        <img id="picImg" alt="Your roster picture">
-        <div class="row"><button class="btn" type="button" id="picShare">Send…</button><button class="btn ghost" type="button" id="picSave">Save to phone</button></div>
-        <p class="hint">Send opens your phone's share menu: WhatsApp, Messages, Mail, AirDrop, Instagram or Save Image, your choice.</p>
-      </div></div>
       <label class="mr-name"><span>Name on your roster picture</span><input id="mrName" maxlength="40" placeholder="Your name (optional)" autocomplete="name"></label>
       <div class="row mr-acts">
         <button class="btn" type="button" id="mrPic">Roster picture</button>
@@ -6611,4 +6605,10 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
   document.readyState==="loading"?document.addEventListener("DOMContentLoaded",go):go();
 })();
 </script>
+      <div class="picsheet" id="picSheet" hidden><div class="picbox" role="dialog" aria-label="Your roster picture">
+        <div class="row" style="justify-content:space-between;align-items:center"><b>Your roster picture</b><button class="btn ghost" type="button" id="picClose" aria-label="Close">✕</button></div>
+        <img id="picImg" alt="Your roster picture">
+        <div class="row"><button class="btn" type="button" id="picShare">Send…</button><button class="btn ghost" type="button" id="picSave">Save to phone</button></div>
+        <p class="hint">Send opens your phone's share menu: WhatsApp, Messages, Mail, AirDrop, Instagram or Save Image, your choice.</p>
+      </div></div>
 </html>
