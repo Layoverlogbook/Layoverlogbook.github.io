@@ -245,6 +245,10 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             let share = UIActivityViewController(activityItems: [text], applicationActivities: nil)
             share.popoverPresentationController?.sourceView = view
             present(share, animated: true)
+        case "savePhoto":
+            // Save to phone: the roster picture goes straight into Photos
+            guard let b64 = body["data"] as? String, let data = Data(base64Encoded: b64), let img = UIImage(data: data) else { return }
+            UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
         case "location":
             // Ask once for "While using the app", so "near me" suggestions work on layovers.
             if location.authorizationStatus == .notDetermined { location.requestWhenInUseAuthorization() }

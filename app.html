@@ -622,6 +622,7 @@ a.btn{text-decoration:none}
 .mr-warn{margin:10px 0;padding:12px 14px;border-radius:14px;background:#FFF1F2;border:1.5px solid #D6293E;color:var(--ink)}.mr-warn ul{margin:6px 0;padding-left:18px}.mr-warn .linkbtn{text-align:left;color:#B0182C}
 .mr-name{display:grid;gap:4px;margin:10px 0 4px;font-size:.8125rem;color:var(--muted)}.mr-name input{font:inherit;font-size:1rem;color:var(--ink);padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card,#fff)}
 .picsheet{position:fixed;inset:0;z-index:90;background:rgba(10,16,30,.55);display:grid;place-items:center;padding:16px}.picsheet[hidden]{display:none}.picbox{background:var(--card,#fff);border-radius:20px;padding:14px;max-width:520px;width:100%;max-height:92vh;overflow:auto;display:grid;gap:10px}.picbox img{width:100%;border-radius:12px;border:1px solid var(--line)}
+.pichold{margin:0;padding:10px 12px;border-radius:12px;background:#FFF6DD;color:#5A4300;font-size:.9rem}
 .mr-move{gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}.mr-move .btn{padding:6px 12px;font-size:.8125rem}
 .mr-how{margin-top:10px;font-size:.8125rem;color:var(--muted)}.mr-how summary{cursor:pointer;font-weight:600;color:var(--ink)}.mr-how p{margin:6px 0 0;line-height:1.5}
 .mr-list .lg{display:block;font-family:var(--mono);font-size:.8125rem;font-weight:600;color:var(--ink);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4816,6 +4817,9 @@ function rosterDaysMap(v){
     const k=K(d.report);
     if(d.kind==="OFF") put(k,{type:"off",t1:"OFF",t2:"Day off",prio:1,det:"Day off"});
     else if(d.kind==="LEAVE") put(k,{type:"leave",t1:"LEAVE",t2:"Leave",prio:1,det:"Leave"});
+    else if(d.kind==="TRN"&&/^\d{3,5}-\d{1,3}$/.test(String(d.flights||"").trim())){ const c=String(d.flights).trim();
+      /* a special flight shown in the crew app by its code: keep the code as written, no times */
+      put(k,{type:"fly",t1:c,t2:"Special flight",t3:"",prio:2,det:`${c} · special flight, as shown on your crew roster.`}); }
     else if(d.kind==="SBY-A"||d.kind==="SBY-H"||d.kind==="TRN"){ const nm={"SBY-A":"Airport standby","SBY-H":"Home standby",TRN:"Training"}[d.kind];
       put(k,{type:"sby",t1:d.kind==="TRN"?"TRN":"SBY",t2:nm,t3:hm(d.report),prio:2,det:`${nm} · ${hm(d.report)}–${hm(d.release)} local`}); }
   });
@@ -5099,7 +5103,7 @@ on("mrPic","click",async()=>{
   const who=String(lsGet("lay.rosterName","")||"").trim();
   picName=(who?who.replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-")+"-roster":"my-roster")+".png";
   picBlob=await canvasBlob(c,"image/png"); if(picURL) URL.revokeObjectURL(picURL); picURL=URL.createObjectURL(picBlob);
-  $("picImg").src=picURL; $("picShare").hidden=false;
+  $("picImg").src=picURL; if($("picHold")) $("picHold").hidden=true; $("picShare").hidden=false;
   $("picSheet").hidden=false; document.body.classList.add("sheetOpen");
   /* buttons wired directly, so the tap goes straight to the share menu (iPhone only allows it straight from a tap) */
   $("picShare").onclick=sendPic; $("picSave").onclick=savePic; $("picClose").onclick=closePic;
@@ -5127,9 +5131,17 @@ document.addEventListener("click",e=>{
   }
   if(t.closest("#picSave")&&!$("picSave").onclick) savePic();
 });
-function savePic(){
+function savePic(e){
+  if(e){ e.preventDefault(); e.stopPropagation(); }
+  /* App Store app: straight into Photos */
+  const wk=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.layover;
+  if(wk){ const r=new FileReader(); r.onload=()=>{ wk.postMessage({type:"savePhoto",data:String(r.result).split(",")[1]}); toast("Saved to Photos."); }; r.readAsDataURL(picBlob); return; }
+  /* iPhone and iPad in the browser can't save to Photos from a page: press and hold is the one-tap way */
+  if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){
+    const h=$("picHold"); if(h){ h.hidden=false; h.scrollIntoView({behavior:"smooth",block:"nearest"}); } return; }
+  /* Android and computers: download straight away */
   const a=document.createElement("a"); a.href=picURL; a.download=picName; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),1000);
-  toast("Saved. On iPhone you can also press and hold the picture, then Save to Photos.");
+  toast("Saved to your phone.");
 }
 let swapBlob=null;
 async function openSwap(){
@@ -6060,7 +6072,7 @@ function barsToDuties(rects,words,text,R){
   if(ones.length){ const one=ones[0]; y0=one.y; off=col(one.x); }
   else { y0=rowy[0]||top-pitch*0.6; const wd=new Date(Date.UTC(Y,M-1,1)).getUTCDay(); off=/^S/.test((words.find(w=>/^[SM]$/.test(w.t))||{t:"S"}).t)?wd:(wd+6)%7; }
   const code=t=>{ const u=String(t).toUpperCase(); let m=u.match(/(\d{1,4})\s*C\b/)||u.match(/\b(\d{3,4})\b/);
-    if(/\b\d{4}-\d{2}\b/.test(u)) return {kind:"TRN"};
+    const sp=u.match(/\b(\d{4}-\d{2})\b/); if(sp) return {kind:"TRN",code:sp[1]};
     if(m&&!/\b(20\d\d)\b/.test(m[0])) return {kind:"FLY",n:+m[1]};
     if(/\bA?OFF\b|\bR?DO\b|\bADO\b/.test(u)) return {kind:"OFF"}; if(/\b(AL|LV|LEAVE)\b/.test(u)) return {kind:"LEAVE"};
     if(/\b(PSBY|HSBY|SBY)\b/.test(u)) return {kind:"SBY-H"}; if(/\bASBY\b/.test(u)) return {kind:"SBY-A"};
@@ -6080,7 +6092,7 @@ function barsToDuties(rects,words,text,R){
   const out=[];
   bars.forEach(b=>{
     if(b.kind!=="FLY"){ for(let d=b.first;d<=b.last;d++){ const all=b.kind==="OFF"||b.kind==="LEAVE";
-      out.push({kind:b.kind,flights:"",route:"",reportUtc:utc(d,all?0:8,0),lastOnUtc:null,releaseUtc:utc(d,all?23:16,all?59:0),blockMinutes:0,originUtcOffset:off3,destUtcOffset:off3,endsAtHomeBase:true,estimated:all?[]:["reportUtc","releaseUtc"]}); } return; }
+      out.push({kind:b.kind,flights:b.code||"",route:"",reportUtc:utc(d,all?0:8,0),lastOnUtc:null,releaseUtc:utc(d,all?23:16,all?59:0),blockMinutes:0,originUtcOffset:off3,destUtcOffset:off3,endsAtHomeBase:true,estimated:all?[]:["reportUtc","releaseUtc"]}); } return; }
     if(b.last>b.first) out.push(fly(b.first,air+b.n,false),fly(b.last,air+(b.n+1),true));
     else out.push(fly(b.first,air+b.n+"/"+air+(b.n+1),true));
   });
@@ -6627,6 +6639,7 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
         <div class="row" style="justify-content:space-between;align-items:center"><b>Your roster picture</b><button class="btn ghost" type="button" id="picClose" aria-label="Close">✕</button></div>
         <img id="picImg" alt="Your roster picture">
         <div class="row"><button class="btn" type="button" id="picShare">Send…</button><button class="btn ghost" type="button" id="picSave">Save to phone</button></div>
-        <p class="hint">Send opens your phone's share menu: WhatsApp, Messages, Mail, AirDrop, Instagram or Save Image, your choice.</p>
+        <p class="pichold" id="picHold" hidden><b>To save:</b> press and hold the picture above, then tap <b>Save to Photos</b>.</p>
+        <p class="hint">Send opens your phone's share menu: WhatsApp, Messages, Mail, AirDrop or Save Image, your choice.</p>
       </div></div>
 </html>
