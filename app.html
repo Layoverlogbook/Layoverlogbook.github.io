@@ -4716,7 +4716,7 @@ function legDayShift(l){ const a=new Date(+new Date(l.depUtc)+l.depOff*36e5).toI
 function legText(l){ const sh=legDayShift(l); return `${l.f} ${l.from||""} ${l.dep} → ${l.to||""} ${l.arr}${sh>0?" (+"+sh+")":sh<0?" ("+sh+")":""}`.replace(/\s+/g," "); }
 /* 07:55 -> 07:55a, 14:20 -> 02:20p (as crew write it) */
 function ap(hhmm){ const [h,m]=String(hhmm).split(":").map(Number); if(isNaN(h)) return hhmm; const h12=h%12||12; return String(h12).padStart(2,"0")+":"+String(m).padStart(2,"0")+(h<12?"a":"p"); }
-function legPair(l){ const sh=legDayShift(l); return ap(l.dep)+"|"+ap(l.arr)+(sh>0?"+1":""); }
+function legPair(l){ const sh=legDayShift(l); return l.dep+" | "+l.arr+(sh>0?"+1":""); }   /* 24-hour local times */
 function legShort(l){ const sh=legDayShift(l); return `${l.f.replace(/^[A-Z]{2}(?=\d)/,"")} ${l.dep}-${l.arr}${sh>0?"+"+sh:""}`; }
 const apName=c=>{ const d=DESTS.find(x=>x.code===c); return d?d.name:""; };
 const apLabel=c=>{ const n=apName(c); return n?`${c} ${n}`:c; };
