@@ -4817,11 +4817,12 @@ function rosterDaysMap(v){
     const k=K(d.report);
     if(d.kind==="OFF") put(k,{type:"off",t1:"OFF",t2:"Day off",prio:1,det:"Day off"});
     else if(d.kind==="LEAVE") put(k,{type:"leave",t1:"LEAVE",t2:"Leave",prio:1,det:"Leave"});
-    else if(d.kind==="TRN"&&/^\d{3,5}-\d{1,3}$/.test(String(d.flights||"").trim())){ const c=String(d.flights).trim();
+    else if((d.kind==="TRN"||d.kind==="SBY-A"||d.kind==="SBY-H")&&/^[A-Z0-9][A-Z0-9-]{1,11}$/i.test(String(d.flights||"").trim())){ const c=String(d.flights).trim();
       /* a special flight shown in the crew app by its code: keep the code as written, no times */
-      put(k,{type:"fly",t1:c,t2:"Special flight",t3:"",prio:2,det:`${c} · special flight, as shown on your crew roster.`}); }
+      const sp=/^\d/.test(c), nm2=sp?"Special flight":{"SBY-A":"Airport standby","SBY-H":"Home standby",TRN:"Training"}[d.kind];
+      put(k,{type:sp?"fly":"sby",codeRef:d.reportUtc,t1:c,t2:nm2,t3:"",prio:2,det:`${c} · ${nm2.toLowerCase()}, as shown on your crew roster.`}); }
     else if(d.kind==="SBY-A"||d.kind==="SBY-H"||d.kind==="TRN"){ const nm={"SBY-A":"Airport standby","SBY-H":"Home standby",TRN:"Training"}[d.kind];
-      put(k,{type:"sby",t1:d.kind==="TRN"?"TRN":"SBY",t2:nm,t3:hm(d.report),prio:2,det:`${nm} · ${hm(d.report)}–${hm(d.release)} local`}); }
+      put(k,{type:"sby",codeRef:d.reportUtc,t1:d.kind==="TRN"?"TRN":"SBY",t2:nm,t3:hm(d.report),prio:2,det:`${nm} · ${hm(d.report)}–${hm(d.release)} local`}); }
   });
   /* a flight is shown on the day it departs (local), like the crew app: a 00:15 departure reported the evening before is on the next day */
   const DK=d=>{ const l=d.legs&&d.legs[0]; return l&&l.depUtc?new Date(+new Date(l.depUtc)+(+l.depOff||0)*36e5).toISOString().slice(0,10):K(d.report); };
@@ -4880,6 +4881,7 @@ function drawMrCalendar(v,fat=mrView==="fat",calId="mrCal",dayId="mrDay"){
     const rs=window.RosterCheck&&window.RosterCheck.rules();
     const fatBox=fat&&e&&(e.fp>0||e.breach)?`<div class="mr-fat ${e.est?"":e.breach||e.band==="High"?"bad":e.band==="Moderate"?"mid":""}"><b>${e.fp>0?`Fatigue ${e.est?"~":""}${e.fp} points · ${esc(e.band)}`:"Limit check"}</b>${e.est?`<span>Your crew roster shows no report time for this day, so these points use typical times and aren't a real check. Add the times in Full roster check for an exact result.</span>`:""}${rs?`<span>Limits: ${esc(rs.regulator||rs.name)}</span>`:""}${(e.breach||[]).map(t=>`<span>⚠ ${esc(t)}</span>`).join("")}${(e.flags||[]).map(t=>`<span>+ ${esc(t)}</span>`).join("")}</div>`:"";
     det.innerHTML=`<b>${esc(new Date(mrSel+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"}))}</b>${esc(e&&e.det?e.det:"At base, "+apLabel(v.base)).replace(/\n/g,"<br>")}`+fatBox
+      +(e&&e.codeRef&&dayId==="mrDay"?`<form class="row mr-fno mr-code" data-ref="${esc(e.codeRef)}"><label class="hint" for="mrCode">Your crew roster shows a code here, such as 7468-01? Type it and it shows exactly as written.</label><input id="mrCode" maxlength="12" autocapitalize="characters" placeholder="7468-01" style="max-width:130px"><button class="btn" type="submit">Save</button></form>`:"")
       +(e&&e.dutyRef&&dayId==="mrDay"?`<div class="row mr-move"><span class="hint">Flight on the wrong day?</span><button class="btn ghost" type="button" data-mvday="-1" data-ref="${esc(e.dutyRef)}">‹ Day before</button><button class="btn ghost" type="button" data-mvday="1" data-ref="${esc(e.dutyRef)}">Day after ›</button></div>`
         +((!(e.legs&&e.legs.length)||e.fnoGuess)&&!/\//.test(e.dutyFlights||"")?`<form class="row mr-fno" data-ref="${esc(e.dutyRef)}" data-old="${esc(e.dutyFlights)}"><label class="hint" for="mrFno">Wrong flight number? Your crew app may only show the trip number.</label><input id="mrFno" value="${esc(e.dutyFlights)}" maxlength="8" autocapitalize="characters" style="max-width:120px"><button class="btn" type="submit">Save</button></form>`:""):"")
       +(e&&e.fix?`<form class="mr-fix" data-fixf="${esc(e.fix)}"><label class="label" for="mrFixIn">Airports for ${esc(e.fix)}</label><div class="row"><input id="mrFixIn" value="${esc(e.route)}" placeholder="e.g. DOH-LHR" autocapitalize="characters" maxlength="15"><button class="btn" type="submit">Save</button></div><span class="hint">Your fix helps every crew member who flies ${esc(e.fix.split("/")[0])}.</span></form>`:""); }
@@ -4894,6 +4896,10 @@ on("mrDay","click",e=>{
   }
 });
 on("mrDay","submit",e=>{
+  const cf=e.target.closest(".mr-code");
+  if(cf){ e.preventDefault(); e.stopImmediatePropagation(); const v=cf.querySelector("input").value.trim();
+    if(!v){ toast("Type the code from your crew roster."); return; }
+    if(window.RosterCheck&&window.RosterCheck.setDutyCode(cf.dataset.ref,v)){ drawMyRoster(); toast("Saved: "+v.toUpperCase()+"."); } return; }
   const f=e.target.closest(".mr-fno"); if(!f) return; e.preventDefault(); e.stopImmediatePropagation();
   const nf=f.querySelector("input").value.toUpperCase().replace(/\s/g,""), m=nf.match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})$/);
   if(!m){ toast("Type a flight number like QR817."); return; }
@@ -6487,6 +6493,10 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
   /* The crew roster drew a flight on the wrong day (e.g. a return that signs off just after midnight):
      move it, and its legs, by whole days. It is then kept where the crew member put it. */
   /* The return flight number was a guess (outbound + 1) and doesn't exist: use the one that does */
+  setDutyCode(reportUtc,code){
+    const d=roster.find(x=>x.reportUtc===reportUtc&&x.kind!=="FLY"&&x.kind!=="OFF"); if(!d) return false;
+    d.flights=String(code||"").trim().toUpperCase(); d.estimated=(d.estimated||[]); save(); run(); return true;
+  },
   renameFlight(oldF,newF,reportUtc){
     let n=0; roster.forEach(d=>{ if(d.kind!=="FLY"||(reportUtc&&d.reportUtc!==reportUtc)) return; const fs=String(d.flights||"").split("/");
       const i=fs.findIndex(f=>f.toUpperCase().replace(/\s/g,"")===oldF); if(i<0) return; fs[i]=newF; d.flights=fs.join("/"); delete d.legs; n++; });
