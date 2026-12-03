@@ -5828,8 +5828,25 @@ function renderRules(){
 }
 function setCustom(k,v){ (custom[ruleId]=custom[ruleId]||{})[k]=v; save(); run(); }
 
+/* A turnaround (out and back to the same airport, e.g. DOH-DMM-DOH) needs two flight numbers. Readers
+   sometimes give only the first (QR1150): add the way back (QR1151) so both legs and their times show. */
+function fixTurnarounds(){
+  let n=0;
+  roster.forEach(d=>{
+    if(d.kind!=="FLY") return; const fs=String(d.flights||"").split("/").filter(Boolean); if(fs.length!==1) return;
+    const c=String(d.route||"").toUpperCase().split("-").map(x=>x.trim()).filter(Boolean);
+    const m=fs[0].toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})$/); if(!m) return;
+    const turn=c.length===3&&c[0]===c[2]&&c[1]!==c[0]; if(!turn) return;
+    const pre=m[1]||"QR"; d.flights=pre+(+m[2])+"/"+pre+(+m[2]+1); delete d.legs; n++;
+  });
+  /* DOH-DMM-DOH-DMM-DOH for a two-flight turnaround is the same trip twice: DOH-DMM-DOH */
+  roster.forEach(d=>{ if(d.kind!=="FLY") return; const fs=String(d.flights||"").split("/").filter(Boolean), c=String(d.route||"").toUpperCase().split("-").filter(Boolean);
+    if(fs.length===2&&c.length===5&&c[0]===c[2]&&c[2]===c[4]&&c[1]===c[3]){ d.route=c.slice(0,3).join("-"); delete d.legs; n++; } });
+  if(n) save();
+  return n;
+}
 function run(){
-  const R=rules();
+  const R=rules(); fixTurnarounds();
   el("rcResults").hidden=!roster.length; el("rcReport").hidden=!roster.length;
   if(!roster.length){ result=null; return; }
   roster.forEach((d,i)=>d.id=i);
@@ -6301,7 +6318,9 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
     roster.forEach(d=>{
       if(d.kind!=="FLY"||d.routeSource==="crew") return;
       const fs=String(d.flights||"").split("/").map(nf).filter(Boolean), legs=fs.map(f=>map[f]); if(!fs.length||legs.some(l=>!l)) return;
-      const codes=[]; legs.forEach(l=>l.split("-").forEach(c=>{ if(codes[codes.length-1]!==c) codes.push(c); }));
+      /* one airport pair per flight: a lookup can return a flight's whole out-and-back (DOH-DMM-DOH) */
+      const codes=[]; legs.forEach((l,i)=>{ const p=l.split("-").filter(Boolean); const seg=fs.length>1&&p.length>2?(i===0?p.slice(0,2):[codes[codes.length-1],p[p.length-1]]):p;
+        seg.forEach(c=>{ if(c&&codes[codes.length-1]!==c) codes.push(c); }); });
       const r=codes.join("-"); if(r===d.route&&!(d.estimated||[]).includes("route")) return;
       d.route=r; d.endsAtHomeBase=codes[codes.length-1]===base; d.estimated=(d.estimated||[]).filter(x=>x!=="route"); d.routeSource="lookup"; n++;
     });
