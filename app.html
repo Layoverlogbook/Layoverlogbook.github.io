@@ -619,6 +619,7 @@ a.btn{text-decoration:none}
 .mr-rp{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:inherit;cursor:pointer}
 .mr-rp span{font-size:.8125rem;color:var(--muted)}
 .mr-rp.pro{border-color:#B5126C}
+.mr-warn{margin:10px 0;padding:12px 14px;border-radius:14px;background:#FFF1F2;border:1.5px solid #D6293E;color:var(--ink)}.mr-warn ul{margin:6px 0;padding-left:18px}.mr-warn .linkbtn{text-align:left;color:#B0182C}
 .mr-move{gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}.mr-move .btn{padding:6px 12px;font-size:.8125rem}
 .mr-how{margin-top:10px;font-size:.8125rem;color:var(--muted)}.mr-how summary{cursor:pointer;font-weight:600;color:var(--ink)}.mr-how p{margin:6px 0 0;line-height:1.5}
 .mr-list .lg{display:block;font-family:var(--mono);font-size:.8125rem;font-weight:600;color:var(--ink);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1763,6 +1764,7 @@ body.touring .chat-root{display:none}
         <button class="linkbtn" type="button" data-pro-go="rest|roster">Full roster check</button>
       </div>
     </div>
+    <div class="mr-warn" id="mrWarn" hidden></div>
     <p class="hint" id="mrMsg" role="status"></p>
     <div class="mr-readpick" id="mrReadPick" hidden>
       <b>How should we read your roster?</b>
@@ -4754,6 +4756,35 @@ function rosterView(){
 }
 /* Keep the top card on the roster's destination. It only moves when the roster moves on,
    so a city you pick yourself with Change stays until your next trip. */
+/* Safety check: the days your crew roster shows are the truth. If adding flight times would put a flight
+   on another day, on a day off, or make a layover impossible, the day is flagged here instead of being
+   shown as if it were right. */
+function rosterChecks(){
+  const R=window.RosterCheck, res=R&&R.result; if(!res) return [];
+  const rules=R.rules(), off=+rules.homeOffset||0, ds=res.duties, out=[];
+  const dk=t=>new Date(t+off*36e5).toISOString().slice(0,10);
+  const depDay=d=>{ const l=d.legs&&d.legs[0]; return l&&l.depUtc?new Date(+new Date(l.depUtc)+(+l.depOff||0)*36e5).toISOString().slice(0,10):dk(d.report); };
+  const offDays=new Set(ds.filter(d=>d.kind==="OFF"||d.kind==="LEAVE").map(d=>dk(d.report+6*36e5)));
+  const fly=ds.filter(d=>d.kind==="FLY");
+  const nice=k=>new Date(k+"T12:00:00Z").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+  fly.forEach((d,i)=>{
+    const k=depDay(d);
+    if(offDays.has(k)) out.push({k,t:`${nice(k)}: ${d.flights||"a flight"} falls on a day off.`});
+    if(d.barDay&&!d.dayFixed){ const diff=Math.round((Date.parse(k)-Date.parse(d.barDay))/864e5);
+      /* allowed: same day, or the day before for a return that signs off after midnight */
+      if(diff!==0&&!(diff===-1&&d.endsAtHomeBase!==false)) out.push({k,t:`${nice(k)}: ${d.flights||"a flight"} moved from ${nice(d.barDay)} on your roster.`}); }
+    const prev=fly[i-1];
+    if(prev&&prev.endsAtHomeBase===false){ const rest=(d.report-prev.release)/36e5;
+      if(rest<10) out.push({k,t:`${nice(k)}: only ${Math.max(0,Math.round(rest*10)/10)} h between ${prev.flights||"the flight out"} and ${d.flights||"the flight back"}.`}); }
+  });
+  return out;
+}
+function drawRosterChecks(){
+  const el2=$("mrWarn"); if(!el2) return; const w=rosterChecks();
+  el2.hidden=!w.length;
+  el2.innerHTML=w.length?`<b>Check ${w.length===1?"this day":"these days"} against your crew app</b><ul>${w.map(x=>`<li><button class="linkbtn" type="button" data-mrjump="${x.k}">${esc(x.t)}</button></li>`).join("")}</ul><span class="hint">Tap a day, then use Day before / Day after or fix the flight number.</span>`:"";
+}
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-mrjump]"); if(!b) return; mrSel=b.dataset.mrjump; mrMonth=mrSel.slice(0,7); if(mrView==="list") mrView="cal"; drawMyRoster(); const d=$("mrDay"); if(d) d.scrollIntoView({behavior:"smooth",block:"center"}); });
 function followRoster(v){
   const t=v&&v.target; window.rosterTarget=t||""; if(!t||!window.appReady) return;
   if(state.dest&&state.dest.code===t) return;
@@ -4890,7 +4921,7 @@ function drawMyRoster(){
   const v=rosterView();
   $("mrEmpty").hidden=!!v; $("mrBody").hidden=!v; $("mrBase").textContent=v?"Base "+apLabel(v.base):"";
   if(!v){ drawRestRoster(null); return; }
-  followRoster(v);
+  followRoster(v); drawRosterChecks();
   $("mrNow").innerHTML=`<small>Now, as per your roster</small><b>${esc(v.where)}</b>${v.detail?`<span>${esc(v.detail)}</span>`:""}`;
   const up=v.rows.filter(r=>!r.past).slice(0,8);
   const rowHTML=r=>{
