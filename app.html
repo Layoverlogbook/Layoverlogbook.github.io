@@ -4776,8 +4776,10 @@ function rosterDaysMap(v){
     else if(d.kind==="SBY-A"||d.kind==="SBY-H"||d.kind==="TRN"){ const nm={"SBY-A":"Airport standby","SBY-H":"Home standby",TRN:"Training"}[d.kind];
       put(k,{type:"sby",t1:d.kind==="TRN"?"TRN":"SBY",t2:nm,t3:hm(d.report),prio:2,det:`${nm} · ${hm(d.report)}–${hm(d.release)} local`}); }
   });
+  /* a flight is shown on the day it departs (local), like the crew app: a 00:15 departure reported the evening before is on the next day */
+  const DK=d=>{ const l=d.legs&&d.legs[0]; return l&&l.depUtc?new Date(+new Date(l.depUtc)+(+l.depOff||0)*36e5).toISOString().slice(0,10):K(d.report); };
   fly.forEach((d,i)=>{
-    const c=codes(d), k=K(d.report), from=c[0]||"", to=c[c.length-1]||"";
+    const c=codes(d), k=DK(d), from=c[0]||"", to=c[c.length-1]||"";
     const guess=(d.estimated||[]).includes("route"), noTime=(d.estimated||[]).includes("reportUtc"), q=guess?"?":"";
     if(!c.length){ put(k,{type:"fly",t1:(d.flights||"Flight").split("/")[0].replace(/^[A-Z]{2}(?=\d)/,""),t2:"Tap: add airports",t3:"",flights:d.flights||"",prio:3,det:`${d.flights||"Flight"} · airports not known yet`,fix:d.flights||"",route:""}); return; }
     const away=d.endsAtHomeBase===false, back=from!==base&&to===base, turn=!away&&from===base&&c.length>2;
@@ -4788,13 +4790,13 @@ function rosterDaysMap(v){
       det:(noTime?`${d.flights||"Flight"} · ${c.map(apLabel).join(" → ")}`:det)+legLines+(guess?"\nAirports are a best guess: tap Fix airports if they're wrong.":"")+(noTime?"\nTimes are estimated: your crew app showed none.":""),fix:d.flights||"",route:c.join("-")});
     if(away){
       const next=fly.slice(i+1).find(x=>x.report>d.release); if(!next) return;
-      let kk=addDays(k,1); const endK=K(next.report);
+      let kk=addDays(k,1); const endK=DK(next);
       for(let g=0;kk<endK&&g<12;g++,kk=addDays(kk,1)) put(kk,{type:"lay",t1:to+q,t2:(apName(to)||"Layover")+q,prio:2,det:`Layover in ${apLabel(to)} · next ${next.flights||"flight"} reports ${hm(next.report,next.originUtcOffset)} local on ${local(next.report,next.originUtcOffset).toISOString().slice(0,10)}`});
     }
   });
   /* fatigue points and limit breaches, per day */
   ds.forEach(d=>{
-    if(!(d.fatigue>0)) return; const k=K(d.report), e=map[k]; if(!e) return;
+    if(!(d.fatigue>0)) return; const k=d.kind==="FLY"&&typeof DK==="function"?DK(d):K(d.report), e=map[k]; if(!e) return;
     if(!(e.fp>=d.fatigue)){ e.fp=d.fatigue; e.band=d.fatigueBand; e.flags=d.flags||[]; e.est=(d.estimated||[]).includes("reportUtc"); }
   });
   (res.issues||[]).filter(i=>i.sev==="breach"&&i.day).forEach(i=>{ const e=map[i.day]||(map[i.day]={type:"home",t1:"",prio:0,det:"At base"}); (e.breach=e.breach||[]).push(i.title); });
@@ -5930,14 +5932,17 @@ async function basicRead(){
   let T; try{ T=await loadTess(); }catch(e){ msg("Normal reading needs a connection the first time it's used. Try again online."); return; }
   const worker=await T.createWorker("eng"); const words=[]; let text="";
   try{
+    const pix=[];
     for(let i=0;i<files.length;i++){ const {data}=await worker.recognize(files[i]); text+="\n"+(data.text||"");
+      try{ const bmp=await createImageBitmap(files[i]); const c=document.createElement("canvas"); c.width=bmp.width; c.height=bmp.height; const g=c.getContext("2d",{willReadFrequently:true}); g.drawImage(bmp,0,0);
+        const im=g.getImageData(0,0,c.width,c.height); pix[i]=(x,y)=>{ x=Math.round(x); y=Math.round(y); if(x<0||y<0||x>=im.width||y>=im.height) return [255,255,255]; const o=(y*im.width+x)*4; return [im.data[o],im.data[o+1],im.data[o+2]]; }; }catch(e){}
       (data.words||[]).forEach(w=>words.push({t:String(w.text||"").trim(),x:(w.bbox.x0+w.bbox.x1)/2,x0:w.bbox.x0,y:w.bbox.y0,h:Math.max(1,w.bbox.y1-w.bbox.y0),img:i})); }
   } finally { try{ await worker.terminate(); }catch(e){} if(btn) btn.disabled=!files.length; }
-  const duties=parseBasic(words,text,rules());
+  const duties=parseBasic(words,text,rules(),pix);
   handleRead(200,{duties,basic:true});
   if(duties.length) msg((sink?`Read ${roster.length} duties with normal reading.`:`Found ${roster.length} duties with normal reading.`)+" Check them: for a more accurate roster, use AI reading.");
 }
-function parseBasic(words,text,R){
+function parseBasic(words,text,R,pix){
   const MON=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"], pad=n=>String(n).padStart(2,"0");
   let ym=el("rcMonth").value;
   const mm=String(text).toUpperCase().match(/\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.?\s+(20\d\d)\b/);
@@ -5949,14 +5954,41 @@ function parseBasic(words,text,R){
     let m=u.match(/^0*(\d{1,4})C$/)||u.match(/^0*(\d{3,4})$/); if(m){ const n=+m[1]; if(!m[0].endsWith("C")&&n>=2000&&n<=2099) return null; return n?{kind:"FLY",n}:null; }
     if(/^(OFF|AOFF|DO|ADO|RDO)$/.test(u)) return {kind:"OFF"}; if(/^(AL|LV|LEAVE)$/.test(u)) return {kind:"LEAVE"};
     if(/^(PSBY|HSBY|SBY)$/.test(u)) return {kind:"SBY-H"}; if(u==="ASBY") return {kind:"SBY-A"};
-    if(/^(TRN|CRM|SEP|GRD)$/.test(u)) return {kind:"TRN"}; return null; };
-  const day={};   /* day of month -> duty code */
-  /* calendar pictures: put each code in the cell of the nearest day number above it */
-  const anchors=words.filter(w=>/^\d{1,2}$/.test(w.t)&&+w.t>=1&&+w.t<=dim);
+    if(/^(TRN|CRM|SEP|GRD)$/.test(u)) return {kind:"TRN"};
+    if(/^\d{4}-\d{2}$/.test(String(t).trim())) return {kind:"TRN"};   /* course codes such as 7468-01 */
+    return null; };
+  const day={};   /* day of month -> duty code (span: number of days its bar covers) */
+  /* Day numbers of this month only: read row by row and accept them in order 1, 2, 3… so the greyed
+     days of the months before and after are skipped. */
+  const nums=words.filter(w=>/^\d{1,2}$/.test(w.t)&&+w.t>=1&&+w.t<=31);
+  const anchors=[];
+  [...new Set(words.map(w=>w.img))].forEach(img=>{
+    const ns=nums.filter(w=>w.img===img).sort((a,b)=>a.y-b.y), rows=[];
+    ns.forEach(w=>{ const r=rows.find(r=>Math.abs(r.y-w.y)<w.h*1.2); if(r) r.ws.push(w); else rows.push({y:w.y,ws:[w]}); });
+    let exp=anchors.length?+anchors[anchors.length-1].t+1:1;
+    rows.forEach(r=>r.ws.sort((a,b)=>a.x-b.x).forEach(w=>{ const v=+w.t; if(v>=exp&&v<=exp+2&&v<=dim){ anchors.push(Object.assign(w,{row:r})); exp=v+1; } }));
+  });
+  const rowsOf=img=>[...new Set(anchors.filter(a=>a.img===img).map(a=>a.row))].sort((a,b)=>a.y-b.y);
+  const isBar=p=>p[2]>110&&p[2]-p[0]>60&&p[2]-p[1]>20;   /* the blue trip bar */
   words.forEach(w=>{ const c=code(w.t); if(!c) return;
-    let best=null, bs=1e9; anchors.forEach(a=>{ if(a.img!==w.img||a===w) return; const dy=w.y-a.y; if(dy<-4||dy>a.h*8) return;
-      const sc2=dy+2.5*Math.abs(w.x0-a.x0); if(sc2<bs){ bs=sc2; best=a; } });
-    if(best&&!day[+best.t]) day[+best.t]=c; });
+    const rows=rowsOf(w.img).filter(r=>r.y<=w.y+4); const row=rows[rows.length-1]; if(!row) return;
+    const cells=row.ws.filter(a=>anchors.includes(a)); if(!cells.length) return;
+    let first=null, last=null;
+    if(c.kind==="FLY"&&pix&&pix[w.img]){
+      /* follow the bar left and right from the label to see which days it covers */
+      /* start just outside the label (its white text would stop the scan); a few pixels of white = the gap between two bars */
+      const g=pix[w.img], y=w.y+w.h/2, wx1=w.x0, wx2=w.x0+2*(w.x-w.x0), on=x=>isBar(g(x,y))||isBar(g(x,w.y+w.h*0.15))||isBar(g(x,w.y+w.h*0.85));
+      let xs=wx1, xe=wx2, gap=0;
+      for(let x=wx1-2;x>0;x-=1){ if(on(x)){ xs=x; gap=0; } else if(++gap>4) break; }
+      gap=0; for(let x=wx2+2;x<wx2+4000;x+=1){ if(on(x)){ xe=x; gap=0; } else if(++gap>4) break; }
+      const pitch=cells.length>1?(cells[cells.length-1].x-cells[0].x)/(cells.length-1):w.h*6;
+      const cov=cells.filter(a=>a.x>=xs-pitch*0.15&&a.x<=xe+pitch*0.15);
+      if(cov.length){ first=+cov[0].t; last=+cov[cov.length-1].t; }
+    }
+    if(first==null){ let best=null, bd=1e9; cells.forEach(a=>{ const d=Math.abs(a.x-w.x); if(d<bd){ bd=d; best=a; } }); if(best) first=last=+best.t; }
+    if(first==null||day[first]) return;
+    day[first]=Object.assign({},c,{last});
+  });
   /* list pictures: a line with a date such as "3 Dec" and a code */
   if(Object.keys(day).length<3) String(text).split(/\n/).forEach(line=>{
     const d=line.match(/\b(\d{1,2})\s*(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)/i); if(!d) return;
@@ -5968,9 +6000,11 @@ function parseBasic(words,text,R){
   days.forEach(d=>{ if(used.has(d)) return; const c=day[d]; used.add(d);
     if(c.kind!=="FLY"){ const allDay=c.kind==="OFF"||c.kind==="LEAVE";
       out.push({kind:c.kind,flights:"",route:"",reportUtc:utc(d,allDay?0:8,0),lastOnUtc:null,releaseUtc:utc(d,allDay?23:16,allDay?59:0),blockMinutes:0,originUtcOffset:off,destUtcOffset:off,endsAtHomeBase:true,estimated:allDay?[]:["reportUtc","releaseUtc"]}); return; }
-    /* the same trip number again within 6 days = the last day of that trip */
-    const end=days.find(e=>e>d&&e-d<=6&&!used.has(e)&&day[e].kind==="FLY"&&day[e].n===c.n);
-    if(end){ used.add(end); out.push(fly(d,air+c.n,false),fly(end,air+(c.n+1),true)); }
+    /* A bar that runs over a week wraps to the next row and shows its number again: the same number within
+       6 days is the same trip, so its last day is the trip's last day. */
+    let end=c.last&&c.last>d?c.last:null;
+    days.forEach(e=>{ if(e>d&&e-d<=6&&!used.has(e)&&day[e].kind==="FLY"&&day[e].n===c.n&&(end==null||e>=end-0)){ used.add(e); end=Math.max(end||0,day[e].last||e); } });
+    if(end){ out.push(fly(d,air+c.n,false),fly(end,air+(c.n+1),true)); }
     else if(c.n>=1000) out.push(fly(d,air+c.n+"/"+air+(c.n+1),true));   /* regional numbers: out and back the same day */
     else out.push(fly(d,air+c.n,false),fly(Math.min(dim,d+1),air+(c.n+1),true));
   });
@@ -6176,12 +6210,27 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
     };
     const REPORT_OLD=75*60e3;   /* duties placed by the older rule: their first departure was report + 75 min */
     const RC_BASE=()=>{ try{ return (rules().homeBase||"").toUpperCase(); }catch(e){ return ""; } };
+    /* Out and back with a short sit (the bar only runs into the next day because sign-off is after midnight):
+       one turnaround duty, e.g. QR1108/QR1109 DOH-BAH-DOH. */
+    for(let i=0;i<roster.length;i++){ const a=roster[i]; if(a.kind!=="FLY"||a.dayFixed) continue;
+      const b=roster.slice(i+1).find(x=>x.kind==="FLY"); if(!b||b.dayFixed) continue;
+      const fa=String(a.flights||"").split("/").map(nf), fb=String(b.flights||"").split("/").map(nf); if(fa.length!==1||fb.length!==1) continue;
+      const ma=fa[0].match(/^([A-Z0-9]{2})(\d+)$/), mb=fb[0].match(/^([A-Z0-9]{2})(\d+)$/); if(!ma||!mb||ma[1]!==mb[1]||+mb[2]!==+ma[2]+1) continue;
+      const la=map[fa[0]], lb=map[fb[0]]; if(!la||!lb) continue;
+      const dayA=a.barDay||new Date(+new Date(a.reportUtc)+REPORT_OLD+la.depOff*H).toISOString().slice(0,10);
+      const depA=at(dayA,la.dep,la.depOff), arrA=depA+la.block*60e3; let depB=at(dayA,lb.dep,lb.depOff); while(depB<arrA) depB+=864e5;
+      const dayB=b.barDay||new Date(+new Date(b.reportUtc)+REPORT_OLD+lb.depOff*H).toISOString().slice(0,10);
+      if(depB-arrA>4*H||Date.parse(dayB)-Date.parse(dayA)>864e5) continue;
+      const ca=String(a.route||"").toUpperCase().split("-").filter(Boolean), cb=String(b.route||"").toUpperCase().split("-").filter(Boolean);
+      a.flights=fa[0]+"/"+fb[0]; a.route=[ca[0]||"",ca[ca.length-1]||cb[0]||"",cb[cb.length-1]||ca[0]||""].filter(Boolean).join("-");
+      a.endsAtHomeBase=true; a.barDay=dayA; a.estimated=(a.estimated||[]).concat(["reportUtc"]); delete a.legs; roster.splice(roster.indexOf(b),1);
+    }
     const plan=[]; const all=roster.map(d=>({d,rep:+new Date(d.reportUtc),rel:+new Date(d.releaseUtc)})).sort((a,b)=>a.rep-b.rep);
     all.forEach((x,i)=>{
       const d=x.d; if(d.kind!=="FLY"||d.dayFixed||!(guessT(d)||(d.timesSource==="schedule"&&d.barRule!==2))) return;
       const legs=String(d.flights||"").split("/").map(nf).filter(Boolean).map(f=>map[f]); if(!legs.length||legs.some(l=>!l)) return;
       /* the day the crew calendar shows this duty on */
-      const day=d.barDay||new Date(x.rep+(d.timesSource==="schedule"?REPORT_OLD:0)+legs[0].depOff*H).toISOString().slice(0,10);
+      const day=d.barDay||new Date(x.rep+REPORT_OLD+legs[0].depOff*H).toISOString().slice(0,10);
       d.barDay=day;
       /* The crew calendar shows a trip's last day on the day you sign off (Doha time). A return that lands
          just before midnight and signs off after it is drawn on the next day, so it really left the day before. */
