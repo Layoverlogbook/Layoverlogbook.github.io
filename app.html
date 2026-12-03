@@ -5975,6 +5975,8 @@ function handleRead(status,j){
     if(r.status===429){ msg(sink?"You've read 10 rosters today. Try again tomorrow.":"You've read 10 rosters today. Try again tomorrow, or type duties in."); return; }
     if(r.status===401){ msg("Sign in again to continue."); return; }
     if(r.status===503){ msg("Reading roster pictures isn't switched on yet. You can type duties in for now."); return; }
+    /* the reading service itself failed (not the picture): say so, and the free read is given back */
+    if(j&&j.error==="ai_error"||r.status===502){ msg("Roster reading isn't working on our side right now. Your picture is fine and this try didn't count. Please try again later."); return; }
     if(j&&j.error==="too_long"){ msg("That's a lot of roster at once. Upload one or two screenshots at a time."); return; }
     if(!r.ok||!j||!Array.isArray(j.duties)){ msg(sink?"Couldn't read that roster. Try again, or use a screenshot of the list view of your roster.":"Couldn't read that roster. Try a clearer screenshot, or type the duties in."); return; }
     if(!j.duties.length){ msg(j.notRoster?"That doesn't look like a roster. Upload a screenshot of your roster's duties.":"No duties found in that picture. Check it's your roster and try again."); return; }
