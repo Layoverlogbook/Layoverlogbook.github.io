@@ -647,7 +647,13 @@ a.btn{text-decoration:none}
 .mr-cal .t3{font-family:var(--mono);font-size:.5625rem;font-weight:600;color:var(--ink);opacity:.8}
 .mr-cal .lgc{display:block;font-family:var(--mono);font-size:.5625rem;line-height:1.2;white-space:nowrap;overflow:hidden;opacity:.92;letter-spacing:-.01em}
 .mr-cal .lgc b{font-weight:700}
-.mr-cal .lgc.fno{font-weight:700;color:#E8B93A;margin-top:2px}
+.mr-cal .lgc.fno{font-weight:700;color:#E8B93A;margin-top:1px}
+/* squarer boxes: tighter lines, and flight times sized to the box so they are never cut off */
+.mr-cal .cell{padding:3px 3px 4px;gap:0;min-height:58px;container-type:inline-size}
+.mr-cal .n{font-size:.625rem;line-height:1.1}
+.mr-cal .t1{font-size:.6875rem;line-height:1.15}
+.mr-cal .t2{font-size:.5rem;line-height:1.15}
+.mr-cal .lgc{font-size:min(.5625rem,15.5cqw);line-height:1.12;letter-spacing:-.03em;overflow:visible}
 .mr-cal .fly{background:#13213A;color:#fff}.mr-cal .fly .n,.mr-cal .fly .t2,.mr-cal .fly .t3{color:#C9D3E6;opacity:1}
 .mr-cal .lay{background:#DCE6FA}.mr-cal .home{background:#E7ECF5}
 .mr-cal .off{background:#D9F2E4}.mr-cal .off .t1{color:#13774A}
@@ -5032,7 +5038,7 @@ setTimeout(drawMyRoster,0); setInterval(()=>{ if(!$("tab-today").hidden) drawMyR
 function rosterCanvas(){
   const v=rosterView(); if(!v) return null;
   const map=rosterDaysMap(v), months=mrMonths(v); if(!months.length) return null;
-  const W=1240, pad=48, gap=8, cw=Math.floor((W-pad*2-gap*6)/7), ch=232, head=210, foot=90, mHead=70, wdH=40;
+  const W=1240, pad=48, gap=8, cw=Math.floor((W-pad*2-gap*6)/7), ch=194, head=210, foot=90, mHead=70, wdH=40;
   const blocks=months.map(m=>{ const f=new Date(m+"-01T00:00:00Z"), dim=new Date(Date.UTC(f.getUTCFullYear(),f.getUTCMonth()+1,0)).getUTCDate(), lead=(f.getUTCDay()+6)%7; return {m,f,dim,lead,rows:Math.ceil((lead+dim)/7)}; });
   const H=head+blocks.reduce((a,b)=>a+mHead+wdH+b.rows*(ch+gap)+20,0)+foot;
   const c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d");
@@ -5056,21 +5062,21 @@ function rosterCanvas(){
       g.fillStyle=col3[0]; rr(x,yy,cw,ch,14); g.fill();
       const red=false, amb=false;   /* the roster picture is for sharing (family, swaps): no fatigue on it */
       if(red||amb){ g.lineWidth=6; g.strokeStyle=red?"#D6293E":"#E89B1C"; rr(x+3,yy+3,cw-6,ch-6,12); g.stroke(); }
-      g.fillStyle=col3[2]; g.font=F(700,22); g.fillText(String(n),x+12,yy+30);
+      g.fillStyle=col3[2]; g.font=F(700,20); g.fillText(String(n),x+12,yy+27);
       if(false&&e&&(e.fp>0||e.breach)){ const lab=e.est?"~"+(e.fp||0)+" pts":(e.breach?"! ":"")+(e.fp>0?e.fp+" pts":"limit"); g.font=F(800,17,true); const w=g.measureText(lab).width+14;
         g.fillStyle=red?"#D6293E":amb?"#E89B1C":"rgba(0,0,0,.25)"; rr(x+cw-w-8,yy+10,w,26,7); g.fill(); g.fillStyle="#fff"; g.fillText(lab,x+cw-w-1,yy+29); }
       if(e){
-        g.fillStyle=col3[1]; g.font=F(800,e.t1.length>4?26:32,true); g.fillText(fit(e.t1,cw-20),x+12,yy+72);
-        g.fillStyle=col3[2]; g.font=F(500,18); if(e.t2) g.fillText(fit(e.t2,cw-20),x+12,yy+100);
+        g.fillStyle=col3[1]; g.font=F(800,e.t1.length>4?24:29,true); g.fillText(fit(e.t1,cw-20),x+12,yy+60);
+        g.fillStyle=col3[2]; g.font=F(500,16); if(e.t2) g.fillText(fit(e.t2,cw-20),x+12,yy+82);
         if(e.type==="fly"&&e.legs&&e.legs.length){
           /* every leg: flight number, departs-lands (local); more than 3 legs: first two and the last */
           g.font=F(700,16,true);
-          if(e.legs.length<=2){ let ly2=yy+128; e.legs.forEach(l=>{ g.save(); g.fillStyle="#E8B93A"; g.fillText(fit(l.f,cw-20),x+12,ly2); g.restore(); ly2+=19;
-            g.fillText(fit(legPair(l),cw-20),x+12,ly2); ly2+=24; }); }
-          else { const ls=e.legs.length>4?e.legs.slice(0,4):e.legs; ls.forEach((l,j)=>g.fillText(fit(legShort(l),cw-20),x+12,yy+130+j*24)); }
+          if(e.legs.length<=2){ let ly2=yy+108; g.font=F(700,15,true); e.legs.forEach(l=>{ g.save(); g.fillStyle="#E8B93A"; g.fillText(fit(l.f,cw-20),x+12,ly2); g.restore(); ly2+=18;
+            g.fillText(fit(legPair(l),cw-18),x+12,ly2); ly2+=22; }); }
+          else { const ls=e.legs.length>4?e.legs.slice(0,4):e.legs; ls.forEach((l,j)=>g.fillText(fit(legShort(l),cw-20),x+12,yy+108+j*20)); }
         }
-        else if(e.type==="fly"){ g.font=F(600,16,true); (e.flights||"").split("/").slice(0,3).forEach((f,j)=>g.fillText(fit(f+(j===0&&e.t3?" · "+e.t3:""),cw-20),x+12,yy+130+j*22)); }
-        else if(e.t3){ g.font=F(600,17,true); g.fillText(e.t3,x+12,yy+128); }
+        else if(e.type==="fly"){ g.font=F(600,16,true); (e.flights||"").split("/").slice(0,3).forEach((f,j)=>g.fillText(fit(f+(j===0&&e.t3?" · "+e.t3:""),cw-20),x+12,yy+108+j*20)); }
+        else if(e.t3){ g.font=F(600,16,true); g.fillText(e.t3,x+12,yy+106); }
       }
     }
     y+=B.rows*(ch+gap)+20;
