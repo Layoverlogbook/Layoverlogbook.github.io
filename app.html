@@ -5103,16 +5103,23 @@ on("mrPic","click",async()=>{
   $("picSheet").hidden=false; document.body.classList.add("sheetOpen");
 });
 const closePic=()=>{ $("picSheet").hidden=true; document.body.classList.remove("sheetOpen"); };
-on("picClose","click",closePic);
-on("picSheet","click",e=>{ if(e.target.id==="picSheet") closePic(); });
-/* Send: the phone's own share menu, with every app (WhatsApp, Messages, Mail, AirDrop, Save Image…) */
-on("picShare","click",async()=>{
-  try{ await navigator.share({files:[new File([picBlob],picName,{type:"image/png"})]}); }catch(e){ if(e&&e.name!=="AbortError") toast("Couldn't open the share menu. Use Save instead."); }
+/* The preview sits at the end of the page, so its buttons are handled here (they don't exist yet when this runs) */
+document.addEventListener("click",e=>{
+  const t=e.target; if(!t.closest) return;
+  if(t.id==="picSheet"||t.closest("#picClose")){ closePic(); return; }
+  if(t.closest("#picShare")){
+    /* Send: the phone's own share menu, with every app (WhatsApp, Messages, Mail, AirDrop, Save Image…).
+       Called straight from the tap, as iPhone requires. */
+    try{ navigator.share({files:[new File([picBlob],picName,{type:"image/png"})]}).catch(err=>{ if(err&&err.name!=="AbortError") toast("Couldn't open the share menu. Use Save to phone instead."); }); }
+    catch(err){ toast("Couldn't open the share menu. Use Save to phone instead."); }
+    return;
+  }
+  if(t.closest("#picSave")) savePic();
 });
-on("picSave","click",()=>{
+function savePic(){
   const a=document.createElement("a"); a.href=picURL; a.download=picName; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),1000);
   toast("Saved. On iPhone you can also press and hold the picture, then Save to Photos.");
-});
+}
 let swapBlob=null;
 async function openSwap(){
   if(!DB.cloud){ toast("Sign in first to post in the swap group."); openAccountScreen("signin"); return; }
