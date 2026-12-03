@@ -615,6 +615,10 @@ a.btn{text-decoration:none}
 .mr-list .r{font-weight:600}
 .mr-list .c{display:block;font-size:.8125rem;color:var(--muted);margin-top:2px}
 .mr-fno{gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}.mr-fno .hint{flex-basis:100%}
+.mr-readpick{display:grid;gap:8px;margin:10px 0;padding:12px;border-radius:16px;background:var(--surface-2,#f1f3f8)}
+.mr-rp{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:inherit;cursor:pointer}
+.mr-rp span{font-size:.8125rem;color:var(--muted)}
+.mr-rp.pro{border-color:#B5126C}
 .mr-move{gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}.mr-move .btn{padding:6px 12px;font-size:.8125rem}
 .mr-how{margin-top:10px;font-size:.8125rem;color:var(--muted)}.mr-how summary{cursor:pointer;font-weight:600;color:var(--ink)}.mr-how p{margin:6px 0 0;line-height:1.5}
 .mr-list .lg{display:block;font-family:var(--mono);font-size:.8125rem;font-weight:600;color:var(--ink);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1760,6 +1764,11 @@ body.touring .chat-root{display:none}
       </div>
     </div>
     <p class="hint" id="mrMsg" role="status"></p>
+    <div class="mr-readpick" id="mrReadPick" hidden>
+      <b>How should we read your roster?</b>
+      <button class="mr-rp" type="button" data-readmode="basic"><b>Normal reading</b><span>Free. Reads the text on your phone. Check the result.</span></button>
+      <button class="mr-rp pro" type="button" data-readmode="ai"><b>AI reading <span class="probadge">PRO</span></b><span>A better, more accurate roster: trips, layovers, flight numbers and dates read for you. Your first AI reading is free.</span></button>
+    </div>
     <input type="file" id="mrFile" accept="image/*" multiple hidden>
     <p class="note" style="margin:0">Hide your name and staff number first. Pictures aren't stored.</p>
   </div>
@@ -2140,7 +2149,8 @@ body.touring .chat-root{display:none}
         <button type="button" class="rc-drop" id="rcDrop"><b>Tap to add roster screenshots</b>PNG or JPG, up to 4 pictures<div class="rc-thumbs" id="rcThumbs"></div></button>
         <input type="file" id="rcFile" accept="image/*" multiple hidden>
         <div class="row">
-          <button class="btn" type="button" id="rcRead" disabled>Read my roster</button>
+          <button class="btn" type="button" id="rcRead" disabled>AI reading · more accurate</button>
+          <button class="btn ghost" type="button" id="rcReadBasic" disabled>Normal reading · free</button>
           <button class="btn ghost" type="button" id="rcSample">See an example</button>
           <button class="btn ghost" type="button" id="rcAdd">Type a duty</button>
         </div>
@@ -4283,7 +4293,7 @@ function applyPlan(){
     if(Plan.paywall){
       const i=Plan.info||{};
       $("planName").innerHTML=pro?'Pro <span class="probadge">PRO</span>':"Free";
-      $("planLine").textContent=!pro?"Pro unlocks Money and allowance tracking, the full crew feed and Connect your AI. Roster check, Off together and the fatigue dashboard are free."
+      $("planLine").textContent=!pro?"Pro unlocks AI roster reading (more accurate), Money and allowance tracking, the full crew feed and Connect your AI. Normal roster reading, roster check, Off together and the fatigue dashboard are free."
         :i.cancel_at?`Your Pro plan ends on ${fmtDay(i.cancel_at)}.`
         :i.status==="past_due"?"Your last payment didn't go through. Update your card to keep Pro."
         :i.period_end?`Renews on ${fmtDay(i.period_end)}.`:"Everything is unlocked.";
@@ -4893,11 +4903,14 @@ function drawMyRoster(){
   $("mrList").hidden=cal; $("mrCal").hidden=!cal; $("mrMonthNav").hidden=!cal;
   drawMrCalendar(v); drawRestRoster(v); if(!cal) $("mrDay").hidden=true;
 }
-on("mrAdd","click",()=>$("mrFile").click()); on("mrNew","click",()=>$("mrFile").click());
+let mrMode="ai";
+const mrPick=()=>{ const b=$("mrReadPick"); b.hidden=!b.hidden; if(!b.hidden) b.scrollIntoView({behavior:"smooth",block:"nearest"}); };
+on("mrAdd","click",mrPick); on("mrNew","click",mrPick);
+on("mrReadPick","click",e=>{ const b=e.target.closest("[data-readmode]"); if(!b) return; mrMode=b.dataset.readmode; $("mrReadPick").hidden=true; $("mrFile").click(); });
 on("mrFile","change",async e=>{
   const list=[...e.target.files]; e.target.value=""; if(!list.length||!window.RosterCheck) return;
   $("mrAdd").disabled=true;
-  try{ await RosterCheck.readFiles(list,(t,spin)=>{ $("mrMsg").innerHTML=(spin?'<span class="rc-spin"></span>':"")+esc(t); }); }
+  try{ await RosterCheck.readFiles(list,(t,spin)=>{ $("mrMsg").innerHTML=(spin?'<span class="rc-spin"></span>':"")+esc(t); },mrMode); }
   finally{ $("mrAdd").disabled=false; drawMyRoster(); }
 });
 /* The uploaded roster becomes your layover history: every night-stop is saved as a layover, so the fatigue
@@ -5903,6 +5916,66 @@ async function shrink(file){
   return out;
 }
 const canRead=()=>true;
+/* Normal reading (free, no AI): the phone itself reads the text in the picture (Tesseract). It finds the day
+   numbers and duty codes such as 029C, 1150C, OFF or TRN and puts each code on its day; times and airports then
+   come from the flight schedule. Less accurate than AI reading: layovers and flight numbers are partly guessed. */
+let tessP=null;
+function loadTess(){ return tessP||(tessP=new Promise((ok,no)=>{ if(window.Tesseract) return ok(window.Tesseract);
+  const sc=document.createElement("script"); sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+  sc.onload=()=>ok(window.Tesseract); sc.onerror=()=>{ tessP=null; no(new Error("load")); }; document.head.appendChild(sc); })); }
+async function basicRead(){
+  if(!files.length) return;
+  const btn=el("rcReadBasic"); if(btn) btn.disabled=true;
+  msg("Reading your roster on this phone (normal reading)… this can take up to a minute.",true);
+  let T; try{ T=await loadTess(); }catch(e){ msg("Normal reading needs a connection the first time it's used. Try again online."); return; }
+  const worker=await T.createWorker("eng"); const words=[]; let text="";
+  try{
+    for(let i=0;i<files.length;i++){ const {data}=await worker.recognize(files[i]); text+="\n"+(data.text||"");
+      (data.words||[]).forEach(w=>words.push({t:String(w.text||"").trim(),x:(w.bbox.x0+w.bbox.x1)/2,x0:w.bbox.x0,y:w.bbox.y0,h:Math.max(1,w.bbox.y1-w.bbox.y0),img:i})); }
+  } finally { try{ await worker.terminate(); }catch(e){} if(btn) btn.disabled=!files.length; }
+  const duties=parseBasic(words,text,rules());
+  handleRead(200,{duties,basic:true});
+  if(duties.length) msg((sink?`Read ${roster.length} duties with normal reading.`:`Found ${roster.length} duties with normal reading.`)+" Check them: for a more accurate roster, use AI reading.");
+}
+function parseBasic(words,text,R){
+  const MON=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"], pad=n=>String(n).padStart(2,"0");
+  let ym=el("rcMonth").value;
+  const mm=String(text).toUpperCase().match(/\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.?\s+(20\d\d)\b/);
+  if(!ym&&mm) ym=mm[2]+"-"+pad(MON.indexOf(mm[1])+1);
+  if(!ym){ const n=new Date(); ym=n.getFullYear()+"-"+pad(n.getMonth()+1); }
+  const Y=+ym.slice(0,4), M=+ym.slice(5,7), dim=new Date(Date.UTC(Y,M,0)).getUTCDate();
+  const air=(typeof myAirline==="function"&&myAirline()[0])||"QR", off=+R.homeOffset||0;
+  const code=t=>{ if(/:/.test(t)) return null; const u=t.toUpperCase().replace(/[^A-Z0-9]/g,"");
+    let m=u.match(/^0*(\d{1,4})C$/)||u.match(/^0*(\d{3,4})$/); if(m){ const n=+m[1]; if(!m[0].endsWith("C")&&n>=2000&&n<=2099) return null; return n?{kind:"FLY",n}:null; }
+    if(/^(OFF|AOFF|DO|ADO|RDO)$/.test(u)) return {kind:"OFF"}; if(/^(AL|LV|LEAVE)$/.test(u)) return {kind:"LEAVE"};
+    if(/^(PSBY|HSBY|SBY)$/.test(u)) return {kind:"SBY-H"}; if(u==="ASBY") return {kind:"SBY-A"};
+    if(/^(TRN|CRM|SEP|GRD)$/.test(u)) return {kind:"TRN"}; return null; };
+  const day={};   /* day of month -> duty code */
+  /* calendar pictures: put each code in the cell of the nearest day number above it */
+  const anchors=words.filter(w=>/^\d{1,2}$/.test(w.t)&&+w.t>=1&&+w.t<=dim);
+  words.forEach(w=>{ const c=code(w.t); if(!c) return;
+    let best=null, bs=1e9; anchors.forEach(a=>{ if(a.img!==w.img||a===w) return; const dy=w.y-a.y; if(dy<-4||dy>a.h*8) return;
+      const sc2=dy+2.5*Math.abs(w.x0-a.x0); if(sc2<bs){ bs=sc2; best=a; } });
+    if(best&&!day[+best.t]) day[+best.t]=c; });
+  /* list pictures: a line with a date such as "3 Dec" and a code */
+  if(Object.keys(day).length<3) String(text).split(/\n/).forEach(line=>{
+    const d=line.match(/\b(\d{1,2})\s*(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)/i); if(!d) return;
+    const n=+d[1]; if(n<1||n>dim||day[n]) return; const c=line.split(/\s+/).map(code).find(Boolean); if(c) day[n]=c; });
+  const utc=(d,h,m)=>new Date(Date.UTC(Y,M-1,d,h,m)-off*36e5).toISOString().replace(/\.\d+Z$/,"Z");
+  const EST=["reportUtc","releaseUtc","lastOnUtc","route","blockMinutes"];
+  const fly=(d,flights,back)=>({kind:"FLY",flights,route:"",reportUtc:utc(d,8,0),lastOnUtc:null,releaseUtc:utc(d,18,0),blockMinutes:0,originUtcOffset:off,destUtcOffset:off,endsAtHomeBase:back,estimated:EST.slice()});
+  const out=[], used=new Set(), days=Object.keys(day).map(Number).sort((a,b)=>a-b);
+  days.forEach(d=>{ if(used.has(d)) return; const c=day[d]; used.add(d);
+    if(c.kind!=="FLY"){ const allDay=c.kind==="OFF"||c.kind==="LEAVE";
+      out.push({kind:c.kind,flights:"",route:"",reportUtc:utc(d,allDay?0:8,0),lastOnUtc:null,releaseUtc:utc(d,allDay?23:16,allDay?59:0),blockMinutes:0,originUtcOffset:off,destUtcOffset:off,endsAtHomeBase:true,estimated:allDay?[]:["reportUtc","releaseUtc"]}); return; }
+    /* the same trip number again within 6 days = the last day of that trip */
+    const end=days.find(e=>e>d&&e-d<=6&&!used.has(e)&&day[e].kind==="FLY"&&day[e].n===c.n);
+    if(end){ used.add(end); out.push(fly(d,air+c.n,false),fly(end,air+(c.n+1),true)); }
+    else if(c.n>=1000) out.push(fly(d,air+c.n+"/"+air+(c.n+1),true));   /* regional numbers: out and back the same day */
+    else out.push(fly(d,air+c.n,false),fly(Math.min(dim,d+1),air+(c.n+1),true));
+  });
+  return out.sort((a,b)=>+new Date(a.reportUtc)-+new Date(b.reportUtc));
+}
 async function readRoster(){
   if(!canRead()){ openPro(); return; }
   if(!CLOUD_ON){ msg("Reading pictures needs the online version of the app. You can still type duties in."); return; }
@@ -5972,7 +6045,9 @@ setTimeout(resumeJob,1500);
 function handleRead(status,j){
   {
     const r={status,ok:status>=200&&status<300};
-    if(r.status===429){ msg(sink?"You've read 10 rosters today. Try again tomorrow.":"You've read 10 rosters today. Try again tomorrow, or type duties in."); return; }
+    if(r.status===429){
+      if(typeof Plan!=="undefined"&&Plan.paywall&&!Plan.pro){ msg("You've used your free AI reading. AI reading, for a more accurate roster, is part of Pro. Normal reading stays free."); if(window.rosterFreeUsed) window.rosterFreeUsed(); if(typeof openPro==="function") setTimeout(openPro,600); return; }
+      msg("You've used your 10 AI readings this month. Normal reading is still free, or type duties in."); return; }
     if(r.status===401){ msg("Sign in again to continue."); return; }
     if(r.status===503){ msg("Reading roster pictures isn't switched on yet. You can type duties in for now."); return; }
     /* the reading service itself failed (not the picture): say so, and the free read is given back */
@@ -6034,9 +6109,10 @@ function init(){
   el("rcFile").addEventListener("change",e=>{
     files=[...e.target.files].slice(0,4);
     el("rcThumbs").innerHTML=files.map(f=>`<img src="${URL.createObjectURL(f)}" alt="Roster page">`).join("");
-    el("rcDrop").classList.toggle("has",files.length>0); el("rcRead").disabled=!files.length;
+    el("rcDrop").classList.toggle("has",files.length>0); el("rcRead").disabled=!files.length; el("rcReadBasic").disabled=!files.length;
   });
   el("rcRead").addEventListener("click",readRoster);
+  el("rcReadBasic").addEventListener("click",()=>basicRead().catch(()=>msg("Couldn't read that roster. Try a clearer screenshot, or type the duties in.")));
   el("rcSample").addEventListener("click",()=>{ if(isLocked()){ openPro(); return; }
     ruleId="qatar"; roster=RC.SAMPLE.map(d=>({...d})); save(); renderRules(); viewMonth=null; selDay=null; run();
     msg("Loaded a sample Doha-based November roster."); el("rcResults").scrollIntoView({behavior:"smooth"}); });
@@ -6181,7 +6257,7 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
   },
   get result(){ return result; }, get ruleId(){ return ruleId; },
   /* Read roster pictures from elsewhere (the Today card). say(text,busy) gets the progress messages. */
-  async readFiles(list,say){ files=[...list].slice(0,4); sink=say||null; try{ await readRoster(); }finally{ sink=null; files=[]; el("rcThumbs").innerHTML=""; el("rcDrop").classList.remove("has"); el("rcRead").disabled=true; } }};
+  async readFiles(list,say,mode){ files=[...list].slice(0,4); sink=say||null; try{ if(mode==="basic") await basicRead().catch(()=>msg("Couldn't read that roster. Try a clearer screenshot, or use AI reading.")); else await readRoster(); }finally{ sink=null; files=[]; el("rcThumbs").innerHTML=""; el("rcDrop").classList.remove("has"); el("rcRead").disabled=true; } }};
 })();
 
 </script>
