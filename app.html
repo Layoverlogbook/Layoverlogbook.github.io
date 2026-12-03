@@ -5925,11 +5925,97 @@ let tessP=null;
 function loadTess(){ return tessP||(tessP=new Promise((ok,no)=>{ if(window.Tesseract) return ok(window.Tesseract);
   const sc=document.createElement("script"); sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
   sc.onload=()=>ok(window.Tesseract); sc.onerror=()=>{ tessP=null; no(new Error("load")); }; document.head.appendChild(sc); })); }
+/* Crew calendars (e.g. the Qatar Airways crew app) show duties as coloured bars with white text, which
+   text reading on its own gets wrong. So: find the blue (trip) and grey (OFF/AOFF/REST) bars by colour,
+   read just the text inside each bar (turned into dark text on white), and get the days from where the bar
+   sits in the calendar grid. */
+function findBars(get,W,H){
+  const kind=(r,g,b)=>b>110&&b-r>60&&b-g>20?"blue":Math.abs(r-g)<12&&Math.abs(g-b)<12&&r>80&&r<175?"grey":null;
+  const rects=[];
+  for(let y=0;y<H;y+=2){
+    let x=0; while(x<W){ const p=get(x,y), k=kind(p[0],p[1],p[2]); if(!k){ x++; continue; }
+      const a=x; while(x<W){ const q=get(x,y); if(kind(q[0],q[1],q[2])!==k) break; x++; } const b=x-1; if(b-a<10) continue;
+      let hit=false;
+      rects.forEach(R=>{ if(R.k===k&&R.y2>=y-4&&!(b<R.x1-3||a>R.x2+3)&&(b-a>=50||(a>=R.x1-3&&b<=R.x2+3))){ R.y2=y; hit=true; if(b-a>=50){ R.x1=Math.min(R.x1,a); R.x2=Math.max(R.x2,b); } } });
+      if(!hit&&b-a>=50) rects.push({x1:a,x2:b,y1:y,y2:y,k});
+    }
+  }
+  return rects.filter(R=>R.y2-R.y1>=18&&R.y2-R.y1<=120);
+}
+function barsToDuties(rects,words,text,R){
+  const MON=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"], pad=n=>String(n).padStart(2,"0");
+  let ym=el("rcMonth").value; const mm=String(text).toUpperCase().match(/\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.?\s+(20\d\d)\b/);
+  if(!ym&&mm) ym=mm[2]+"-"+pad(MON.indexOf(mm[1])+1); if(!ym){ const n=new Date(); ym=n.getFullYear()+"-"+pad(n.getMonth()+1); }
+  const Y=+ym.slice(0,4), M=+ym.slice(5,7), dim=new Date(Date.UTC(Y,M,0)).getUTCDate();
+  const L=Math.min(...rects.map(r=>r.x1)), Rx=Math.max(...rects.map(r=>r.x2)), cw=(Rx-L)/7, col=x=>Math.max(0,Math.min(6,Math.floor((x-L)/cw)));
+  const top=Math.min(...rects.map(r=>r.y1)), bot=Math.max(...rects.map(r=>r.y2));
+  /* rows of day numbers (a number can come out stuck to the envelope icon, e.g. 109 for 10) */
+  const nums=words.filter(w=>/^\d{1,3}[A-Za-z%]*$/.test(w.t)&&w.y>top-cw*2&&w.y<bot).sort((a,b)=>a.y-b.y), rowy=[];
+  nums.forEach(w=>{ if(!rowy.length||w.y-rowy[rowy.length-1]>cw*0.35) rowy.push(w.y); });
+  const gaps=rowy.slice(1).map((y,i)=>y-rowy[i]).filter(g=>g>cw*0.9).sort((a,b)=>a-b);
+  const pitch=gaps.length?gaps[Math.floor(gaps.length/2)]:cw*1.45;
+  /* the day 1 of the month: its column tells which weekday the grid starts on */
+  const ones=nums.filter(w=>w.t==="1"); let y0, off;
+  if(ones.length){ const one=ones[0]; y0=one.y; off=col(one.x); }
+  else { y0=rowy[0]||top-pitch*0.6; const wd=new Date(Date.UTC(Y,M-1,1)).getUTCDay(); off=/^S/.test((words.find(w=>/^[SM]$/.test(w.t))||{t:"S"}).t)?wd:(wd+6)%7; }
+  const code=t=>{ const u=String(t).toUpperCase(); let m=u.match(/(\d{1,4})\s*C\b/)||u.match(/\b(\d{3,4})\b/);
+    if(/\b\d{4}-\d{2}\b/.test(u)) return {kind:"TRN"};
+    if(m&&!/\b(20\d\d)\b/.test(m[0])) return {kind:"FLY",n:+m[1]};
+    if(/\bA?OFF\b|\bR?DO\b|\bADO\b/.test(u)) return {kind:"OFF"}; if(/\b(AL|LV|LEAVE)\b/.test(u)) return {kind:"LEAVE"};
+    if(/\b(PSBY|HSBY|SBY)\b/.test(u)) return {kind:"SBY-H"}; if(/\bASBY\b/.test(u)) return {kind:"SBY-A"};
+    if(/\b(TRN|CRM|SEP|GRD)\b/.test(u)) return {kind:"TRN"}; return null; };
+  const bars=[];
+  rects.forEach(r=>{ const c=code(r.t||""); if(!c) return; const k=Math.floor((r.y1-y0+10)/pitch);
+    const days=[0,1,2,3,4,5,6].filter(ci=>{ const cx=L+cw*(ci+0.5); return cx>=r.x1&&cx<=r.x2; }).map(ci=>k*7+ci-off+1).filter(d=>d>=1&&d<=dim);
+    if(days.length) bars.push(Object.assign(c,{first:days[0],last:days[days.length-1]})); });
+  bars.sort((a,b)=>a.first-b.first);
+  /* a trip that wraps to the next row shows its number again on the next day */
+  for(let i=0;i<bars.length;i++){ const a=bars[i]; if(a.kind!=="FLY") continue;
+    const j=bars.findIndex((b,jj)=>jj>i&&b.kind==="FLY"&&b.n===a.n&&b.first===a.last+1); if(j>0){ a.last=bars[j].last; bars.splice(j,1); i--; } }
+  const air=(typeof myAirline==="function"&&myAirline()[0])||"QR", off3=+R.homeOffset||0;
+  const utc=(d,h,m)=>new Date(Date.UTC(Y,M-1,d,h,m)-off3*36e5).toISOString().replace(/\.\d+Z$/,"Z");
+  const EST=["reportUtc","releaseUtc","lastOnUtc","route","blockMinutes"];
+  const fly=(d,flights,back)=>({kind:"FLY",flights,route:"",reportUtc:utc(d,8,0),lastOnUtc:null,releaseUtc:utc(d,18,0),blockMinutes:0,originUtcOffset:off3,destUtcOffset:off3,endsAtHomeBase:back,estimated:EST.slice()});
+  const out=[];
+  bars.forEach(b=>{
+    if(b.kind!=="FLY"){ for(let d=b.first;d<=b.last;d++){ const all=b.kind==="OFF"||b.kind==="LEAVE";
+      out.push({kind:b.kind,flights:"",route:"",reportUtc:utc(d,all?0:8,0),lastOnUtc:null,releaseUtc:utc(d,all?23:16,all?59:0),blockMinutes:0,originUtcOffset:off3,destUtcOffset:off3,endsAtHomeBase:true,estimated:all?[]:["reportUtc","releaseUtc"]}); } return; }
+    if(b.last>b.first) out.push(fly(b.first,air+b.n,false),fly(b.last,air+(b.n+1),true));
+    else out.push(fly(b.first,air+b.n+"/"+air+(b.n+1),true));
+  });
+  return out.sort((a,b)=>+new Date(a.reportUtc)-+new Date(b.reportUtc));
+}
+async function readBars(T){
+  const all=[]; const R=rules();
+  for(const f of files){
+    const bmp=await createImageBitmap(f); const W=bmp.width, H=bmp.height;
+    const c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d",{willReadFrequently:true}); g.drawImage(bmp,0,0);
+    const im=g.getImageData(0,0,W,H).data, get=(x,y)=>{ const o=(y*W+x)*4; return [im[o],im[o+1],im[o+2]]; };
+    const rects=findBars(get,W,H); if(rects.length<3) continue;
+    const w1=await T.createWorker("eng"); let words=[], text="";
+    try{
+      const {data}=await w1.recognize(c); text=data.text||"";
+      words=(data.words||[]).map(w=>({t:String(w.text||"").trim(),x:(w.bbox.x0+w.bbox.x1)/2,x0:w.bbox.x0,y:w.bbox.y0,h:w.bbox.y1-w.bbox.y0}));
+      await w1.setParameters({tessedit_pageseg_mode:"7"});
+      for(const r of rects){
+        const cw2=r.x2-r.x1+1, ch2=r.y2-r.y1+3, k=document.createElement("canvas"); k.width=cw2*2; k.height=ch2*2;
+        const kg=k.getContext("2d"); kg.drawImage(c,r.x1,r.y1,cw2,ch2,0,0,cw2*2,ch2*2);
+        const d=kg.getImageData(0,0,k.width,k.height); for(let i=0;i<d.data.length;i+=4){ const v=255-(d.data[i]*0.3+d.data[i+1]*0.59+d.data[i+2]*0.11); const o=v<140?0:255; d.data[i]=d.data[i+1]=d.data[i+2]=o; }
+        kg.putImageData(d,0,0); const res=await w1.recognize(k); r.t=(res.data&&res.data.text||"").trim();
+      }
+    } finally { try{ await w1.terminate(); }catch(e){} }
+    all.push(...barsToDuties(rects,words,text,R));
+  }
+  return all;
+}
 async function basicRead(){
   if(!files.length) return;
   const btn=el("rcReadBasic"); if(btn) btn.disabled=true;
   msg("Reading your roster on this phone (normal reading)… this can take up to a minute.",true);
   let T; try{ T=await loadTess(); }catch(e){ msg("Normal reading needs a connection the first time it's used. Try again online."); return; }
+  /* crew calendar with coloured bars: read bar by bar */
+  try{ const bd=await readBars(T); if(bd.length>=5){ if(btn) btn.disabled=!files.length; handleRead(200,{duties:bd,basic:true});
+    msg((sink?`Read ${roster.length} duties with normal reading.`:`Found ${roster.length} duties with normal reading.`)+" Check them against your crew app: for a more accurate roster, use AI reading."); return; } }catch(e){}
   const worker=await T.createWorker("eng"); const words=[]; let text="";
   try{
     const pix=[];
