@@ -645,9 +645,9 @@ a.btn{text-decoration:none}
 .mr-cal .t1{font-family:var(--mono);font-size:.75rem;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mr-cal .t2{font-size:.5625rem;line-height:1.2;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mr-cal .t3{font-family:var(--mono);font-size:.5625rem;font-weight:600;color:var(--ink);opacity:.8}
-.mr-cal .lgc{display:block;font-family:var(--mono);font-size:.5625rem;line-height:1.35;white-space:nowrap;overflow:hidden;opacity:.9}
+.mr-cal .lgc{display:block;font-family:var(--mono);font-size:.5625rem;line-height:1.2;white-space:nowrap;overflow:hidden;opacity:.92;letter-spacing:-.01em}
 .mr-cal .lgc b{font-weight:700}
-.mr-cal .lgc.fno{font-weight:700;color:#E8B93A;margin-top:3px;letter-spacing:.02em}
+.mr-cal .lgc.fno{font-weight:700;color:#E8B93A;margin-top:2px}
 .mr-cal .fly{background:#13213A;color:#fff}.mr-cal .fly .n,.mr-cal .fly .t2,.mr-cal .fly .t3{color:#C9D3E6;opacity:1}
 .mr-cal .lay{background:#DCE6FA}.mr-cal .home{background:#E7ECF5}
 .mr-cal .off{background:#D9F2E4}.mr-cal .off .t1{color:#13774A}
@@ -4716,7 +4716,7 @@ function legDayShift(l){ const a=new Date(+new Date(l.depUtc)+l.depOff*36e5).toI
 function legText(l){ const sh=legDayShift(l); return `${l.f} ${l.from||""} ${l.dep} → ${l.to||""} ${l.arr}${sh>0?" (+"+sh+")":sh<0?" ("+sh+")":""}`.replace(/\s+/g," "); }
 /* 07:55 -> 07:55a, 14:20 -> 02:20p (as crew write it) */
 function ap(hhmm){ const [h,m]=String(hhmm).split(":").map(Number); if(isNaN(h)) return hhmm; const h12=h%12||12; return String(h12).padStart(2,"0")+":"+String(m).padStart(2,"0")+(h<12?"a":"p"); }
-function legPair(l){ const sh=legDayShift(l); return l.dep+" | "+l.arr+(sh>0?"+1":""); }   /* 24-hour local times */
+function legPair(l){ const sh=legDayShift(l); return l.dep+"→"+l.arr+(sh>0?"+1":""); }   /* 24-hour local times */
 function legShort(l){ const sh=legDayShift(l); return `${l.f.replace(/^[A-Z]{2}(?=\d)/,"")} ${l.dep}-${l.arr}${sh>0?"+"+sh:""}`; }
 const apName=c=>{ const d=DESTS.find(x=>x.code===c); return d?d.name:""; };
 const apLabel=c=>{ const n=apName(c); return n?`${c} ${n}`:c; };
@@ -5010,7 +5010,10 @@ async function lookupFlights(){
         const r2=await fetch(SB+"/functions/v1/flight-lookup",{method:"POST",headers:{apikey:SBKEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},
           body:JSON.stringify({flights:ask,airline:myAirline()[0],base:myBase(),times:true})}).catch(()=>null);
         const j2=r2&&r2.ok?await r2.json().catch(()=>null):null;
-        if(j2&&j2.times) Object.entries(alt).forEach(([was,now])=>{ if(j2.times[now]){ j.times[now]=j2.times[now]; if(j2.routes&&j2.routes[now]) (j.routes=j.routes||{})[now]=j2.routes[now]; R.renameFlight(was,now); } });
+        const outTo=f=>{ const d=ds.find(x=>String(x.flights||"").split("/").map(nf).includes(f)); const i=ds.indexOf(d), p=ds[i-1]; const c=p?String(p.route||"").toUpperCase().split("-").filter(Boolean):[]; return c[c.length-1]||""; };
+        if(j2&&j2.times) Object.entries(alt).forEach(([was,now])=>{ const r2=j2.routes&&j2.routes[now], from=String(r2||"").split("-")[0].toUpperCase(), lay=outTo(was);
+          if(!r2||(lay&&from!==lay)) return;   /* QR28 leaves from Manchester, not Edinburgh: not our flight */
+          if(j2.times[now]){ j.times[now]=j2.times[now]; if(j2.routes&&j2.routes[now]) (j.routes=j.routes||{})[now]=j2.routes[now]; R.renameFlight(was,now); } });
       }
     }
     const n=j&&j.routes?R.applyLegs(j.routes):0;
@@ -5029,7 +5032,7 @@ setTimeout(drawMyRoster,0); setInterval(()=>{ if(!$("tab-today").hidden) drawMyR
 function rosterCanvas(){
   const v=rosterView(); if(!v) return null;
   const map=rosterDaysMap(v), months=mrMonths(v); if(!months.length) return null;
-  const W=1240, pad=48, gap=8, cw=Math.floor((W-pad*2-gap*6)/7), ch=282, head=210, foot=90, mHead=70, wdH=40;
+  const W=1240, pad=48, gap=8, cw=Math.floor((W-pad*2-gap*6)/7), ch=232, head=210, foot=90, mHead=70, wdH=40;
   const blocks=months.map(m=>{ const f=new Date(m+"-01T00:00:00Z"), dim=new Date(Date.UTC(f.getUTCFullYear(),f.getUTCMonth()+1,0)).getUTCDate(), lead=(f.getUTCDay()+6)%7; return {m,f,dim,lead,rows:Math.ceil((lead+dim)/7)}; });
   const H=head+blocks.reduce((a,b)=>a+mHead+wdH+b.rows*(ch+gap)+20,0)+foot;
   const c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d");
@@ -5062,8 +5065,8 @@ function rosterCanvas(){
         if(e.type==="fly"&&e.legs&&e.legs.length){
           /* every leg: flight number, departs-lands (local); more than 3 legs: first two and the last */
           g.font=F(700,16,true);
-          if(e.legs.length<=3){ let ly2=yy+130; e.legs.forEach(l=>{ g.save(); g.fillStyle="#E8B93A"; g.fillText(fit(l.f,cw-20),x+12,ly2); g.restore(); ly2+=21;
-            g.fillText(fit(legPair(l),cw-20),x+12,ly2); ly2+=27; }); }
+          if(e.legs.length<=2){ let ly2=yy+128; e.legs.forEach(l=>{ g.save(); g.fillStyle="#E8B93A"; g.fillText(fit(l.f,cw-20),x+12,ly2); g.restore(); ly2+=19;
+            g.fillText(fit(legPair(l),cw-20),x+12,ly2); ly2+=24; }); }
           else { const ls=e.legs.length>4?e.legs.slice(0,4):e.legs; ls.forEach((l,j)=>g.fillText(fit(legShort(l),cw-20),x+12,yy+130+j*24)); }
         }
         else if(e.type==="fly"){ g.font=F(600,16,true); (e.flights||"").split("/").slice(0,3).forEach((f,j)=>g.fillText(fit(f+(j===0&&e.t3?" · "+e.t3:""),cw-20),x+12,yy+130+j*22)); }
@@ -5073,7 +5076,7 @@ function rosterCanvas(){
     y+=B.rows*(ch+gap)+20;
   });
   g.font=F(500,20); let lx=pad; const ly=y+18;
-  [["fly","Flight · take-off | landing, local time"],["lay","Layover"],["off","Off"],["sby","Standby / training"]].forEach(([t,l])=>{ if(t==="red"){ g.lineWidth=4; g.strokeStyle="#D6293E"; rr(lx+2,ly-14,16,16,4); g.stroke(); } else { g.fillStyle=C[t][0]; rr(lx,ly-16,20,20,5); g.fill(); } g.fillStyle="#5B6678"; g.fillText(l,lx+28,ly); lx+=g.measureText(l).width+64; });
+  [["fly","Flight · take-off→landing, local time"],["lay","Layover"],["off","Off"],["sby","Standby / training"]].forEach(([t,l])=>{ if(t==="red"){ g.lineWidth=4; g.strokeStyle="#D6293E"; rr(lx+2,ly-14,16,16,4); g.stroke(); } else { g.fillStyle=C[t][0]; rr(lx,ly-16,20,20,5); g.fill(); } g.fillStyle="#5B6678"; g.fillText(l,lx+28,ly); lx+=g.measureText(l).width+64; });
   g.fillStyle="#5B6678"; g.font=F(500,20); g.fillText("Made with Layover Logbook · layoverlogbook.com",pad,ly+44);
   return c;
 }
@@ -5842,6 +5845,13 @@ function fixTurnarounds(){
     const turn=c.length===3&&c[0]===c[2]&&c[1]!==c[0]; if(!turn) return;
     const pre=m[1]||"QR"; d.flights=pre+(+m[2])+"/"+pre+(+m[2]+1); delete d.legs; n++;
   });
+  /* A return renamed to the wrong flight (QR28 leaves Manchester, but the trip went to Edinburgh on QR29): back to QR30 */
+  const fl=roster.filter(d=>d.kind==="FLY");
+  fl.forEach((d,i)=>{ const p=fl[i-1]; if(!p||p.endsAtHomeBase!==false) return;
+    const fs=String(d.flights||"").split("/"), ps=String(p.flights||"").split("/"); if(fs.length!==1||ps.length!==1) return;
+    const m=fs[0].match(/^([A-Z0-9]{2})(\d+)$/), pm=ps[0].match(/^([A-Z0-9]{2})(\d+)$/); if(!m||!pm||m[1]!==pm[1]||+m[2]!==+pm[2]-1) return;
+    const lay=String(p.route||"").toUpperCase().split("-").filter(Boolean).pop(), from=String(d.route||"").toUpperCase().split("-")[0];
+    if(lay&&from&&from!==lay){ d.flights=pm[1]+(+pm[2]+1); d.route=lay+"-"+(String(d.route||"").toUpperCase().split("-").pop()||""); d.estimated=(d.estimated||[]).concat(["route"]); delete d.routeSource; delete d.legs; d.barRule=0; n++; } });
   /* DOH-DMM-DOH-DMM-DOH for a two-flight turnaround is the same trip twice: DOH-DMM-DOH */
   roster.forEach(d=>{ if(d.kind!=="FLY") return; const fs=String(d.flights||"").split("/").filter(Boolean), c=String(d.route||"").toUpperCase().split("-").filter(Boolean);
     if(fs.length===2&&c.length===5&&c[0]===c[2]&&c[2]===c[4]&&c[1]===c[3]){ d.route=c.slice(0,3).join("-"); delete d.legs; n++; } });
