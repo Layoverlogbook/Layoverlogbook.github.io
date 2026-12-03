@@ -5099,22 +5099,33 @@ on("mrPic","click",async()=>{
   const who=String(lsGet("lay.rosterName","")||"").trim();
   picName=(who?who.replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-")+"-roster":"my-roster")+".png";
   picBlob=await canvasBlob(c,"image/png"); if(picURL) URL.revokeObjectURL(picURL); picURL=URL.createObjectURL(picBlob);
-  $("picImg").src=picURL; $("picShare").hidden=!(navigator.canShare&&navigator.canShare({files:[new File([picBlob],picName,{type:"image/png"})]}));
+  $("picImg").src=picURL; $("picShare").hidden=false;
   $("picSheet").hidden=false; document.body.classList.add("sheetOpen");
+  /* buttons wired directly, so the tap goes straight to the share menu (iPhone only allows it straight from a tap) */
+  $("picShare").onclick=sendPic; $("picSave").onclick=savePic; $("picClose").onclick=closePic;
 });
+function sendPic(e){
+  if(e){ e.preventDefault(); e.stopPropagation(); }
+  const f=new File([picBlob],picName,{type:"image/png"});
+  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){
+    navigator.share({files:[f]}).catch(err=>{ if(!err||err.name!=="AbortError") openPic(); });
+  } else openPic();
+}
+/* fallback: open the picture itself; the phone shows it with its own share button (Messages, WhatsApp, Save Image…) */
+function openPic(){ const a=document.createElement("a"); a.href=picURL; a.download=picName; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),1000); }
 const closePic=()=>{ $("picSheet").hidden=true; document.body.classList.remove("sheetOpen"); };
 /* The preview sits at the end of the page, so its buttons are handled here (they don't exist yet when this runs) */
 document.addEventListener("click",e=>{
   const t=e.target; if(!t.closest) return;
   if(t.id==="picSheet"||t.closest("#picClose")){ closePic(); return; }
-  if(t.closest("#picShare")){
+  if(t.closest("#picShare")&&!$("picShare").onclick){
     /* Send: the phone's own share menu, with every app (WhatsApp, Messages, Mail, AirDrop, Save Image…).
        Called straight from the tap, as iPhone requires. */
     try{ navigator.share({files:[new File([picBlob],picName,{type:"image/png"})]}).catch(err=>{ if(err&&err.name!=="AbortError") toast("Couldn't open the share menu. Use Save to phone instead."); }); }
     catch(err){ toast("Couldn't open the share menu. Use Save to phone instead."); }
     return;
   }
-  if(t.closest("#picSave")) savePic();
+  if(t.closest("#picSave")&&!$("picSave").onclick) savePic();
 });
 function savePic(){
   const a=document.createElement("a"); a.href=picURL; a.download=picName; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),1000);
