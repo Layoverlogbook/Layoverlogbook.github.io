@@ -4714,6 +4714,9 @@ function swapName(){ return myAirline()[1]+" · "+myBase(); }
 /* One leg as text: "QR1150 DOH 09:30 → DMM 10:25" (local times; +1 when it lands the next day) */
 function legDayShift(l){ const a=new Date(+new Date(l.depUtc)+l.depOff*36e5).toISOString().slice(0,10), b=new Date(+new Date(l.arrUtc)+l.arrOff*36e5).toISOString().slice(0,10); return Math.round((Date.parse(b)-Date.parse(a))/864e5); }
 function legText(l){ const sh=legDayShift(l); return `${l.f} ${l.from||""} ${l.dep} → ${l.to||""} ${l.arr}${sh>0?" (+"+sh+")":sh<0?" ("+sh+")":""}`.replace(/\s+/g," "); }
+/* 07:55 -> 07:55a, 14:20 -> 02:20p (as crew write it) */
+function ap(hhmm){ const [h,m]=String(hhmm).split(":").map(Number); if(isNaN(h)) return hhmm; const h12=h%12||12; return String(h12).padStart(2,"0")+":"+String(m).padStart(2,"0")+(h<12?"a":"p"); }
+function legPair(l){ const sh=legDayShift(l); return ap(l.dep)+"|"+ap(l.arr)+(sh>0?"+1":""); }
 function legShort(l){ const sh=legDayShift(l); return `${l.f.replace(/^[A-Z]{2}(?=\d)/,"")} ${l.dep}-${l.arr}${sh>0?"+"+sh:""}`; }
 const apName=c=>{ const d=DESTS.find(x=>x.code===c); return d?d.name:""; };
 const apLabel=c=>{ const n=apName(c); return n?`${c} ${n}`:c; };
@@ -4851,7 +4854,7 @@ function drawMrCalendar(v,fat=mrView==="fat",calId="mrCal",dayId="mrDay"){
     const k=mrMonth+"-"+String(dnum).padStart(2,"0"), e=map[k];
     const red=fat&&e&&!e.est&&(e.breach||e.band==="High"), amber=fat&&e&&!e.est&&!red&&e.band==="Moderate";
     const cls=["cell",e?e.type:"home",red?"fred":"",amber?"famber":"",k===todayK?"today":"",k===mrSel?"sel":""].join(" ");
-    h+=`<button type="button" class="${cls}" data-mrday="${k}" aria-label="${esc(k+": "+(e?e.det.replace(/\n/g,", "):"At base"))}"><span class="n">${dnum}${fat&&e&&(e.fp>0||e.breach)?`<span class="fp${e.est?" est":""}" title="${e.est?"Fatigue points from estimated times":"Fatigue points"}">${e.est?"~":e.breach?"!":""}${e.fp>0?e.fp:""}</span>`:""}</span>${e&&e.t1?`<span class="t1">${esc(e.t1)}</span>${e.t2?`<span class="t2">${esc(e.t2)}</span>`:""}${e.legs&&e.legs.length?e.legs.map(l=>`<span class="lgc fno">${esc(l.f)}</span><span class="lgc"><b>${esc(l.dep)}</b> ${esc(l.from||"")}</span><span class="lgc">→<b>${esc(l.arr)}</b>${legDayShift(l)>0?"+1":""} ${esc(l.to||"")}</span>`).join(""):e.t3?`<span class="t3">${esc(e.t3)}</span>`:e.type==="fly"?`<span class="t3">time ?</span>`:""}`:""}</button>`;
+    h+=`<button type="button" class="${cls}" data-mrday="${k}" aria-label="${esc(k+": "+(e?e.det.replace(/\n/g,", "):"At base"))}"><span class="n">${dnum}${fat&&e&&(e.fp>0||e.breach)?`<span class="fp${e.est?" est":""}" title="${e.est?"Fatigue points from estimated times":"Fatigue points"}">${e.est?"~":e.breach?"!":""}${e.fp>0?e.fp:""}</span>`:""}</span>${e&&e.t1?`<span class="t1">${esc(e.t1)}</span>${e.t2?`<span class="t2">${esc(e.t2)}</span>`:""}${e.legs&&e.legs.length?e.legs.map(l=>`<span class="lgc fno">${esc(l.f)}</span><span class="lgc"><b>${esc(legPair(l))}</b></span>`).join(""):e.t3?`<span class="t3">${esc(e.t3)}</span>`:e.type==="fly"?`<span class="t3">time ?</span>`:""}`:""}</button>`;
     if(e&&e.est&&(e.fp>0||e.breach)) estDays++;
     else if(e&&(e.band==="High"||e.breach)){ redDays++; } else if(e&&e.band==="Moderate") amberDays++;
   }
@@ -5059,9 +5062,8 @@ function rosterCanvas(){
         if(e.type==="fly"&&e.legs&&e.legs.length){
           /* every leg: flight number, departs-lands (local); more than 3 legs: first two and the last */
           g.font=F(700,16,true);
-          if(e.legs.length<=2){ let ly2=yy+130; e.legs.forEach(l=>{ g.save(); g.fillStyle="#E8B93A"; g.fillText(fit(l.f,cw-20),x+12,ly2); g.restore(); ly2+=21;
-            g.fillText(fit(`${l.dep} ${l.from||""}`,cw-20),x+12,ly2); ly2+=21;
-            g.fillText(fit(`→${l.arr}${legDayShift(l)>0?"+1":""} ${l.to||""}`,cw-20),x+12,ly2); ly2+=25; }); }
+          if(e.legs.length<=3){ let ly2=yy+130; e.legs.forEach(l=>{ g.save(); g.fillStyle="#E8B93A"; g.fillText(fit(l.f,cw-20),x+12,ly2); g.restore(); ly2+=21;
+            g.fillText(fit(legPair(l),cw-20),x+12,ly2); ly2+=27; }); }
           else { const ls=e.legs.length>4?e.legs.slice(0,4):e.legs; ls.forEach((l,j)=>g.fillText(fit(legShort(l),cw-20),x+12,yy+130+j*24)); }
         }
         else if(e.type==="fly"){ g.font=F(600,16,true); (e.flights||"").split("/").slice(0,3).forEach((f,j)=>g.fillText(fit(f+(j===0&&e.t3?" · "+e.t3:""),cw-20),x+12,yy+130+j*22)); }
@@ -5071,7 +5073,7 @@ function rosterCanvas(){
     y+=B.rows*(ch+gap)+20;
   });
   g.font=F(500,20); let lx=pad; const ly=y+18;
-  [["fly","Flight · departs-lands, local time"],["lay","Layover"],["off","Off"],["sby","Standby / training"]].forEach(([t,l])=>{ if(t==="red"){ g.lineWidth=4; g.strokeStyle="#D6293E"; rr(lx+2,ly-14,16,16,4); g.stroke(); } else { g.fillStyle=C[t][0]; rr(lx,ly-16,20,20,5); g.fill(); } g.fillStyle="#5B6678"; g.fillText(l,lx+28,ly); lx+=g.measureText(l).width+64; });
+  [["fly","Flight · take-off | landing, local time"],["lay","Layover"],["off","Off"],["sby","Standby / training"]].forEach(([t,l])=>{ if(t==="red"){ g.lineWidth=4; g.strokeStyle="#D6293E"; rr(lx+2,ly-14,16,16,4); g.stroke(); } else { g.fillStyle=C[t][0]; rr(lx,ly-16,20,20,5); g.fill(); } g.fillStyle="#5B6678"; g.fillText(l,lx+28,ly); lx+=g.measureText(l).width+64; });
   g.fillStyle="#5B6678"; g.font=F(500,20); g.fillText("Made with Layover Logbook · layoverlogbook.com",pad,ly+44);
   return c;
 }
