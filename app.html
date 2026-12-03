@@ -621,6 +621,7 @@ a.btn{text-decoration:none}
 .mr-rp.pro{border-color:#B5126C}
 .mr-warn{margin:10px 0;padding:12px 14px;border-radius:14px;background:#FFF1F2;border:1.5px solid #D6293E;color:var(--ink)}.mr-warn ul{margin:6px 0;padding-left:18px}.mr-warn .linkbtn{text-align:left;color:#B0182C}
 .mr-name{display:grid;gap:4px;margin:10px 0 4px;font-size:.8125rem;color:var(--muted)}.mr-name input{font:inherit;font-size:1rem;color:var(--ink);padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card,#fff)}
+.picsheet{position:fixed;inset:0;z-index:90;background:rgba(10,16,30,.55);display:grid;place-items:center;padding:16px}.picsheet[hidden]{display:none}.picbox{background:var(--card,#fff);border-radius:20px;padding:14px;max-width:520px;width:100%;max-height:92vh;overflow:auto;display:grid;gap:10px}.picbox img{width:100%;border-radius:12px;border:1px solid var(--line)}
 .mr-move{gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}.mr-move .btn{padding:6px 12px;font-size:.8125rem}
 .mr-how{margin-top:10px;font-size:.8125rem;color:var(--muted)}.mr-how summary{cursor:pointer;font-weight:600;color:var(--ink)}.mr-how p{margin:6px 0 0;line-height:1.5}
 .mr-list .lg{display:block;font-family:var(--mono);font-size:.8125rem;font-weight:600;color:var(--ink);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1764,6 +1765,12 @@ body.touring .chat-root{display:none}
       <div id="mrCal"></div>
       <div class="mr-daydet" id="mrDay" hidden></div>
       <ul class="mr-list" id="mrList" hidden></ul>
+      <div class="picsheet" id="picSheet" hidden><div class="picbox" role="dialog" aria-label="Your roster picture">
+        <div class="row" style="justify-content:space-between;align-items:center"><b>Your roster picture</b><button class="btn ghost" type="button" id="picClose" aria-label="Close">✕</button></div>
+        <img id="picImg" alt="Your roster picture">
+        <div class="row"><button class="btn" type="button" id="picShare">Send…</button><button class="btn ghost" type="button" id="picSave">Save to phone</button></div>
+        <p class="hint">Send opens your phone's share menu: WhatsApp, Messages, Mail, AirDrop, Instagram or Save Image, your choice.</p>
+      </div></div>
       <label class="mr-name"><span>Name on your roster picture</span><input id="mrName" maxlength="40" placeholder="Your name (optional)" autocomplete="name"></label>
       <div class="row mr-acts">
         <button class="btn" type="button" id="mrPic">Roster picture</button>
@@ -5091,16 +5098,26 @@ function rosterCanvas(){
 }
 const canvasBlob=(c,type,q)=>new Promise(ok=>c.toBlob(ok,type,q));
 (()=>{ const i=$("mrName"); if(!i) return; i.value=lsGet("lay.rosterName","")||""; i.addEventListener("input",()=>lsSet("lay.rosterName",i.value.trim())); })();
+/* Roster picture: show it first, then the crew member chooses where it goes */
+let picURL=null, picBlob=null, picName="my-roster.png";
 on("mrPic","click",async()=>{
   const c=rosterCanvas(); if(!c) return;
-  const who=String(lsGet("lay.rosterName","")||"").trim(), name=(who?who.replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-")+"-roster":"my-roster")+".png";
-  const blob=await canvasBlob(c,"image/png");
-  try{
-    const f=new File([blob],name,{type:"image/png"});
-    if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:"My roster"}); return; }
-  }catch(e){ if(e&&e.name==="AbortError") return; }
-  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },2000);
-  toast("Roster picture saved.");
+  const who=String(lsGet("lay.rosterName","")||"").trim();
+  picName=(who?who.replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-")+"-roster":"my-roster")+".png";
+  picBlob=await canvasBlob(c,"image/png"); if(picURL) URL.revokeObjectURL(picURL); picURL=URL.createObjectURL(picBlob);
+  $("picImg").src=picURL; $("picShare").hidden=!(navigator.canShare&&navigator.canShare({files:[new File([picBlob],picName,{type:"image/png"})]}));
+  $("picSheet").hidden=false; document.body.classList.add("sheetOpen");
+});
+const closePic=()=>{ $("picSheet").hidden=true; document.body.classList.remove("sheetOpen"); };
+on("picClose","click",closePic);
+on("picSheet","click",e=>{ if(e.target.id==="picSheet") closePic(); });
+/* Send: the phone's own share menu, with every app (WhatsApp, Messages, Mail, AirDrop, Save Image…) */
+on("picShare","click",async()=>{
+  try{ await navigator.share({files:[new File([picBlob],picName,{type:"image/png"})]}); }catch(e){ if(e&&e.name!=="AbortError") toast("Couldn't open the share menu. Use Save instead."); }
+});
+on("picSave","click",()=>{
+  const a=document.createElement("a"); a.href=picURL; a.download=picName; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),1000);
+  toast("Saved. On iPhone you can also press and hold the picture, then Save to Photos.");
 });
 let swapBlob=null;
 async function openSwap(){
