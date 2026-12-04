@@ -91,6 +91,8 @@ for (const [name, ym, bars, want] of cases) {
   const t = [
     ["Berlin 16th-17th is a layover", isTurn("2026-12-16", { dep: "02:50", depOff: 3, block: 360 }, "2026-12-17", { dep: "08:50", depOff: 1, block: 340 }), false],
     ["Dubai 18th-19th is a layover", isTurn("2026-12-18", { dep: "09:20", depOff: 3, block: 80 }, "2026-12-19", { dep: "13:10", depOff: 4, block: 75 }), false],
+    ["Manchester 21st-22nd (QR28 back 23:55, sign-off 00:40) is a turnaround", isTurn("2026-12-21", { dep: "08:00", depOff: 3, block: 440 }, "2026-12-22", { dep: "14:05", depOff: 0, block: 410 }), true],
+    ["Edinburgh 3rd-5th is a layover", isTurn("2026-12-03", { dep: "08:10", depOff: 3, block: 445 }, "2026-12-05", { dep: "14:05", depOff: 0, block: 410 }), false],
     ["Bahrain 10th, signing off after midnight, is a turnaround", isTurn("2026-12-10", { dep: "19:55", depOff: 3, block: 55 }, "2026-12-11", { dep: "22:20", depOff: 3, block: 55 }), true],
   ];
   t.forEach(([n, got, want]) => { if (got !== want) { bad++; console.log("FAIL " + n); } else console.log("ok   " + n); });
