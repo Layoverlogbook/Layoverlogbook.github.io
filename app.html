@@ -1638,7 +1638,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v8.7</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v8.8</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -5016,21 +5016,26 @@ function syncTripsFromRoster(){
   return true;
 }
 /* Find airports online for flights still shown as guesses (server: flight-lookup, shared cache for every crew member). */
-let lookupBusy=false, lookedUp=new Set();
+let lookupBusy=false, lookedUp=new Set(), lookR={}, lookT={}, lookSig="";
 async function lookupFlights(){
   const R=window.RosterCheck; if(lookupBusy||!R||!R.result||!DB.cloud||!CLOUD_ON) return;
   const nf=f=>{ const m=String(f||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/); return m?(m[1]||myAirline()[0])+String(+m[2]):""; };
   const guessT=d=>(d.estimated||[]).some(f=>/Utc$/.test(f));
-  const need=[...new Set(R.result.duties.filter(d=>d.kind==="FLY"&&((d.routeSource!=="crew"&&(!d.route||(d.estimated||[]).includes("route")))||guessT(d)||!(d.legs&&d.legs.length)||(d.timesSource==="schedule"&&d.barRule!==2&&!d.dayFixed))).flatMap(d=>String(d.flights||"").split("/").map(nf)).filter(f=>f&&!lookedUp.has(f)))];
-  if(!need.length) return;
+  /* every flight still missing airports or times; flights already looked up come from memory, so a second
+     read of the roster gets its times too (before, it showed "time ?" everywhere) */
+  const all=[...new Set(R.result.duties.filter(d=>d.kind==="FLY"&&((d.routeSource!=="crew"&&(!d.route||(d.estimated||[]).includes("route")))||guessT(d)||!(d.legs&&d.legs.length)||(d.timesSource==="schedule"&&d.barRule!==2&&!d.dayFixed))).flatMap(d=>String(d.flights||"").split("/").map(nf)).filter(Boolean))];
+  if(!all.length) return;
+  const need=all.filter(f=>!lookedUp.has(f)), sig=JSON.stringify(R.result.duties.map(d=>[d.flights,d.reportUtc,d.estimated,d.route]));
+  if(!need.length&&sig===lookSig) return;
   lookupBusy=true; need.forEach(f=>lookedUp.add(f));
   const say=t=>{ const m=$("mrMsg"); if(m) m.innerHTML=t; };
-  say('<span class="rc-spin"></span>Finding the airports of your flights online…');
+  if(need.length) say('<span class="rc-spin"></span>Finding the airports of your flights online…');
   try{
     const tok=await validToken(); if(!tok) throw new Error("offline");
-    const r=await fetch(SB+"/functions/v1/flight-lookup",{method:"POST",headers:{apikey:SBKEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},
+    if(need.length){ const r=await fetch(SB+"/functions/v1/flight-lookup",{method:"POST",headers:{apikey:SBKEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},
       body:JSON.stringify({flights:need,airline:myAirline()[0],base:myBase(),times:true})});
-    const j=r.ok?await r.json():null;
+      const jj=r.ok?await r.json().catch(()=>null):null; if(jj){ Object.assign(lookR,jj.routes||{}); Object.assign(lookT,jj.times||{}); } }
+    const j={routes:{},times:{}}; all.forEach(f=>{ if(lookR[f]) j.routes[f]=lookR[f]; if(lookT[f]) j.times[f]=lookT[f]; });
     /* A return guessed as outbound + 1 that has no schedule (e.g. QR819) is often outbound - 1 (QR818 goes back as QR817) */
     if(j&&j.times){
       const ds=R.result.duties.filter(d=>d.kind==="FLY"), alt={};
@@ -5071,7 +5076,9 @@ async function lookupFlights(){
     const n=j&&j.routes?R.applyLegs(j.routes):0;
     const nt=j&&j.times&&R.applyTimes?R.applyTimes(j.times):0;
     if(j&&j.times&&R.applyLegTimes) R.applyLegTimes(j.times);
-    say([n?`Found the airports for ${n} ${n===1?"flight":"flights"} online.`:"",nt?`Set the real scheduled times for ${nt} ${nt===1?"flight":"flights"}.`:""].filter(Boolean).join(" ")||"Some flights couldn't be confirmed online. Tap a day with a ? to fix it.");
+    Object.assign(lookR,j.routes||{}); Object.assign(lookT,j.times||{});
+    try{ lookSig=JSON.stringify(R.result.duties.map(d=>[d.flights,d.reportUtc,d.estimated,d.route])); }catch(e){}
+    if(!need.length&&!n&&!nt) say(""); else say([n?`Found the airports for ${n} ${n===1?"flight":"flights"} online.`:"",nt?`Set the real scheduled times for ${nt} ${nt===1?"flight":"flights"}.`:""].filter(Boolean).join(" ")||"Some flights couldn't be confirmed online. Tap a day with a ? to fix it.");
   }catch(e){ say(""); } finally{ lookupBusy=false; }
 }
 window.addEventListener("lay-roster",()=>setTimeout(()=>{ lookupFlights(); },400));
@@ -6260,6 +6267,12 @@ function parseBasic(words,text,R,pix){
 }
 async function readRoster(){
   if(!canRead()){ openPro(); return; }
+  /* A crew-app month calendar (coloured bars) is read bar by bar on the phone first: each bar's days come from
+     the grid itself, which is exact, while the AI can misplace a bar by a day or miss a DOFF. The AI is used for
+     other kinds of roster (lists, PDFs) or if the calendar can't be read. This read doesn't use up an AI read. */
+  if(files.length){ msg("Reading your crew calendar day by day…",true);
+    try{ const T=await loadTess(); const bd=await readBars(T); if(bd.length>=5){ handleRead(200,{duties:bd,basic:true});
+      msg(`Read ${roster.length} duties from your crew calendar, day by day. Flight times come from the flight database.`); return; } }catch(e){} }
   if(!CLOUD_ON){ msg("Reading pictures needs the online version of the app. You can still type duties in."); return; }
   if(!DB.cloud){ toast("Sign in first. Then your roster can be read."); openAccountScreen("signin"); return; }
   const R=rules(), btn=el("rcRead"); btn.disabled=true; msg("Reading your roster… this can take up to a minute.",true);
