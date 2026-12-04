@@ -1,0 +1,99 @@
+/* Roster reading tests: run with `node tests/roster.test.js`.
+   Each case draws a crew-app month calendar as bars (where each bar sits and the code written on it) and checks
+   that the app puts every duty on the right day. Every mistake a crew member has reported becomes a case here,
+   so it can't come back. The cases are made-up rosters in the crew app's layout, not anyone's real roster. */
+const fs = require("fs"), path = require("path");
+const src = fs.readFileSync(path.join(__dirname, "..", "app.html"), "utf8");
+const grab = n => { const i = src.indexOf("function " + n + "("); if (i < 0) throw new Error("missing " + n); let d = 0, j = src.indexOf("{", i);
+  for (;; j++) { if (src[j] === "{") d++; else if (src[j] === "}") { d--; if (!d) break; } } return src.slice(i, j + 1); };
+let MONTH = "";
+const el = () => ({ value: MONTH });
+eval(grab("barsToDuties"));
+
+/* A month grid like the Qatar Airways crew app: weeks start on Sunday, 7 columns. */
+function grid(ym, bars) {
+  MONTH = ym;
+  const [Y, M] = ym.split("-").map(Number), first = new Date(Date.UTC(Y, M - 1, 1)).getUTCDay(), dim = new Date(Date.UTC(Y, M, 0)).getUTCDate();
+  const L = 100, CW = 170, P = 250, TOP = 400, pos = d => { const n = d - 1 + first; return { c: n % 7, r: Math.floor(n / 7) }; };
+  const words = [];
+  for (let d = 1; d <= dim; d++) { const { c, r } = pos(d); words.push({ t: String(d), x: L + CW * c + 85, x0: L + CW * c + 70, y: TOP + P * r, h: 30 }); }
+  const rects = [];
+  /* every row of the grid has a bar somewhere in the real app; make sure the outer columns are found */
+  bars.forEach(([a, b, t, k]) => {
+    let d = a;
+    while (d <= b) { const { c, r } = pos(d); let e = d; while (e < b && pos(e + 1).r === r) e++;
+      rects.push({ x1: L + CW * c + 6, x2: L + CW * pos(e).c + CW - 6, y1: TOP + P * r + 140, y2: TOP + P * r + 180, k: k || "blue", t }); d = e + 1; }
+  });
+  rects.push({ x1: L + 6, x2: L + CW - 6, y1: TOP - 300, y2: TOP - 260, k: "grey", t: "" }, { x1: L + CW * 6 + 6, x2: L + CW * 7 - 6, y1: TOP - 300, y2: TOP - 260, k: "grey", t: "" });
+  return barsToDuties(rects, words, "", { homeOffset: 3 });
+}
+const day = d => new Date(+new Date(d.reportUtc) + 3 * 36e5).toISOString().slice(8, 10);
+const show = ds => ds.map(d => day(d) + " " + d.kind + (d.flights ? " " + d.flights : "")).join("\n");
+
+const cases = [
+  ["Dec 2026: layovers on short flights, repeated turnarounds, DOFF/AOFF, 039SC/027GC, standby", "2026-12", [
+    [1, 1, "OFF", "grey"], [2, 2, "1102C"], [3, 5, "029C"], [6, 6, "OFF", "grey"], [7, 9, "713C"], [10, 10, "OFF", "grey"], [11, 11, "OFF", "grey"],
+    [12, 14, "039SC"], [14, 15, "SBY", "green"], [16, 17, "079C"], [18, 19, "1022C"], [20, 20, "OFF", "grey"], [21, 22, "027GC"],
+    [23, 23, "221C"], [24, 24, "DOFF", "grey"], [25, 25, "221C"], [26, 26, "AOFF", "grey"], [27, 27, "AOFF", "grey"], [5, 5, "REST", "grey"]],
+   `01 OFF
+02 FLY QR1102/QR1103
+03 FLY QR29
+05 FLY QR30
+06 OFF
+07 FLY QR713
+09 FLY QR714
+10 OFF
+11 OFF
+12 FLY QR39
+14 FLY QR40
+14 SBY-H
+15 SBY-H
+16 FLY QR79
+17 FLY QR80
+18 FLY QR1022
+19 FLY QR1023
+20 OFF
+21 FLY QR27
+22 FLY QR28
+23 FLY QR221/QR222
+24 OFF
+25 FLY QR221/QR222
+26 OFF
+27 OFF`],
+  ["a trip that wraps to the next week is one trip", "2026-12", [[4, 7, "858C"], [8, 8, "OFF", "grey"], [9, 9, "OFF", "grey"]],
+   `04 FLY QR858
+07 FLY QR859
+08 OFF
+09 OFF`],
+  ["special duty code and training", "2026-11", [[3, 3, "7468-01", "grey"], [4, 4, "TRN", "grey"], [5, 5, "OFF", "grey"], [6, 6, "OFF", "grey"]],
+   `03 TRN 7468-01
+04 TRN
+05 OFF
+06 OFF`],
+];
+
+let bad = 0;
+for (const [name, ym, bars, want] of cases) {
+  const got = show(grid(ym, bars));
+  if (got.trim() !== want.trim()) { bad++; console.log("FAIL " + name + "\n--- want\n" + want + "\n--- got\n" + got + "\n"); }
+  else console.log("ok   " + name);
+}
+
+/* The turnaround rule: only a short sit on the real way-back departure makes one duty. */
+{
+  const H = 36e5, RELEASE = 45 * 60e3, homeOff = 3;
+  const at = (day, hhmm, o) => { const [h, m] = hhmm.split(":").map(Number); return Date.parse(day + "T00:00:00Z") + (h * 60 + m) * 60e3 - o * H; };
+  const shiftDay = (day, n) => new Date(Date.parse(day + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  const isTurn = (dayA, la, dayB, lb) => { const arrA = at(dayA, la.dep, la.depOff) + la.block * 60e3; let depB = null;
+    for (const dd of [dayB, shiftDay(dayB, -1)]) { const t = at(dd, lb.dep, lb.depOff); if (new Date(t + lb.block * 60e3 + RELEASE + homeOff * H).toISOString().slice(0, 10) === dayB) { depB = t; break; } }
+    if (depB == null) depB = at(dayB, lb.dep, lb.depOff); return !(depB < arrA || depB - arrA > 4 * H); };
+  if (!/for\(const dd of \[dayB,shiftDay\(dayB,-1\)\]\)/.test(src)) { bad++; console.log("FAIL turnaround rule changed in app.html: update this test"); }
+  const t = [
+    ["Berlin 16th-17th is a layover", isTurn("2026-12-16", { dep: "02:50", depOff: 3, block: 360 }, "2026-12-17", { dep: "08:50", depOff: 1, block: 340 }), false],
+    ["Dubai 18th-19th is a layover", isTurn("2026-12-18", { dep: "09:20", depOff: 3, block: 80 }, "2026-12-19", { dep: "13:10", depOff: 4, block: 75 }), false],
+    ["Bahrain 10th, signing off after midnight, is a turnaround", isTurn("2026-12-10", { dep: "19:55", depOff: 3, block: 55 }, "2026-12-11", { dep: "22:20", depOff: 3, block: 55 }), true],
+  ];
+  t.forEach(([n, got, want]) => { if (got !== want) { bad++; console.log("FAIL " + n); } else console.log("ok   " + n); });
+}
+if (bad) { console.log(bad + " failed"); process.exit(1); }
+console.log("all passed");
