@@ -96,6 +96,15 @@ const cases = [
 29 OFF
 30 OFF
 31 FLY QR1305/QR1306`, { head: "S", hide: [1, 12], cut: 31 }],
+  ["LVE leave over several days", "2026-11", [[10, 14, "LVE", "grey"], [15, 15, "OFF", "grey"], [16, 16, "AL", "grey"], [17, 17, "OFF", "grey"]],
+   `10 LEAVE
+11 LEAVE
+12 LEAVE
+13 LEAVE
+14 LEAVE
+15 OFF
+16 LEAVE
+17 OFF`],
   ["special duty code and training", "2026-11", [[3, 3, "7468-01", "grey"], [4, 4, "TRN", "grey"], [5, 5, "OFF", "grey"], [6, 6, "OFF", "grey"]],
    `03 TRN 7468-01
 04 TRN
