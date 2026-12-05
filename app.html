@@ -1638,7 +1638,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v8.9</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.0</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -4823,8 +4823,9 @@ function rosterDaysMap(v){
   const addDays=(k,n)=>{ const d=new Date(k+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
   ds.forEach(d=>{
     const k=K(d.report);
-    if(d.kind==="OFF") put(k,{type:"off",t1:"OFF",t2:"Day off",prio:1,det:"Day off"});
-    else if(d.kind==="LEAVE") put(k,{type:"leave",t1:"LEAVE",t2:"Leave",prio:1,det:"Leave"});
+    const tag=String(d.tag||"").toUpperCase(), offName={AOFF:"Advanced off",DOFF:"Day off",ADO:"Day off",RDO:"Day off",DO:"Day off"}[tag]||"Day off";
+    if(d.kind==="OFF") put(k,{type:"off",t1:tag||"OFF",t2:offName,prio:1,det:tag?`${offName} (${tag})`:"Day off"});
+    else if(d.kind==="LEAVE") put(k,{type:"leave",t1:tag||"LEAVE",t2:"Leave",prio:1,det:tag?`Leave (${tag})`:"Leave"});
     else if((d.kind==="TRN"||d.kind==="SBY-A"||d.kind==="SBY-H")&&/^[A-Z0-9][A-Z0-9-]{1,11}$/i.test(String(d.flights||"").trim())){ const c=String(d.flights).trim();
       /* a special flight shown in the crew app by its code: keep the code as written, no times */
       const sp=/^\d/.test(c), nm2=sp?"Special flight":{"SBY-A":"Airport standby","SBY-H":"Home standby",TRN:"Training"}[d.kind];
@@ -6145,7 +6146,9 @@ function barsToDuties(rects,words,text,R){
     /* trip codes: 029C, 1102C, 039SC, 027GC (the letters before C are the crew position or a note) */
     let m=u.match(/(\d{1,4})\s*[A-Z]{0,2}C\b/)||u.match(/\b(\d{3,4})\b/);
     if(m&&!/\b(20\d\d)\b/.test(m[0])) return {kind:"FLY",n:+m[1]};
-    if(/\b[ADR]?OFF\b|\bR?DO\b|\bADO\b/.test(u)) return {kind:"OFF"}; if(/\bREST\b/.test(u)) return null; if(/\b(AL|LV|LVE|ALV|LEAVE)\b/.test(u)) return {kind:"LEAVE"};
+    /* keep the crew app's own word for the day: AOFF (advanced off), DOFF, LVE… */
+    let o=u.match(/\b([ADR]?OFF|R?DO|ADO)\b/); if(o) return {kind:"OFF",tag:o[1]}; if(/\bREST\b/.test(u)) return null;
+    o=u.match(/\b(AL|LV|LVE|ALV|LEAVE)\b/); if(o) return {kind:"LEAVE",tag:o[1]};
     if(/\b(PSBY|HSBY|SBY)\b/.test(u)) return {kind:"SBY-H"}; if(/\bASBY\b/.test(u)) return {kind:"SBY-A"};
     if(/\b(TRN|CRM|SEP|GRD)\b/.test(u)) return {kind:"TRN"}; return null; };
   const bars=[];
@@ -6163,7 +6166,7 @@ function barsToDuties(rects,words,text,R){
   const out=[];
   bars.forEach(b=>{
     if(b.kind!=="FLY"){ for(let d=b.first;d<=b.last;d++){ const all=b.kind==="OFF"||b.kind==="LEAVE";
-      out.push({kind:b.kind,flights:b.code||"",route:"",reportUtc:utc(d,all?0:8,0),lastOnUtc:null,releaseUtc:utc(d,all?23:16,all?59:0),blockMinutes:0,originUtcOffset:off3,destUtcOffset:off3,endsAtHomeBase:true,estimated:all?[]:["reportUtc","releaseUtc"]}); } return; }
+      out.push({kind:b.kind,flights:b.code||"",tag:b.tag||"",route:"",reportUtc:utc(d,all?0:8,0),lastOnUtc:null,releaseUtc:utc(d,all?23:16,all?59:0),blockMinutes:0,originUtcOffset:off3,destUtcOffset:off3,endsAtHomeBase:true,estimated:all?[]:["reportUtc","releaseUtc"]}); } return; }
     if(b.last>b.first) out.push(fly(b.first,air+b.n,false),fly(b.last,air+(b.n+1),true));
     else out.push(fly(b.first,air+b.n+"/"+air+(b.n+1),true));
   });
@@ -6229,7 +6232,7 @@ function parseBasic(words,text,R,pix){
   const air=(typeof myAirline==="function"&&myAirline()[0])||"QR", off=+R.homeOffset||0;
   const code=t=>{ if(/:/.test(t)) return null; const u=t.toUpperCase().replace(/[^A-Z0-9]/g,"");
     let m=u.match(/^0*(\d{1,4})C$/)||u.match(/^0*(\d{3,4})$/); if(m){ const n=+m[1]; if(!m[0].endsWith("C")&&n>=2000&&n<=2099) return null; return n?{kind:"FLY",n}:null; }
-    if(/^(OFF|AOFF|DOFF|DO|ADO|RDO)$/.test(u)) return {kind:"OFF"}; if(/^(AL|LV|LVE|ALV|LEAVE)$/.test(u)) return {kind:"LEAVE"};
+    if(/^(OFF|AOFF|DOFF|DO|ADO|RDO)$/.test(u)) return {kind:"OFF",tag:u}; if(/^(AL|LV|LVE|ALV|LEAVE)$/.test(u)) return {kind:"LEAVE",tag:u};
     if(/^(PSBY|HSBY|SBY)$/.test(u)) return {kind:"SBY-H"}; if(u==="ASBY") return {kind:"SBY-A"};
     if(/^(TRN|CRM|SEP|GRD)$/.test(u)) return {kind:"TRN"};
     if(/^\d{4}-\d{2}$/.test(String(t).trim())) return {kind:"TRN"};   /* course codes such as 7468-01 */
@@ -6276,7 +6279,7 @@ function parseBasic(words,text,R,pix){
   const out=[], used=new Set(), days=Object.keys(day).map(Number).sort((a,b)=>a-b);
   days.forEach(d=>{ if(used.has(d)) return; const c=day[d]; used.add(d);
     if(c.kind!=="FLY"){ const allDay=c.kind==="OFF"||c.kind==="LEAVE";
-      out.push({kind:c.kind,flights:"",route:"",reportUtc:utc(d,allDay?0:8,0),lastOnUtc:null,releaseUtc:utc(d,allDay?23:16,allDay?59:0),blockMinutes:0,originUtcOffset:off,destUtcOffset:off,endsAtHomeBase:true,estimated:allDay?[]:["reportUtc","releaseUtc"]}); return; }
+      out.push({kind:c.kind,flights:"",tag:c.tag||"",route:"",reportUtc:utc(d,allDay?0:8,0),lastOnUtc:null,releaseUtc:utc(d,allDay?23:16,allDay?59:0),blockMinutes:0,originUtcOffset:off,destUtcOffset:off,endsAtHomeBase:true,estimated:allDay?[]:["reportUtc","releaseUtc"]}); return; }
     /* A bar that runs over a week wraps to the next row and shows its number again: the same number within
        6 days is the same trip, so its last day is the trip's last day. */
     let end=c.last&&c.last>d?c.last:null;
