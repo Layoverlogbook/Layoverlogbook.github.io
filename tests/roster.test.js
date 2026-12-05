@@ -119,6 +119,15 @@ for (const [name, ym, bars, want, opt] of cases) {
   else console.log("ok   " + name);
 }
 
+/* The crew app's own word for a day off or leave is kept: AOFF = advanced off, LVE = leave */
+{
+  const ds = grid("2026-12", [[1, 1, "AOFF", "grey"], [2, 2, "DOFF", "grey"], [3, 4, "LVE", "grey"], [5, 5, "OFF", "grey"]]);
+  const tags = ds.map(d => day(d) + " " + d.kind + " " + d.tag).join(", ");
+  const want = "01 OFF AOFF, 02 OFF DOFF, 03 LEAVE LVE, 04 LEAVE LVE, 05 OFF OFF";
+  if (tags !== want) { bad++; console.log("FAIL day-off labels\n--- want\n" + want + "\n--- got\n" + tags); } else console.log("ok   AOFF, DOFF and LVE keep their names");
+  if (!/AOFF:"Advanced off"/.test(src)) { bad++; console.log("FAIL AOFF must show as Advanced off"); }
+}
+
 /* The turnaround rule: only a short sit on the real way-back departure makes one duty. */
 {
   const H = 36e5, RELEASE = 45 * 60e3, homeOff = 3;
