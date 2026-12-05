@@ -1638,7 +1638,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v8.8</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v8.9</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -6113,11 +6113,33 @@ function barsToDuties(rects,words,text,R){
   const nums=words.filter(w=>/^\d{1,3}[A-Za-z%]*$/.test(w.t)&&w.y>top-cw*2&&w.y<bot).sort((a,b)=>a.y-b.y), rowy=[];
   nums.forEach(w=>{ if(!rowy.length||w.y-rowy[rowy.length-1]>cw*0.35) rowy.push(w.y); });
   const gaps=rowy.slice(1).map((y,i)=>y-rowy[i]).filter(g=>g>cw*0.9).sort((a,b)=>a-b);
-  const pitch=gaps.length?gaps[Math.floor(gaps.length/2)]:cw*1.45;
-  /* the day 1 of the month: its column tells which weekday the grid starts on */
-  const ones=nums.filter(w=>w.t==="1"); let y0, off;
-  if(ones.length){ const one=ones[0]; y0=one.y; off=col(one.x); }
-  else { y0=rowy[0]||top-pitch*0.6; const wd=new Date(Date.UTC(Y,M-1,1)).getUTCDay(); off=/^S/.test((words.find(w=>/^[SM]$/.test(w.t))||{t:"S"}).t)?wd:(wd+6)%7; }
+  const pitch0=gaps.length?gaps[Math.floor(gaps.length/2)]:cw*1.45;
+  /* Which column the 1st is in: from the weekday letters over the grid (S M T W T F S or M T W T F S S) and the
+     month's real calendar. Then every day number that was read (13, 20, 27…) pins its row: a number only counts
+     if it sits in the column the calendar says it must, so big city labels (ALG, JFK) or a misread can't shift
+     the weeks. */
+  const wd1=new Date(Date.UTC(Y,M-1,1)).getUTCDay();
+  const head=words.filter(w=>/^[SMTWF]$/.test(w.t)&&w.y<top).sort((a,b)=>a.x-b.x)[0];
+  const ones=nums.filter(w=>w.t==="1");
+  /* weeks starting Sunday or Monday: keep the one most of the day numbers agree with (the weekday letters break ties) */
+  const pinsFor=o=>nums.map(w=>({v:parseInt(w.t,10),y:w.y,c:col(w.x)})).filter(p=>p.v>=1&&p.v<=dim&&(p.v-1+o)%7===p.c).map(p=>({k:Math.floor((p.v-1+o)/7),y:p.y}));
+  const pref=head?(head.t==="M"?(wd1+6)%7:wd1):ones.length?col(ones[0].x):wd1;
+  let off=pref, pin=pinsFor(pref);
+  for(const o of [wd1,(wd1+6)%7]){ const p2=pinsFor(o); if(p2.length>pin.length){ off=o; pin=p2; } }
+  let y0, pitch=pitch0;
+  /* a number read wrong (31 read as 3) can still land in a matching column: fit the rows through the numbers
+     that agree with each other and leave the odd one out */
+  if(pin.length>=2){ let best=null;
+    for(let a=0;a<pin.length;a++) for(let b=a+1;b<pin.length;b++){ const A=pin[a],B=pin[b]; if(A.k===B.k) continue;
+      const pt=(B.y-A.y)/(B.k-A.k); if(pt<cw*0.6||pt>cw*3) continue; const yy=A.y-A.k*pt;
+      const inl=pin.filter(p=>Math.abs(p.y-(yy+p.k*pt))<pt*0.3); if(!best||inl.length>best.length) best=inl; }
+    if(best) pin=best; }
+  const ks=[...new Set(pin.map(p=>p.k))];
+  if(ks.length>=2){ const n=pin.length, mk=pin.reduce((a,p)=>a+p.k,0)/n, my=pin.reduce((a,p)=>a+p.y,0)/n;
+    pitch=pin.reduce((a,p)=>a+(p.k-mk)*(p.y-my),0)/pin.reduce((a,p)=>a+(p.k-mk)**2,0); y0=my-mk*pitch; }
+  else if(pin.length){ y0=pin[0].y-pin[0].k*pitch; }
+  else if(ones.length){ y0=ones[0].y; }
+  else { y0=rowy[0]||top-pitch*0.6; }
   const code=t=>{ const u=String(t).toUpperCase();
     const sp=u.match(/\b(\d{4}-\d{2})\b/); if(sp) return {kind:"TRN",code:sp[1]};
     /* trip codes: 029C, 1102C, 039SC, 027GC (the letters before C are the crew position or a note) */
