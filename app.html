@@ -6145,7 +6145,7 @@ function barsToDuties(rects,words,text,R){
     /* trip codes: 029C, 1102C, 039SC, 027GC (the letters before C are the crew position or a note) */
     let m=u.match(/(\d{1,4})\s*[A-Z]{0,2}C\b/)||u.match(/\b(\d{3,4})\b/);
     if(m&&!/\b(20\d\d)\b/.test(m[0])) return {kind:"FLY",n:+m[1]};
-    if(/\b[ADR]?OFF\b|\bR?DO\b|\bADO\b/.test(u)) return {kind:"OFF"}; if(/\bREST\b/.test(u)) return null; if(/\b(AL|LV|LEAVE)\b/.test(u)) return {kind:"LEAVE"};
+    if(/\b[ADR]?OFF\b|\bR?DO\b|\bADO\b/.test(u)) return {kind:"OFF"}; if(/\bREST\b/.test(u)) return null; if(/\b(AL|LV|LVE|ALV|LEAVE)\b/.test(u)) return {kind:"LEAVE"};
     if(/\b(PSBY|HSBY|SBY)\b/.test(u)) return {kind:"SBY-H"}; if(/\bASBY\b/.test(u)) return {kind:"SBY-A"};
     if(/\b(TRN|CRM|SEP|GRD)\b/.test(u)) return {kind:"TRN"}; return null; };
   const bars=[];
@@ -6229,7 +6229,7 @@ function parseBasic(words,text,R,pix){
   const air=(typeof myAirline==="function"&&myAirline()[0])||"QR", off=+R.homeOffset||0;
   const code=t=>{ if(/:/.test(t)) return null; const u=t.toUpperCase().replace(/[^A-Z0-9]/g,"");
     let m=u.match(/^0*(\d{1,4})C$/)||u.match(/^0*(\d{3,4})$/); if(m){ const n=+m[1]; if(!m[0].endsWith("C")&&n>=2000&&n<=2099) return null; return n?{kind:"FLY",n}:null; }
-    if(/^(OFF|AOFF|DO|ADO|RDO)$/.test(u)) return {kind:"OFF"}; if(/^(AL|LV|LEAVE)$/.test(u)) return {kind:"LEAVE"};
+    if(/^(OFF|AOFF|DOFF|DO|ADO|RDO)$/.test(u)) return {kind:"OFF"}; if(/^(AL|LV|LVE|ALV|LEAVE)$/.test(u)) return {kind:"LEAVE"};
     if(/^(PSBY|HSBY|SBY)$/.test(u)) return {kind:"SBY-H"}; if(u==="ASBY") return {kind:"SBY-A"};
     if(/^(TRN|CRM|SEP|GRD)$/.test(u)) return {kind:"TRN"};
     if(/^\d{4}-\d{2}$/.test(String(t).trim())) return {kind:"TRN"};   /* course codes such as 7468-01 */
