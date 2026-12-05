@@ -11,12 +11,16 @@ const el = () => ({ value: MONTH });
 eval(grab("barsToDuties"));
 
 /* A month grid like the Qatar Airways crew app: weeks start on Sunday, 7 columns. */
-function grid(ym, bars) {
+function grid(ym, bars, opt = {}) {
   MONTH = ym;
   const [Y, M] = ym.split("-").map(Number), first = new Date(Date.UTC(Y, M - 1, 1)).getUTCDay(), dim = new Date(Date.UTC(Y, M, 0)).getUTCDate();
   const L = 100, CW = 170, P = 250, TOP = 400, pos = d => { const n = d - 1 + first; return { c: n % 7, r: Math.floor(n / 7) }; };
   const words = [];
   for (let d = 1; d <= dim; d++) { const { c, r } = pos(d); words.push({ t: String(d), x: L + CW * c + 85, x0: L + CW * c + 70, y: TOP + P * r, h: 30 }); }
+  if (opt.head) words.push({ t: opt.head, x: L + 85, x0: L + 80, y: TOP - 200, h: 30 });
+  /* big city labels (ALG, JFK) can hide the day numbers of the first weeks; a cut-off "31" reads as "3" */
+  if (opt.hide) for (let i = words.length - 1; i >= 0; i--) if (+words[i].t >= opt.hide[0] && +words[i].t <= opt.hide[1]) words.splice(i, 1);
+  if (opt.cut) for (const w of words) if (w.t === String(opt.cut)) w.t = String(opt.cut).slice(0, 1);
   const rects = [];
   /* every row of the grid has a bar somewhere in the real app; make sure the outer columns are found */
   bars.forEach(([a, b, t, k]) => {
@@ -65,6 +69,33 @@ const cases = [
 07 FLY QR859
 08 OFF
 09 OFF`],
+  ["first two weeks' day numbers hidden by city labels, 31 read as 3, standby stacked twice", "2026-12", [
+    [1, 3, "1379C"], [4, 5, "PSBY", "green"], [5, 5, "PSBY", "green"], [6, 6, "PSBY", "green"], [7, 7, "PSBY", "green"], [8, 8, "OFF", "grey"],
+    [9, 12, "703C"], [13, 16, "OFF", "grey"], [17, 19, "838C"], [20, 20, "OFF", "grey"], [21, 21, "REST", "grey"], [22, 24, "1397C"],
+    [25, 27, "970C"], [28, 28, "REST", "grey"], [29, 30, "OFF", "grey"], [31, 31, "1305C"]],
+   `01 FLY QR1379
+03 FLY QR1380
+04 SBY-H
+05 SBY-H
+06 SBY-H
+07 SBY-H
+08 OFF
+09 FLY QR703
+12 FLY QR704
+13 OFF
+14 OFF
+15 OFF
+16 OFF
+17 FLY QR838
+19 FLY QR839
+20 OFF
+22 FLY QR1397
+24 FLY QR1398
+25 FLY QR970
+27 FLY QR971
+29 OFF
+30 OFF
+31 FLY QR1305/QR1306`, { head: "S", hide: [1, 12], cut: 31 }],
   ["special duty code and training", "2026-11", [[3, 3, "7468-01", "grey"], [4, 4, "TRN", "grey"], [5, 5, "OFF", "grey"], [6, 6, "OFF", "grey"]],
    `03 TRN 7468-01
 04 TRN
@@ -73,8 +104,8 @@ const cases = [
 ];
 
 let bad = 0;
-for (const [name, ym, bars, want] of cases) {
-  const got = show(grid(ym, bars));
+for (const [name, ym, bars, want, opt] of cases) {
+  const got = show(grid(ym, bars, opt || {}));
   if (got.trim() !== want.trim()) { bad++; console.log("FAIL " + name + "\n--- want\n" + want + "\n--- got\n" + got + "\n"); }
   else console.log("ok   " + name);
 }
