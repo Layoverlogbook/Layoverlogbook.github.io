@@ -684,6 +684,16 @@ a.btn{text-decoration:none}
 .mr-fat b{margin:0}
 .mr-fat.bad{background:#FDE3E6;color:#8A1424}.mr-fat.mid{background:#FFF1D6;color:#7A4A00}
 [data-theme="dark"] .mr-fsum.bad,[data-theme="dark"] .mr-fat.bad{background:#4a1820;color:#ffb3bd}[data-theme="dark"] .mr-fat.mid{background:#3a3020;color:#ffd27a}[data-theme="dark"] .mr-fsum.ok{background:#173a2a;color:#7fd9a8}
+.mr-edit{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.mr-edit summary{cursor:pointer;font-weight:700;color:var(--accent,#9B2C6B);list-style:none}
+.mr-edit summary::-webkit-details-marker{display:none}
+.mr-edit summary::before{content:"✎ "}
+.mr-edform{display:grid;gap:8px;margin-top:10px}
+.mr-edform input{font-family:var(--mono)}
+.mr-edform .leg{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6px;align-items:end}
+.mr-edform .leg label{font-size:.75rem;color:var(--muted)}
+.mr-edform .leg input{width:100%;min-width:0}
+.mr-edform .share{display:flex;gap:8px;align-items:center;font-size:.875rem}
 .mr-fix{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .mr-fix .row{gap:8px;flex-wrap:nowrap}
 .mr-fix input{flex:1;min-width:0;text-transform:uppercase;font-family:var(--mono)}
@@ -1638,7 +1648,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.0</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.1</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -4838,12 +4848,12 @@ function rosterDaysMap(v){
   fly.forEach((d,i)=>{
     const c=codes(d), k=DK(d), from=c[0]||"", to=c[c.length-1]||"";
     const guess=(d.estimated||[]).includes("route"), noTime=(d.estimated||[]).includes("reportUtc"), q=guess?"?":"";
-    if(!c.length){ put(k,{type:"fly",t1:(d.flights||"Flight").split("/")[0].replace(/^[A-Z]{2}(?=\d)/,""),t2:"Tap: add airports",t3:"",flights:d.flights||"",prio:3,det:`${d.flights||"Flight"} · airports not known yet`,fix:d.flights||"",route:""}); return; }
+    if(!c.length){ put(k,{type:"fly",dutyRef:d.reportUtc,dutyFlights:d.flights||"",t1:(d.flights||"Flight").split("/")[0].replace(/^[A-Z]{2}(?=\d)/,""),t2:"Tap: add airports",t3:"",flights:d.flights||"",prio:3,det:`${d.flights||"Flight"} · airports not known yet`,fix:d.flights||"",route:""}); return; }
     const away=d.endsAtHomeBase===false, back=from!==base&&to===base, turn=!away&&from===base&&c.length>2;
     const shown=back?from:turn?(c.filter(x=>x!==base)[0]||to):to;
     const det=`${d.flights||"Flight"} · ${c.map(apLabel).join(" → ")}\nReport ${hm(d.report,d.originUtcOffset)} local · release ${hm(d.release,d.destUtcOffset)} local`;
     const legLines=(d.legs||[]).length?"\n"+d.legs.map(legText).join("\n")+"\nTimes are local at each airport.":"";
-    put(k,{type:"fly",legs:d.legs||null,dutyRef:d.reportUtc,dutyFlights:d.flights||"",fnoGuess:(d.estimated||[]).includes("flights"),t1:(back?base:shown)+q,t2:back?"from "+(apName(from)||from)+q:(apName(shown)||(turn?"Turnaround":""))+q,t3:noTime?"":hm(d.report,d.originUtcOffset),flights:d.flights||"",prio:3,
+    put(k,{type:"fly",legs:d.legs||null,dutyRef:d.reportUtc,route:d.route||"",dutyFlights:d.flights||"",fnoGuess:(d.estimated||[]).includes("flights"),t1:(back?base:shown)+q,t2:back?"from "+(apName(from)||from)+q:(apName(shown)||(turn?"Turnaround":""))+q,t3:noTime?"":hm(d.report,d.originUtcOffset),flights:d.flights||"",prio:3,
       det:(noTime?`${d.flights||"Flight"} · ${c.map(apLabel).join(" → ")}`:det)+legLines+(guess?"\nAirports are a best guess: tap Fix airports if they're wrong.":"")+(noTime?"\nTimes are estimated: your crew app showed none.":""),fix:d.flights||"",route:c.join("-")});
     /* coming home and landing (or signing off) on a later day, like the crew calendar's bar running on:
        QR714 leaves Houston on the 8th and lands in Doha on the 9th */
@@ -4897,11 +4907,55 @@ function drawMrCalendar(v,fat=mrView==="fat",calId="mrCal",dayId="mrDay"){
     const fatBox=fat&&e&&(e.fp>0||e.breach)?`<div class="mr-fat ${e.est?"":e.breach||e.band==="High"?"bad":e.band==="Moderate"?"mid":""}"><b>${e.fp>0?`Fatigue ${e.est?"~":""}${e.fp} points · ${esc(e.band)}`:"Limit check"}</b>${e.est?`<span>Your crew roster shows no report time for this day, so these points use typical times and aren't a real check. Add the times in Full roster check for an exact result.</span>`:""}${rs?`<span>Limits: ${esc(rs.regulator||rs.name)}</span>`:""}${(e.breach||[]).map(t=>`<span>⚠ ${esc(t)}</span>`).join("")}${(e.flags||[]).map(t=>`<span>+ ${esc(t)}</span>`).join("")}</div>`:"";
     det.innerHTML=`<b>${esc(new Date(mrSel+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"}))}</b>${esc(e&&e.det?e.det:"At base, "+apLabel(v.base)).replace(/\n/g,"<br>")}`+fatBox
       +(e&&e.codeRef&&dayId==="mrDay"?`<form class="row mr-fno mr-code" data-ref="${esc(e.codeRef)}"><label class="hint" for="mrCode">Your crew roster shows a code here, such as 7468-01? Type it and it shows exactly as written.</label><input id="mrCode" maxlength="12" autocapitalize="characters" placeholder="7468-01" style="max-width:130px"><button class="btn" type="submit">Save</button></form>`:"")
+      +(e&&e.dutyRef&&dayId==="mrDay"?flightEditForm(e):"")
       +(e&&e.dutyRef&&dayId==="mrDay"?`<div class="row mr-move"><span class="hint">Flight on the wrong day?</span><button class="btn ghost" type="button" data-mvday="-1" data-ref="${esc(e.dutyRef)}">‹ Day before</button><button class="btn ghost" type="button" data-mvday="1" data-ref="${esc(e.dutyRef)}">Day after ›</button></div>`
         +((!(e.legs&&e.legs.length)||e.fnoGuess)&&!/\//.test(e.dutyFlights||"")?`<form class="row mr-fno" data-ref="${esc(e.dutyRef)}" data-old="${esc(e.dutyFlights)}"><label class="hint" for="mrFno">Wrong flight number? Your crew app may only show the trip number.</label><input id="mrFno" value="${esc(e.dutyFlights)}" maxlength="8" autocapitalize="characters" style="max-width:120px"><button class="btn" type="submit">Save</button></form>`:""):"")
-      +(e&&e.fix?`<form class="mr-fix" data-fixf="${esc(e.fix)}"><label class="label" for="mrFixIn">Airports for ${esc(e.fix)}</label><div class="row"><input id="mrFixIn" value="${esc(e.route)}" placeholder="e.g. DOH-LHR" autocapitalize="characters" maxlength="15"><button class="btn" type="submit">Save</button></div><span class="hint">Your fix helps every crew member who flies ${esc(e.fix.split("/")[0])}.</span></form>`:""); }
+      +(e&&e.fix&&!e.dutyRef?`<form class="mr-fix" data-fixf="${esc(e.fix)}"><label class="label" for="mrFixIn">Airports for ${esc(e.fix)}</label><div class="row"><input id="mrFixIn" value="${esc(e.route)}" placeholder="e.g. DOH-LHR" autocapitalize="characters" maxlength="15"><button class="btn" type="submit">Save</button></div><span class="hint">Your fix helps every crew member who flies ${esc(e.fix.split("/")[0])}.</span></form>`:""); }
   else det.hidden=true;
 }
+
+/* Tap a flight: "Would you like to change the route or timing?" Each leg's times are in local time at
+   that airport, as on the crew roster. */
+function apOffset(code,ms){ const d=DESTS.find(x=>x.code===code)||(code==="DOH"?Home:null); if(!d||!d.tz) return null;
+  try{ const p=new Intl.DateTimeFormat("en-US",{timeZone:d.tz,timeZoneName:"shortOffset"}).formatToParts(new Date(ms)).find(x=>x.type==="timeZoneName").value;
+    const m=p.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/); return m?(m[1]==="-"?-1:1)*(+m[2]+(+m[3]||0)/60):0; }catch(e){ return null; } }
+function flightEditForm(e){
+  const legs=e.legs&&e.legs.length?e.legs:String(e.dutyFlights||"").split("/").filter(Boolean).map(f=>({f,dep:"",arr:""}));
+  const route=e.route||(e.legs&&e.legs.length?[e.legs[0].from,...e.legs.map(l=>l.to)].filter(Boolean).join("-"):"");
+  return `<details class="mr-edit"><summary>Would you like to change the route or timing?</summary>
+    <form class="mr-edform" data-ref="${esc(e.dutyRef)}">
+      <label class="label" for="mrEdRoute">Route (airport codes)</label>
+      <input id="mrEdRoute" value="${esc(route)}" placeholder="DOH-LHR or DOH-KWI-DOH" autocapitalize="characters" maxlength="23">
+      ${legs.map((l,i)=>`<div class="leg"><label>Flight<input data-k="f" data-i="${i}" value="${esc(l.f||"")}" maxlength="7" autocapitalize="characters"></label><label>Take-off (local)<input type="time" data-k="dep" data-i="${i}" value="${esc(l.dep||"")}"></label><label>Landing (local)<input type="time" data-k="arr" data-i="${i}" value="${esc(l.arr||"")}"></label></div>`).join("")}
+      <label class="share"><input type="checkbox" id="mrEdShare" checked> Fix it for every crew member too</label>
+      <div class="row" style="gap:8px"><button class="btn" type="submit">Save</button></div>
+      <span class="hint">Times are local at each airport, as on your crew roster. A landing earlier than take-off is the next day.</span>
+    </form></details>`;
+}
+on("mrDay","submit",async e=>{
+  const f=e.target.closest(".mr-edform"); if(!f) return; e.preventDefault(); e.stopImmediatePropagation();
+  const route=$("mrEdRoute").value.toUpperCase().replace(/[^A-Z]+/g,"-").replace(/^-|-$/g,""), codes=route.split("-");
+  if(!/^[A-Z]{3}(-[A-Z]{3}){1,3}$/.test(route)) return fieldError("mrEdRoute","Use airport codes like DOH-LHR, or DOH-KWI-DOH for a turnaround.");
+  const rows=[]; f.querySelectorAll("[data-k]").forEach(x=>{ const i=+x.dataset.i; (rows[i]=rows[i]||{})[x.dataset.k]=x.value.trim(); });
+  const nfl=v=>{ const m=String(v||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})$/); return m?(m[1]||myAirline()[0])+String(+m[2]):""; };
+  rows.forEach(r=>r.f=nfl(r.f));
+  if(rows.some(r=>!r.f)) { toast("Type each flight number like QR817."); return; }
+  const timed=rows.some(r=>r.dep||r.arr);
+  if(timed&&rows.some(r=>!r.dep||!r.arr)){ toast("Add both the take-off and landing time for each flight."); return; }
+  if(rows.length!==codes.length-1&&!(rows.length===1&&codes.length>=2)){ toast(`${rows.length} ${rows.length===1?"flight needs":"flights need"} ${rows.length+1} airports in the route, like ${rows.length===1?"DOH-LHR":"DOH-KWI-DOH"}.`); return; }
+  const R=window.RosterCheck, share=$("mrEdShare").checked&&DB.cloud;
+  if(!timed){ const fs=rows.map(r=>r.f).join("/"); R.setFlightTimes(f.dataset.ref,route,rows,null); toast("Saved. Finding the times…"); drawMyRoster(); setTimeout(lookupFlights,300);
+    if(share) rows.forEach((r,i)=>{ const leg=rows.length===1?route:codes[i]+"-"+codes[i+1]; rpc("flight_route_set",{p_flight:r.f,p_route:leg}).catch(()=>{}); }); return; }
+  const res=R.setFlightTimes(f.dataset.ref,route,rows,apOffset);
+  if(!res||res.error){ toast(res&&res.error||"Couldn't save that flight."); return; }
+  mrSel=res.day||mrSel; drawMyRoster();
+  toast("Saved. Your calendar, rest and fatigue use your times now.");
+  if(share){ let shared=0;
+    for(const l of res.legs){ const leg=l.from+"-"+l.to;
+      rpc("flight_route_set",{p_flight:l.f,p_route:rows.length===1?route:leg}).catch(()=>{});
+      try{ const r=await rpc("flight_time_report",{p_flight:l.f,p_dep:l.dep,p_arr:l.arr,p_dep_off:l.depOff,p_arr_off:l.arrOff,p_block:l.block}); if(r==="shared") shared++; }catch(err){} }
+    if(shared) toast("Saved, and fixed for every crew member."); else toast("Saved. It's fixed for everyone once another crew member confirms the same times."); }
+},true);
 on("mrDay","click",e=>{
   const b=e.target.closest("[data-mvday]"); if(!b||!window.RosterCheck) return;
   const n=+b.dataset.mvday;
@@ -6563,7 +6617,7 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
     const nf=f=>{ const m=String(f||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/); return m?(m[1]||"QR")+String(+m[2]):""; };
     const at=(day,hhmm,o)=>{ const [h,m]=hhmm.split(":").map(Number); return Date.parse(day+"T00:00:00Z")+(h*60+m)*60e3-o*H; };
     roster.forEach(d=>{
-      if(d.kind!=="FLY") return;
+      if(d.kind!=="FLY"||d.timesSource==="crew") return;   /* times the crew member typed in stay as typed */
       const fs=String(d.flights||"").split("/").map(nf).filter(Boolean), ts=fs.map(f=>map[f]); if(!fs.length||ts.some(t=>!t)) return;
       const rep=+new Date(d.reportUtc); if(!rep) return;
       const codes=String(d.route||"").toUpperCase().split("-").map(x=>x.trim()).filter(Boolean), exact=codes.length===fs.length+1;
@@ -6582,6 +6636,37 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
   /* The crew roster drew a flight on the wrong day (e.g. a return that signs off just after midnight):
      move it, and its legs, by whole days. It is then kept where the crew member put it. */
   /* The return flight number was a guess (outbound + 1) and doesn't exist: use the one that does */
+  /* The crew member's own route and times for one flight duty. offFn(code,ms) gives an airport's UTC offset. */
+  setFlightTimes(reportUtc,route,rows,offFn){
+    const d=roster.find(x=>x.reportUtc===reportUtc&&x.kind==="FLY"); if(!d) return null;
+    const H=36e5, codes=route.split("-"), base=(rules().homeBase||"").toUpperCase();
+    d.flights=rows.map(r=>r.f).join("/"); d.route=route; d.endsAtHomeBase=codes[codes.length-1]===base; d.routeSource="crew";
+    d.estimated=(d.estimated||[]).filter(x=>x!=="route"&&x!=="flights");
+    if(!offFn){ delete d.legs; save(); run(); return {legs:[]}; }
+    const old=(d.legs||[])[0], from0=rows.length===1?codes[0]:codes[0];
+    const off0=offFn(from0,+new Date(d.reportUtc))??(old&&old.from===from0?old.depOff:null);
+    if(off0==null) return {error:"The app doesn't know the time zone of "+from0+"."};
+    const ref=old&&old.depUtc?+new Date(old.depUtc):+new Date(d.reportUtc)+(d.estimated||[]).length*0+90*60e3;
+    const day=new Date(ref+off0*H).toISOString().slice(0,10);
+    const mins=t=>{ const [h,m]=t.split(":").map(Number); return h*60+m; };
+    let prev=0; const legs=[];
+    for(let i=0;i<rows.length;i++){
+      const a=rows.length===1?codes[0]:codes[i], b=rows.length===1?codes[codes.length-1]:codes[i+1];
+      const oa=offFn(a,ref)??((d.legs||[]).find(l=>l.from===a)||{}).depOff, ob=offFn(b,ref)??((d.legs||[]).find(l=>l.to===b)||{}).arrOff;
+      if(oa==null) return {error:"The app doesn't know the time zone of "+a+"."}; if(ob==null) return {error:"The app doesn't know the time zone of "+b+"."};
+      let dep=Date.parse(day+"T00:00:00Z")+mins(rows[i].dep)*60e3-oa*H; if(i>0) while(dep<prev) dep+=864e5;
+      let arr=Date.parse(day+"T00:00:00Z")+mins(rows[i].arr)*60e3-ob*H; while(arr<=dep) arr+=864e5; while(arr-dep>24*H) arr-=864e5;
+      const block=Math.round((arr-dep)/60e3); if(block<10||block>1200) return {error:"Check the times of "+rows[i].f+"."};
+      prev=arr; legs.push({f:rows[i].f,from:a,to:b,dep:rows[i].dep,arr:rows[i].arr,depOff:oa,arrOff:ob,block,depUtc:new Date(dep).toISOString(),arrUtc:new Date(arr).toISOString()});
+    }
+    const blk=legs.reduce((t,l)=>t+l.block,0), dep0=+new Date(legs[0].depUtc), arrN=+new Date(legs[legs.length-1].arrUtc);
+    const z=t=>new Date(t).toISOString().replace(/\.\d+Z$/,"Z");
+    d.legs=legs; d.reportUtc=z(dep0-(legs[0].block>=240?110:75)*60e3); d.lastOnUtc=z(arrN); d.releaseUtc=z(arrN+45*60e3);
+    d.blockMinutes=blk; d.originUtcOffset=legs[0].depOff; d.destUtcOffset=legs[legs.length-1].arrOff;
+    d.estimated=[]; d.dayFixed=true; d.timesSource="crew"; d.barRule=2;
+    roster.sort((a,b)=>+new Date(a.reportUtc)-+new Date(b.reportUtc)); save(); run();
+    return {legs, day:new Date(+new Date(d.reportUtc)+(+rules().homeOffset||3)*H+90*60e3).toISOString().slice(0,10)};
+  },
   setDutyCode(reportUtc,code){
     const d=roster.find(x=>x.reportUtc===reportUtc&&x.kind!=="FLY"&&x.kind!=="OFF"); if(!d) return false;
     d.flights=String(code||"").trim().toUpperCase(); d.estimated=(d.estimated||[]); save(); run(); return true;

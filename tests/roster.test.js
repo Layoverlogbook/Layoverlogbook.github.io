@@ -128,6 +128,9 @@ for (const [name, ym, bars, want, opt] of cases) {
   if (!/AOFF:"Advanced off"/.test(src)) { bad++; console.log("FAIL AOFF must show as Advanced off"); }
 }
 
+/* Times a crew member typed in (Would you like to change the route or timing?) are never replaced by the database */
+if (!/d\.kind!=="FLY"\|\|d\.timesSource==="crew"\) return;/.test(src)) { bad++; console.log("FAIL crew-typed times must not be overwritten"); } else console.log("ok   crew-typed times stay as typed");
+
 /* The turnaround rule: only a short sit on the real way-back departure makes one duty. */
 {
   const H = 36e5, RELEASE = 45 * 60e3, homeOff = 3;
