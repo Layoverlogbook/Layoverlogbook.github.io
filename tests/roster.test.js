@@ -8,6 +8,9 @@ const grab = n => { const i = src.indexOf("function " + n + "("); if (i < 0) thr
   for (;; j++) { if (src[j] === "{") d++; else if (src[j] === "}") { d--; if (!d) break; } } return src.slice(i, j + 1); };
 let MONTH = "";
 const el = () => ({ value: MONTH });
+eval(src.match(/const DEST_DATA = `[^`]*`;/)[0].replace("const ", "var "));
+eval(src.match(/const DESTS = [^\n]*/)[0].replace("const ", "var "));
+eval(grab("rosterCity"));
 eval(grab("barsToDuties"));
 
 /* A month grid like the Qatar Airways crew app: weeks start on Sunday, 7 columns. */
@@ -32,7 +35,7 @@ function grid(ym, bars, opt = {}) {
   return barsToDuties(rects, words, "", { homeOffset: 3 });
 }
 const day = d => new Date(+new Date(d.reportUtc) + 3 * 36e5).toISOString().slice(8, 10);
-const show = ds => ds.map(d => day(d) + " " + d.kind + (d.flights ? " " + d.flights : "")).join("\n");
+const show = ds => ds.map(d => day(d) + " " + d.kind + (d.flights ? " " + d.flights : "") + (!d.flights && d.route ? " " + d.route : "")).join("\n");
 
 const cases = [
   ["Dec 2026: layovers on short flights, repeated turnarounds, DOFF/AOFF, 039SC/027GC, standby", "2026-12", [
@@ -64,6 +67,44 @@ const cases = [
 25 FLY QR221/QR222
 26 OFF
 27 OFF`],
+  ["city names on the bars instead of trip codes (Delhi from last month, Cape Town either side of a DOFF, Oslo into next month)", "2026-12", [
+    [0, 1, "Delhi"], [2, 2, "OFF", "grey"], [3, 3, "OFF", "grey"], [4, 4, "OFF", "grey"], [5, 5, "OFF", "grey"],
+    [6, 6, "Cape Town"], [7, 7, "DOFF", "grey"], [8, 8, "Cape Town"], [9, 10, "Riyadh"], [10, 12, "London"], [13, 13, "OFF", "grey"],
+    [14, 15, "PSBY", "green"], [15, 16, "PSBY", "green"], [16, 17, "PSBY", "green"], [17, 17, "PSBY", "green"], [18, 18, "OFF", "grey"],
+    [19, 20, "Cairo"], [21, 21, "OFF", "grey"], [22, 24, "Jakarta"], [25, 25, "OFF", "grey"], [26, 28, "London"], [29, 32, "Oslo"]],
+   `01 FLY DEL-DOH
+02 OFF
+03 OFF
+04 OFF
+05 OFF
+06 FLY DOH-CPT
+07 OFF
+08 FLY CPT-DOH
+09 FLY DOH-RUH
+10 FLY RUH-DOH
+10 FLY DOH-LHR
+12 FLY LHR-DOH
+13 OFF
+14 SBY-H
+15 SBY-H
+16 SBY-H
+17 SBY-H
+18 OFF
+19 FLY DOH-CAI
+20 FLY CAI-DOH
+21 OFF
+22 FLY DOH-CGK
+24 FLY CGK-DOH
+25 OFF
+26 FLY DOH-LHR
+28 FLY LHR-DOH
+29 FLY DOH-OSL`],
+  ["the city on a bar can be read slightly wrong or cut short", "2026-12", [[3, 3, "Bahrian"], [5, 7, "Johannesbu"], [9, 9, "DXB"], [11, 11, "OFF", "grey"]],
+   `03 FLY DOH-BAH-DOH
+05 FLY DOH-JNB
+07 FLY JNB-DOH
+09 FLY DOH-DXB-DOH
+11 OFF`],
   ["a trip that wraps to the next week is one trip", "2026-12", [[4, 7, "858C"], [8, 8, "OFF", "grey"], [9, 9, "OFF", "grey"]],
    `04 FLY QR858
 07 FLY QR859

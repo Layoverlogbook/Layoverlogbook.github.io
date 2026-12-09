@@ -1652,7 +1652,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.2</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.3</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -6167,6 +6167,25 @@ function findBars(get,W,H){
   }
   return rects.filter(R=>R.y2-R.y1>=18&&R.y2-R.y1<=120);
 }
+/* A flight bar can carry the city instead of the trip code (the crew app's city view: "Delhi", "Cape Town").
+   Returns the airport code, also for a label cut short ("Johannesbu") or one letter misread. */
+function rosterCity(t){
+  const u=String(t||"").toUpperCase().normalize("NFD").replace(/[^A-Z ]/g,"").replace(/\s+/g," ").trim(), z=u.replace(/ /g,"");
+  if(z.length<3||/^(OFF|[ADR]OFF|PSBY|HSBY|ASBY|SBY|REST|TRN|CRM|SEP|GRD|LVE|ALV|LEAVE|DOFF)$/.test(z)) return "";
+  const L=typeof DESTS!=="undefined"?DESTS:[], nm=d=>d.name.toUpperCase().normalize("NFD").replace(/[^A-Z]/g,"");
+  if(z.length===3){ const d=L.find(d=>d.code===z); return d?d.code:""; }
+  if(z.length<4) return "";
+  /* letters added, dropped, changed or swapped each count as one slip */
+  const lev=(a,b)=>{ const D=[...Array(a.length+1)].map((_,i)=>[i,...Array(b.length).fill(0)]); for(let j=1;j<=b.length;j++) D[0][j]=j;
+    for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++){ D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+      if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) D[i][j]=Math.min(D[i][j],D[i-2][j-2]+1); } return D[a.length][b.length]; };
+  let best=null;
+  for(const d of L){ const n=nm(d); let s=99;
+    if(n===z) s=0; else if(z.length>=5&&n.startsWith(z)) s=0.5; else if(n.length>=5&&z.includes(n)) s=0.6;
+    else { const e=lev(z,n); if(e<=(n.length>=8?2:n.length>=5?1:0)) s=e; }
+    if(s<99&&(!best||s<best.s)) best={s,c:d.code}; }
+  return best?best.c:"";
+}
 function barsToDuties(rects,words,text,R){
   const MON=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"], pad=n=>String(n).padStart(2,"0");
   let ym=el("rcMonth").value; const mm=String(text).toUpperCase().match(/\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.?\s+(20\d\d)\b/);
@@ -6214,15 +6233,24 @@ function barsToDuties(rects,words,text,R){
     let o=u.match(/\b([ADR]?OFF|R?DO|ADO)\b/); if(o) return {kind:"OFF",tag:o[1]}; if(/\bREST\b/.test(u)) return null;
     o=u.match(/\b(AL|LV|LVE|ALV|LEAVE)\b/); if(o) return {kind:"LEAVE",tag:o[1]};
     if(/\b(PSBY|HSBY|SBY)\b/.test(u)) return {kind:"SBY-H"}; if(/\bASBY\b/.test(u)) return {kind:"SBY-A"};
-    if(/\b(TRN|CRM|SEP|GRD)\b/.test(u)) return {kind:"TRN"}; return null; };
+    if(/\b(TRN|CRM|SEP|GRD)\b/.test(u)) return {kind:"TRN"};
+    const cty=rosterCity(t); if(cty) return {kind:"FLY",dest:cty}; return null; };
   const bars=[];
   rects.forEach(r=>{ const c=code(r.t||""); if(!c) return; const k=Math.floor((r.y1-y0+10)/pitch);
-    const days=[0,1,2,3,4,5,6].filter(ci=>{ const cx=L+cw*(ci+0.5); return cx>=r.x1&&cx<=r.x2; }).map(ci=>k*7+ci-off+1).filter(d=>d>=1&&d<=dim);
-    if(days.length) bars.push(Object.assign(c,{first:days[0],last:days[days.length-1]})); });
+    const days=[0,1,2,3,4,5,6].filter(ci=>{ const cx=L+cw*(ci+0.5); return cx>=r.x1&&cx<=r.x2; }).map(ci=>k*7+ci-off+1), raw=days.slice(); days.splice(0,days.length,...raw.filter(d=>d>=1&&d<=dim));
+    /* a city trip that began last month only flies home in this one; one that runs into next month only flies out */
+    if(days.length) bars.push(Object.assign(c,{first:days[0],last:days[days.length-1],fromPrev:raw[0]<1,toNext:raw[raw.length-1]>dim})); });
   bars.sort((a,b)=>a.first-b.first);
   /* a trip that wraps to the next row shows its number again on the next day */
   for(let i=0;i<bars.length;i++){ const a=bars[i]; if(a.kind!=="FLY") continue;
-    const j=bars.findIndex((b,jj)=>jj>i&&b.kind==="FLY"&&b.n===a.n&&b.first===a.last+1); if(j>0){ a.last=bars[j].last; bars.splice(j,1); i--; } }
+    const j=bars.findIndex((b,jj)=>jj>i&&b.kind==="FLY"&&!a.toNext&&(a.dest?b.dest===a.dest:b.n===a.n)&&b.first===a.last+1); if(j>0){ a.last=bars[j].last; a.toNext=bars[j].toNext; bars.splice(j,1); i--; } }
+  /* a long-haul city can't be a same-day turnaround: a one-day bar out and the next one-day bar to the same city
+     a few days later (days off in between, like Cape Town 6th, DOFF 7th, Cape Town 8th) are one trip */
+  { const B=String(R.homeBase||"DOH").toUpperCase(), D=typeof DESTS!=="undefined"?DESTS:[], g=c=>D.find(x=>x.code===c);
+    const far=c=>{ const a=g(B), b=g(c); if(!a||!b) return false; const r=Math.PI/180, h=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2; return 12742*Math.asin(Math.sqrt(h))>4500; };
+    for(let i=0;i<bars.length;i++){ const a=bars[i]; if(!a.dest||a.first!==a.last||a.fromPrev||!far(a.dest)) continue;
+      const j=bars.findIndex((b,jj)=>jj>i&&b.dest===a.dest&&b.first===b.last&&b.first>a.last&&b.first-a.last<=3&&!bars.some(x=>x!==a&&x!==b&&x.kind==="FLY"&&x.first<b.first&&x.last>a.last));
+      if(j>0){ a.last=bars[j].last; bars.splice(j,1); } } }
   const air=(typeof myAirline==="function"&&myAirline()[0])||"QR", off3=+R.homeOffset||0;
   const utc=(d,h,m)=>new Date(Date.UTC(Y,M-1,d,h,m)-off3*36e5).toISOString().replace(/\.\d+Z$/,"Z");
   const EST=["reportUtc","releaseUtc","lastOnUtc","route","blockMinutes"];
@@ -6231,11 +6259,24 @@ function barsToDuties(rects,words,text,R){
   bars.forEach(b=>{
     if(b.kind!=="FLY"){ for(let d=b.first;d<=b.last;d++){ const all=b.kind==="OFF"||b.kind==="LEAVE";
       out.push({kind:b.kind,flights:b.code||"",tag:b.tag||"",route:"",reportUtc:utc(d,all?0:8,0),lastOnUtc:null,releaseUtc:utc(d,all?23:16,all?59:0),blockMinutes:0,originUtcOffset:off3,destUtcOffset:off3,endsAtHomeBase:true,estimated:all?[]:["reportUtc","releaseUtc"]}); } return; }
+    if(b.dest){ const base=String(R.homeBase||"DOH").toUpperCase(); if(b.dest===base) return;
+      /* no flight number on the bar: keep the airports; the times stay estimates until the flight is known */
+      const cf=(d,route,back)=>Object.assign(fly(d,"",back),{route,routeSource:"roster",estimated:EST.filter(f=>f!=="route").concat(["flights"])});
+      if(b.fromPrev&&b.toNext) return;
+      if(b.fromPrev) out.push(cf(b.last,b.dest+"-"+base,true));
+      else if(b.toNext) out.push(cf(b.first,base+"-"+b.dest,false));
+      else if(b.last>b.first) out.push(cf(b.first,base+"-"+b.dest,false),cf(b.last,b.dest+"-"+base,true));
+      else out.push(cf(b.first,base+"-"+b.dest+"-"+base,true));
+      return; }
     if(b.last>b.first) out.push(fly(b.first,air+b.n,false),fly(b.last,air+(b.n+1),true));
     else out.push(fly(b.first,air+b.n+"/"+air+(b.n+1),true));
   });
   /* the same bar can be found twice (two shades of one colour): keep each duty once */
-  const seen=new Set(); return out.filter(d=>{ const k=d.kind+"|"+d.reportUtc+"|"+d.flights; if(seen.has(k)) return false; seen.add(k); return true; }).sort((a,b)=>+new Date(a.reportUtc)-+new Date(b.reportUtc));
+  out.forEach(a=>{ if(a.kind!=="FLY"||a.endsAtHomeBase===false||!a.route) return;
+    const b=out.find(x=>x!==a&&x.kind==="FLY"&&x.endsAtHomeBase===false&&x.reportUtc===a.reportUtc); if(!b) return;
+    const d0=+new Date(a.reportUtc)-8*36e5, iso=ms=>new Date(ms).toISOString().replace(/\.\d+Z$/,"Z");
+    a.reportUtc=iso(d0+2*36e5); a.releaseUtc=iso(d0+9*36e5); b.reportUtc=iso(d0+13*36e5); b.releaseUtc=iso(d0+22*36e5); });
+  const seen=new Set(); return out.filter(d=>{ const k=d.kind+"|"+d.reportUtc+"|"+d.flights+"|"+(d.route||""); if(seen.has(k)) return false; seen.add(k); return true; }).sort((a,b)=>+new Date(a.reportUtc)-+new Date(b.reportUtc));
 }
 async function readBars(T){
   const all=[]; const R=rules();
@@ -6258,7 +6299,7 @@ async function readBars(T){
           const d=kg.getImageData(0,0,k.width,k.height); for(let i=0;i<d.data.length;i+=4){ const v=255-(d.data[i]*0.3+d.data[i+1]*0.59+d.data[i+2]*0.11); const o=v<th?0:255; d.data[i]=d.data[i+1]=d.data[i+2]=o; }
           kg.putImageData(d,0,0); const res=await w1.recognize(k), t=(res.data&&res.data.text||"").trim();
           if(!r.t) r.t=t;
-          if(/\d{1,4}\s*[A-Z]{0,2}C\b|\b[ADR]?OFF\b|\b[PHA]?SBY\b|\bREST\b|\bTRN\b|\b\d{4}-\d{2}\b/i.test(t)){ r.t=t; break; }
+          if(/\d{1,4}\s*[A-Z]{0,2}C\b|\b[ADR]?OFF\b|\b[PHA]?SBY\b|\bREST\b|\bTRN\b|\b\d{4}-\d{2}\b/i.test(t)||rosterCity(t)){ r.t=t; break; }
         }
       }
     } finally { try{ await w1.terminate(); }catch(e){} }
