@@ -625,7 +625,7 @@ a.btn{text-decoration:none}
 .mr-rp.pro{border-color:#B5126C}
 .mr-warn{margin:10px 0;padding:12px 14px;border-radius:14px;background:#FFF1F2;border:1.5px solid #D6293E;color:var(--ink)}.mr-warn ul{margin:6px 0;padding-left:18px}.mr-warn .linkbtn{text-align:left;color:#B0182C}
 .mr-name{display:grid;gap:4px;margin:10px 0 4px;font-size:.8125rem;color:var(--muted)}.mr-name input{font:inherit;font-size:1rem;color:var(--ink);padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card,#fff)}
-.picsheet{position:fixed;inset:0;z-index:90;background:rgba(10,16,30,.55);display:grid;place-items:center;padding:16px}.picsheet[hidden]{display:none}.picbox{background:var(--card,#fff);border-radius:20px;padding:14px;max-width:520px;width:100%;max-height:92vh;overflow:auto;display:grid;gap:10px}.picbox img{width:100%;border-radius:12px;border:1px solid var(--line)}
+.picsheet{position:fixed;inset:0;z-index:90;background:rgba(10,16,30,.55);display:grid;place-items:center;padding:16px}.picsheet[hidden]{display:none}.picbox{background:var(--card,#fff);border-radius:20px;padding:14px;max-width:520px;width:100%;max-height:92vh;overflow:auto;display:grid;gap:10px}.picbox img{width:100%;border-radius:12px;border:1px solid var(--line);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;pointer-events:auto}
 .pichold{margin:0;padding:10px 12px;border-radius:12px;background:#FFF6DD;color:#5A4300;font-size:.9rem}
 .mr-move{gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}.mr-move .btn{padding:6px 12px;font-size:.8125rem}
 .mr-how{margin-top:10px;font-size:.8125rem;color:var(--muted)}.mr-how summary{cursor:pointer;font-weight:600;color:var(--ink)}.mr-how p{margin:6px 0 0;line-height:1.5}
@@ -1652,7 +1652,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.3</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.4</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -5214,7 +5214,8 @@ on("mrPic","click",async()=>{
   const who=String(lsGet("lay.rosterName","")||"").trim();
   picName=(who?who.replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-")+"-roster":"my-roster")+".png";
   picBlob=await canvasBlob(c,"image/png"); if(picURL) URL.revokeObjectURL(picURL); picURL=URL.createObjectURL(picBlob);
-  $("picImg").src=picURL; if($("picHold")) $("picHold").hidden=true; $("picShare").hidden=false;
+  /* a data: picture, not a blob: link, so press-and-hold on iPhone offers "Save to Photos" */
+  try{ $("picImg").src=c.toDataURL("image/png"); }catch(e){ $("picImg").src=picURL; } if($("picHold")) $("picHold").hidden=true; $("picShare").hidden=false;
   $("picSheet").hidden=false; document.body.classList.add("sheetOpen");
   /* buttons wired directly, so the tap goes straight to the share menu (iPhone only allows it straight from a tap) */
   $("picShare").onclick=sendPic; $("picSave").onclick=savePic; $("picClose").onclick=closePic;
@@ -5223,9 +5224,11 @@ function sendPic(e){
   if(e){ e.preventDefault(); e.stopPropagation(); }
   const f=new File([picBlob],picName,{type:"image/png"});
   if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){
-    navigator.share({files:[f]}).catch(err=>{ if(!err||err.name!=="AbortError") openPic(); });
-  } else openPic();
+    try{ navigator.share({files:[f]}).catch(err=>{ if(!err||err.name!=="AbortError") sendFail(); }); }catch(err){ sendFail(); }
+  } else sendFail();
 }
+/* the share menu didn't open: iPhone gets the press-and-hold tip, other phones download the picture */
+function sendFail(){ if(/iP(hone|ad|od)/.test(navigator.userAgent)){ const h=$("picHold"); if(h){ h.hidden=false; h.scrollIntoView({behavior:"smooth",block:"nearest"}); } toast("Couldn't open the share menu. Press and hold the picture instead."); } else openPic(); }
 /* fallback: open the picture itself; the phone shows it with its own share button (Messages, WhatsApp, Save Image…) */
 function openPic(){ const a=document.createElement("a"); a.href=picURL; a.download=picName; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),1000); }
 const closePic=()=>{ $("picSheet").hidden=true; document.body.classList.remove("sheetOpen"); };
@@ -5249,7 +5252,13 @@ function savePic(e){
   if(wk){ const r=new FileReader(); r.onload=()=>{ wk.postMessage({type:"savePhoto",data:String(r.result).split(",")[1]}); toast("Saved to Photos."); }; r.readAsDataURL(picBlob); return; }
   /* iPhone and iPad in the browser can't save to Photos from a page: press and hold is the one-tap way */
   if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){
-    const h=$("picHold"); if(h){ h.hidden=false; h.scrollIntoView({behavior:"smooth",block:"nearest"}); } return; }
+    const h=$("picHold"), hint=()=>{ if(h){ h.hidden=false; h.scrollIntoView({behavior:"smooth",block:"nearest"}); } };
+    /* iPhone: the share menu's "Save Image" puts the picture straight into Photos. It must open right from the tap. */
+    let f=null; try{ f=new File([picBlob],picName,{type:"image/png"}); }catch(err){}
+    if(f&&navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){
+      try{ navigator.share({files:[f]}).then(()=>toast("Done.")).catch(err=>{ if(!err||err.name!=="AbortError") hint(); }); toast("Tap Save Image to put it in Photos."); return; }
+      catch(err){} }
+    hint(); return; }
   /* Android and computers: download straight away */
   const a=document.createElement("a"); a.href=picURL; a.download=picName; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),1000);
   toast("Saved to your phone.");
@@ -6874,7 +6883,7 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
         <div class="row" style="justify-content:space-between;align-items:center"><b>Your roster picture</b><button class="btn ghost" type="button" id="picClose" aria-label="Close">✕</button></div>
         <img id="picImg" alt="Your roster picture">
         <div class="row"><button class="btn" type="button" id="picShare">Send…</button><button class="btn ghost" type="button" id="picSave">Save to phone</button></div>
-        <p class="pichold" id="picHold" hidden><b>To save:</b> press and hold the picture above, then tap <b>Save to Photos</b>.</p>
+        <p class="pichold" id="picHold" hidden><b>To save:</b> press and hold the picture above, then tap <b>Save to Photos</b> (or <b>Add to Photos</b>).</p>
         <p class="hint">Send opens your phone's share menu: WhatsApp, Messages, Mail, AirDrop or Save Image, your choice.</p>
       </div></div>
 </html>
