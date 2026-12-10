@@ -1652,7 +1652,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.4</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.5</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -1805,8 +1805,8 @@ body.touring .chat-root{display:none}
     <img id="swapImg" alt="Your roster picture" class="swapimg">
     <label class="field"><span class="label">What would you like to swap?</span><textarea id="swapText" rows="3" maxlength="400" placeholder="e.g. Swap my London on 12 Dec for any layover 15–20 Dec"></textarea></label>
     <p class="hint" id="swapMsg" aria-live="polite"></p>
-    <div class="row"><button class="btn" type="button" id="swapPost">Post</button><button class="btn ghost" type="button" id="swapClose">Cancel</button></div>
-    <p class="hint" style="font-size:.8125rem">Only crew who joined with an invite code see swap posts. Always agree swaps through your airline's official process.</p>
+    <div class="row"><button class="btn" type="button" id="swapPost">Post</button><button class="btn ghost" type="button" id="swapShare">Share anywhere…</button><button class="btn ghost" type="button" id="swapClose">Cancel</button></div>
+    <p class="hint" style="font-size:.8125rem"><b>Post</b> goes to the crew swap group: only crew who joined with an invite code see it. <b>Share anywhere</b> sends the picture to Facebook, WhatsApp, Instagram, Telegram or any app: what you write is printed on the picture with your dates, so it shows even where the app drops the text. Always agree swaps through your airline's official process.</p>
   </div>
   <div class="backdrop" id="swapBg" hidden></div>
 
@@ -5265,15 +5265,55 @@ function savePic(e){
 }
 let swapBlob=null;
 async function openSwap(){
-  if(!DB.cloud){ toast("Sign in first to post in the swap group."); openAccountScreen("signin"); return; }
   const c=rosterCanvas(); if(!c){ toast("Upload your roster on Today first."); showTab("today"); setTimeout(()=>$("myRoster").scrollIntoView({behavior:"smooth",block:"center"}),150); return; }
   swapBlob=await canvasBlob(c,"image/jpeg",.9);
-  $("swapImg").src=URL.createObjectURL(swapBlob); $("swapWho").textContent="Posting to "+swapName()+" swaps"+(Crew.me?" as "+Crew.me:"");
+  $("swapImg").src=URL.createObjectURL(swapBlob); $("swapWho").textContent=DB.cloud?"Posting to "+swapName()+" swaps"+(Crew.me?" as "+Crew.me:""):"Share your swap anywhere, or sign in to post it in the crew swap group.";
   $("swapMsg").textContent=""; $("swapSheet").hidden=false; $("swapBg").hidden=false;
 }
 function closeSwap(){ $("swapSheet").hidden=true; $("swapBg").hidden=true; }
-on("mrSwap","click",openSwap); on("swapClose","click",closeSwap); on("swapBg","click",closeSwap);
+on("mrSwap","click",openSwap);
+/* ---- Share a swap anywhere (Facebook, WhatsApp, Instagram…): the roster picture with the swap written on top and
+   "Made with Layover Logbook · layoverlogbook.com" at the bottom. Facebook and Instagram drop shared text, so the
+   words go on the picture itself. Built without waiting, so the share menu can open straight from the tap (iPhone). */
+const SWAP_SITE="layoverlogbook.com";
+function swapCanvas(text){
+  const r=rosterCanvas(); if(!r) return null;
+  const W=r.width, pad=48, g0=document.createElement("canvas").getContext("2d");
+  const F=(w,sz)=>`${w} ${sz}px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+  const words=String(text||"").replace(/\s+/g," ").trim().split(" ").filter(Boolean), lines=[];
+  g0.font=F(800,40); let cur="";
+  for(const w of words){ const t=cur?cur+" "+w:w; if(g0.measureText(t).width>W-pad*2&&cur){ lines.push(cur); cur=w; } else cur=t; }
+  if(cur) lines.push(cur); if(lines.length>6){ lines.length=6; lines[5]=lines[5].replace(/.{0,2}$/,"…"); }
+  const top=96+(lines.length?lines.length*52+24:0), bot=96, c=document.createElement("canvas"); c.width=W; c.height=top+r.height+bot;
+  const g=c.getContext("2d");
+  g.fillStyle="#F5B731"; g.fillRect(0,0,W,top);
+  g.fillStyle="#13213A"; g.font=F(800,30); g.fillText("✈ TRIP SWAP WANTED",pad,60);
+  g.font=F(800,40); lines.forEach((l,i)=>g.fillText(l,pad,60+52*(i+1)+8));
+  g.drawImage(r,0,top);
+  g.fillStyle="#13213A"; g.fillRect(0,top+r.height,W,bot);
+  g.fillStyle="#F5B731"; g.font=F(800,32); g.fillText("Made with Layover Logbook · "+SWAP_SITE,pad,top+r.height+60);
+  return c;
+}
+function dataBlob(u){ const [h,b]=u.split(","), bin=atob(b), a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return new Blob([a],{type:h.slice(5,h.indexOf(";"))}); }
+let swapPrevT=null;
+on("swapText","input",()=>{ clearTimeout(swapPrevT); swapPrevT=setTimeout(()=>{ const c=swapCanvas($("swapText").value); if(c) $("swapImg").src=c.toDataURL("image/jpeg",.85); },400); });
+on("swapShare","click",e=>{
+  e.preventDefault(); const t=$("swapText").value.trim();
+  if((t.match(/(https?:\/\/|www\.)/gi)||[]).length) return fieldError("swapText","Leave links out: the picture already says "+SWAP_SITE+".");
+  const c=swapCanvas(t); if(!c){ toast("Upload your roster on Today first."); return; }
+  const u=c.toDataURL("image/jpeg",.9), blob=dataBlob(u), name="roster-swap.jpg";
+  const msg=(t?t+"\n\n":"Looking for a trip swap, see my roster.\n\n")+"Made with Layover Logbook · https://"+SWAP_SITE;
+  $("swapImg").src=u;
+  let f=null; try{ f=new File([blob],name,{type:"image/jpeg"}); }catch(err){}
+  if(f&&navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){
+    navigator.share({files:[f],text:msg}).catch(err=>{ if(err&&err.name!=="AbortError") navigator.share({files:[f]}).catch(()=>{}); });
+    return; }
+  /* computer: save the picture and copy the words, then post them on Facebook or anywhere */
+  const a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),1000);
+  try{ navigator.clipboard.writeText(msg).then(()=>toast("Picture saved and your words copied. Post them on Facebook or any app."),()=>toast("Picture saved. Post it on Facebook or any app.")); }catch(err){ toast("Picture saved. Post it on Facebook or any app."); }
+}); on("swapClose","click",closeSwap); on("swapBg","click",closeSwap);
 on("swapPost","click",async()=>{
+  if(!DB.cloud){ closeSwap(); toast("Sign in first to post in the swap group."); openAccountScreen("signin"); return; }
   const t=$("swapText").value.trim(), b=$("swapPost");
   if(t.length<3) return fieldError("swapText","Say which trips you'd like to swap.");
   if((t.match(/(https?:\/\/|www\.)/gi)||[]).length) return fieldError("swapText","Leave links out of swap posts.");
