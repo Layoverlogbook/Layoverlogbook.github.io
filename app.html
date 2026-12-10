@@ -1652,7 +1652,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.5</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.6</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -1802,8 +1802,9 @@ body.touring .chat-root{display:none}
   <div class="sheet" id="swapSheet" hidden role="dialog" aria-modal="true" aria-labelledby="swapTitle">
     <h2 id="swapTitle">Post to the swap group</h2>
     <p class="hint" id="swapWho"></p>
-    <img id="swapImg" alt="Your roster picture" class="swapimg">
-    <label class="field"><span class="label">What would you like to swap?</span><textarea id="swapText" rows="3" maxlength="400" placeholder="e.g. Swap my London on 12 Dec for any layover 15–20 Dec"></textarea></label>
+    <label class="field"><span class="label">What do you want to swap?</span><select id="swapWhat"></select></label>
+    <img id="swapImg" alt="Your swap picture" class="swapimg">
+    <label class="field"><span class="label">What are you looking for? (optional)</span><textarea id="swapText" rows="3" maxlength="400" placeholder="e.g. Any layover 15–20 Dec, or a day off"></textarea></label>
     <p class="hint" id="swapMsg" aria-live="polite"></p>
     <div class="row"><button class="btn" type="button" id="swapPost">Post</button><button class="btn ghost" type="button" id="swapShare">Share anywhere…</button><button class="btn ghost" type="button" id="swapClose">Cancel</button></div>
     <p class="hint" style="font-size:.8125rem"><b>Post</b> goes to the crew swap group: only crew who joined with an invite code see it. <b>Share anywhere</b> sends the picture to Facebook, WhatsApp, Instagram, Telegram or any app: what you write is printed on the picture with your dates, so it shows even where the app drops the text. Always agree swaps through your airline's official process.</p>
@@ -5266,8 +5267,10 @@ function savePic(e){
 let swapBlob=null;
 async function openSwap(){
   const c=rosterCanvas(); if(!c){ toast("Upload your roster on Today first."); showTab("today"); setTimeout(()=>$("myRoster").scrollIntoView({behavior:"smooth",block:"center"}),150); return; }
-  swapBlob=await canvasBlob(c,"image/jpeg",.9);
-  $("swapImg").src=URL.createObjectURL(swapBlob); $("swapWho").textContent=DB.cloud?"Posting to "+swapName()+" swaps"+(Crew.me?" as "+Crew.me:""):"Share your swap anywhere, or sign in to post it in the crew swap group.";
+  const trips=swapTrips(), now=Date.now(), sel=$("swapWhat");
+  const first=trips.findIndex(t=>t.end>=now);
+  sel.innerHTML=trips.map((t,i)=>`<option value="${i}"${i===first?" selected":""}>${esc(t.label)}</option>`).join("")+`<option value="all"${first<0?" selected":""}>My whole roster</option>`;
+  swapPreview(); $("swapWho").textContent=DB.cloud?"Posting to "+swapName()+" swaps"+(Crew.me?" as "+Crew.me:""):"Share your swap anywhere, or sign in to post it in the crew swap group.";
   $("swapMsg").textContent=""; $("swapSheet").hidden=false; $("swapBg").hidden=false;
 }
 function closeSwap(){ $("swapSheet").hidden=true; $("swapBg").hidden=true; }
@@ -5276,7 +5279,55 @@ on("mrSwap","click",openSwap);
    "Made with Layover Logbook · layoverlogbook.com" at the bottom. Facebook and Instagram drop shared text, so the
    words go on the picture itself. Built without waiting, so the share menu can open straight from the tap (iPhone). */
 const SWAP_SITE="layoverlogbook.com";
+/* The trips in the roster: out from base, any layovers, back to base. Each one can be shared on its own. */
+function swapTrips(){
+  const v=rosterView(); if(!v) return [];
+  const R=window.RosterCheck, base=v.base, off=v.off, fly=R.result.duties.filter(d=>d.kind==="FLY").slice().sort((a,b)=>a.report-b.report);
+  const codes=d=>(d.route||"").toUpperCase().split("-").map(x=>x.trim()).filter(Boolean);
+  const loc=(t,o)=>new Date(t+(o??off)*36e5), hm=(t,o)=>loc(t,o).toISOString().slice(11,16);
+  const dayL=(t,o,y)=>{ const d=loc(t,o); return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getUTCDay()]+" "+d.getUTCDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getUTCMonth()]+(y?" "+d.getUTCFullYear():""); };
+  const dep=d=>{ const l=d.legs&&d.legs[0]; return l&&l.depUtc?{t:+new Date(l.depUtc),o:+l.depOff||0}:{t:d.report,o:d.originUtcOffset}; };
+  const trips=[]; let cur=null;
+  fly.forEach(d=>{ if(!cur||!cur.open){ cur={duties:[]}; trips.push(cur); } cur.duties.push(d); cur.open=d.endsAtHomeBase===false; });
+  return trips.map(t=>{
+    const all=t.duties.flatMap(codes), outs=[...new Set(all.filter(c=>c!==base))], a=t.duties[0], z=t.duties[t.duties.length-1];
+    const s0=dep(a), e0=z.release, est=t.duties.some(d=>(d.estimated||[]).includes("reportUtc"));
+    const lines=t.duties.flatMap(d=>(d.legs&&d.legs.length)?d.legs.map(l=>`${l.f} ${l.from||""} ${l.dep} → ${l.to||""} ${l.arr}${legDayShift(l)>0?" +1":""}`.replace(/\s+/g," ").trim())
+      :[[d.flights,codes(d).join(" → "),est?"":hm(d.report,d.originUtcOffset)+" report"].filter(Boolean).join(" · ")]);
+    const d1=RosterEngine.dayKey(s0.t,off), d2=RosterEngine.dayKey(e0,off), nights=Math.max(0,Math.round((+new Date(d2)-+new Date(d1))/864e5));
+    const city=outs.map(c=>apName(c)||c).join(" / ")||"Flight", code=outs.join("/")||"";
+    /* a trip cut by the roster's edges: only the flight home (began earlier) or only the flight out (goes on later) */
+    const homeOnly=codes(a)[0]&&codes(a)[0]!==base, goesOn=z.endsAtHomeBase===false;
+    const when=d1===d2?dayL(s0.t,s0.o,true):dayL(s0.t,s0.o)+" → "+dayL(e0,off,true);
+    const kind=homeOnly&&goesOn?"positioning":homeOnly?"flight home":goesOn?"trip continues":nights?nights+(nights>1?" nights":" night"):"turnaround";
+    return {code,city,when,nights,kind,lines,end:e0,label:`${dayL(s0.t,s0.o)} · ${city}${code?" ("+code+")":""} · ${kind}`};
+  });
+}
+function tripCanvas(t,text){
+  const W=1080, pad=64, F=(w,sz,mono)=>`${w} ${sz}px ${mono?'"SF Mono", Menlo, Consolas, monospace':'-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'}`;
+  const m=document.createElement("canvas").getContext("2d"), wrap=(t,font,max,n)=>{ m.font=font; const out=[]; let cur="";
+    for(const w of String(t||"").replace(/\s+/g," ").trim().split(" ").filter(Boolean)){ const x=cur?cur+" "+w:w; if(m.measureText(x).width>max&&cur){ out.push(cur); cur=w; } else cur=x; }
+    if(cur) out.push(cur); if(out.length>n){ out.length=n; out[n-1]+="…"; } return out; };
+  const want=wrap(text,F(700,40),W-pad*2,5), who=String(lsGet("lay.rosterName","")||"").trim();
+  const H=120+70+150+70+40+t.lines.length*54+40+(want.length?70+want.length*54+30:0)+110, c=document.createElement("canvas"); c.width=W; c.height=H;
+  const g=c.getContext("2d");
+  g.fillStyle="#13213A"; g.fillRect(0,0,W,H);
+  g.fillStyle="#F5B731"; g.fillRect(0,0,W,120); g.fillStyle="#13213A"; g.font=F(800,44); g.fillText("✈  TRIP SWAP",pad,78);
+  let y=190; g.fillStyle="#C9D3E6"; g.font=F(600,30); g.fillText(`${who?who+" · ":""}${myAirline()[1]} · base ${myBase()}`,pad,y);
+  y+=150; g.fillStyle="#ffffff"; g.font=F(900,120); const big=t.code||t.city; g.fillText(big,pad,y);
+  const bw=g.measureText(big).width; if(t.code){ g.fillStyle="#F5B731"; g.font=F(700,44); g.fillText(t.city,Math.min(pad+bw+30,W-pad-g.measureText(t.city).width),y); }
+  y+=70; g.fillStyle="#ffffff"; g.font=F(700,40); g.fillText(t.when+" · "+t.kind,pad,y);
+  y+=40; g.font=F(600,34,true); g.fillStyle="#DCE6FA"; t.lines.forEach(l=>{ y+=54; g.fillText(l,pad,y); });
+  y+=40;
+  if(want.length){ y+=50; g.fillStyle="#F5B731"; g.font=F(800,30); g.fillText("LOOKING FOR",pad,y); y+=20; g.fillStyle="#ffffff"; g.font=F(700,40); want.forEach(l=>{ y+=54; g.fillText(l,pad,y); }); y+=30; }
+  g.fillStyle="#0B1528"; g.fillRect(0,H-110,W,110); g.fillStyle="#F5B731"; g.font=F(800,34); g.fillText("Made with Layover Logbook · "+SWAP_SITE,pad,H-45);
+  return c;
+}
+function swapPreview(){ const c=swapCanvas($("swapText").value); if(c) $("swapImg").src=c.toDataURL("image/jpeg",.85); }
+on("swapWhat","change",swapPreview);
 function swapCanvas(text){
+  const w=$("swapWhat")&&$("swapWhat").value;
+  if(w&&w!=="all"){ const t=swapTrips()[+w]; if(t) return tripCanvas(t,text); }
   const r=rosterCanvas(); if(!r) return null;
   const W=r.width, pad=48, g0=document.createElement("canvas").getContext("2d");
   const F=(w,sz)=>`${w} ${sz}px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
@@ -5296,13 +5347,14 @@ function swapCanvas(text){
 }
 function dataBlob(u){ const [h,b]=u.split(","), bin=atob(b), a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return new Blob([a],{type:h.slice(5,h.indexOf(";"))}); }
 let swapPrevT=null;
-on("swapText","input",()=>{ clearTimeout(swapPrevT); swapPrevT=setTimeout(()=>{ const c=swapCanvas($("swapText").value); if(c) $("swapImg").src=c.toDataURL("image/jpeg",.85); },400); });
+on("swapText","input",()=>{ clearTimeout(swapPrevT); swapPrevT=setTimeout(swapPreview,400); });
 on("swapShare","click",e=>{
   e.preventDefault(); const t=$("swapText").value.trim();
   if((t.match(/(https?:\/\/|www\.)/gi)||[]).length) return fieldError("swapText","Leave links out: the picture already says "+SWAP_SITE+".");
   const c=swapCanvas(t); if(!c){ toast("Upload your roster on Today first."); return; }
-  const u=c.toDataURL("image/jpeg",.9), blob=dataBlob(u), name="roster-swap.jpg";
-  const msg=(t?t+"\n\n":"Looking for a trip swap, see my roster.\n\n")+"Made with Layover Logbook · https://"+SWAP_SITE;
+  const u=c.toDataURL("image/jpeg",.9), blob=dataBlob(u), name=$("swapWhat").value==="all"?"roster-swap.jpg":"trip-swap.jpg";
+  const w=$("swapWhat").value, tr=w!=="all"?swapTrips()[+w]:null;
+  const msg=(tr?`Trip swap: ${tr.city}${tr.code?" ("+tr.code+")":""}, ${tr.when}.\n`:"")+(t?(tr?"Looking for: ":"")+t+"\n\n":tr?"\n":"Looking for a trip swap, see my roster.\n\n")+"Made with Layover Logbook · https://"+SWAP_SITE;
   $("swapImg").src=u;
   let f=null; try{ f=new File([blob],name,{type:"image/jpeg"}); }catch(err){}
   if(f&&navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){
@@ -5313,9 +5365,10 @@ on("swapShare","click",e=>{
   try{ navigator.clipboard.writeText(msg).then(()=>toast("Picture saved and your words copied. Post them on Facebook or any app."),()=>toast("Picture saved. Post it on Facebook or any app.")); }catch(err){ toast("Picture saved. Post it on Facebook or any app."); }
 }); on("swapClose","click",closeSwap); on("swapBg","click",closeSwap);
 on("swapPost","click",async()=>{
+  { const c2=swapCanvas($("swapText").value); if(c2) swapBlob=dataBlob(c2.toDataURL("image/jpeg",.9)); }
   if(!DB.cloud){ closeSwap(); toast("Sign in first to post in the swap group."); openAccountScreen("signin"); return; }
   const t=$("swapText").value.trim(), b=$("swapPost");
-  if(t.length<3) return fieldError("swapText","Say which trips you'd like to swap.");
+  if(t.length<3&&$("swapWhat").value==="all") return fieldError("swapText","Say which trips you'd like to swap.");
   if((t.match(/(https?:\/\/|www\.)/gi)||[]).length) return fieldError("swapText","Leave links out of swap posts.");
   b.disabled=true; b.textContent="Posting…"; $("swapMsg").textContent="";
   const path=DB.cloud.uid+"/"+crypto.randomUUID()+".jpg";
