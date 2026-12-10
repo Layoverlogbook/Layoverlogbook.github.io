@@ -1652,7 +1652,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.7</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.8</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -5316,7 +5316,7 @@ function tripCanvas(t,text){
   const H=120+150+70+40+t.lines.length*54+40+(want.length?70+want.length*54+30:0)+110, c=document.createElement("canvas"); c.width=W; c.height=H;
   const g=c.getContext("2d");
   g.fillStyle="#13213A"; g.fillRect(0,0,W,H);
-  g.fillStyle="#F5B731"; g.fillRect(0,0,W,120); g.fillStyle="#13213A"; g.font=F(800,44); g.fillText("✈  TRIP SWAP",pad,78);
+  g.fillStyle="#F5B731"; g.fillRect(0,0,W,120); g.fillStyle="#13213A"; g.font=F(800,44); g.fillText("✈  TRIP SWAP REQUEST",pad,78);
   let y=120+150; g.fillStyle="#ffffff"; g.font=F(900,120); const big=t.code||t.city; g.fillText(big,pad,y);
   const bw=g.measureText(big).width; if(t.code){ g.fillStyle="#F5B731"; g.font=F(700,44); g.fillText(t.city,Math.min(pad+bw+30,W-pad-g.measureText(t.city).width),y); }
   y+=70; g.fillStyle="#ffffff"; g.font=F(700,40); g.fillText(t.when+" · "+t.kind,pad,y);
@@ -5341,7 +5341,7 @@ function swapCanvas(text){
   const top=96+(lines.length?lines.length*52+24:0), bot=96, c=document.createElement("canvas"); c.width=W; c.height=top+r.height+bot;
   const g=c.getContext("2d");
   g.fillStyle="#F5B731"; g.fillRect(0,0,W,top);
-  g.fillStyle="#13213A"; g.font=F(800,30); g.fillText("✈ TRIP SWAP WANTED",pad,60);
+  g.fillStyle="#13213A"; g.font=F(800,30); g.fillText("✈ TRIP SWAP REQUEST",pad,60);
   g.font=F(800,40); lines.forEach((l,i)=>g.fillText(l,pad,60+52*(i+1)+8));
   g.drawImage(r,0,top);
   g.fillStyle="#13213A"; g.fillRect(0,top+r.height,W,bot);
