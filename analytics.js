@@ -10,6 +10,11 @@
     if (navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl) return;
     if (!/(^|\.)(github\.io|layoverlogbook\.com)$/.test(location.hostname)) return; // only the live site, never local tests
     if (/bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent)) return;
+    // The owner's own visits don't count: a device is marked once she signs in as the owner or opens her private /admin page.
+    try {
+      if (/^\/admin(\/|$)/.test(location.pathname)) localStorage.setItem("lv_me", "1");
+      if (localStorage.getItem("lv_me") === "1") return;
+    } catch (e) {}
 
     var entry = false;
     try { if (!sessionStorage.getItem("lv")) { entry = true; sessionStorage.setItem("lv", "1"); } } catch (e) { entry = true; }

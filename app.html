@@ -1652,7 +1652,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.8</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.9</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -4095,7 +4095,9 @@ on("siteStats","click",e=>{ const b=e.target.closest("[data-days]"); if(!b) retu
   statsDays=+b.dataset.days; $("siteStats").querySelectorAll("[data-days]").forEach(x=>x.setAttribute("aria-selected",x===b)); loadStats(statsDays); });
 async function checkStatsAccess(){
   if(statsChecked||!DB.cloud||!$("siteStats")) return; statsChecked=true;
-  try{ await rpc("site_stats",{p_days:1}); $("siteStats").hidden=false; }catch(e){ $("siteStats").hidden=true; }
+  try{ await rpc("site_stats",{p_days:1}); $("siteStats").hidden=false;
+    /* the owner is signed in on this device: stop counting its visits in the statistics */
+    try{ localStorage.setItem("lv_me","1"); }catch(e){} }catch(e){ $("siteStats").hidden=true; }
 }
 
 /* ---------- account card ---------- */
