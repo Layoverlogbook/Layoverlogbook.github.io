@@ -1652,7 +1652,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.6</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.7</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -5294,11 +5294,15 @@ function swapTrips(){
     const s0=dep(a), e0=z.release, est=t.duties.some(d=>(d.estimated||[]).includes("reportUtc"));
     const lines=t.duties.flatMap(d=>(d.legs&&d.legs.length)?d.legs.map(l=>`${l.f} ${l.from||""} ${l.dep} → ${l.to||""} ${l.arr}${legDayShift(l)>0?" +1":""}`.replace(/\s+/g," ").trim())
       :[[d.flights,codes(d).join(" → "),est?"":hm(d.report,d.originUtcOffset)+" report"].filter(Boolean).join(" · ")]);
-    const d1=RosterEngine.dayKey(s0.t,off), d2=RosterEngine.dayKey(e0,off), nights=Math.max(0,Math.round((+new Date(d2)-+new Date(d1))/864e5));
+    /* nights: from landing at the layover city to taking off from it, in that city's time (QR674 lands Malé on the 21st,
+       QR675 leaves on the 22nd: 1 night, even though sign-off in Doha is after midnight on the 23rd) */
+    const zd=dep(z), dk=(t,o)=>new Date(t+o*36e5).toISOString().slice(0,10);
+    const la=a.legs&&a.legs.length?a.legs[a.legs.length-1]:null, land=la&&la.arrUtc?dk(+new Date(la.arrUtc),+la.arrOff||0):dk(s0.t,s0.o);
+    const d1=dk(s0.t,s0.o), d2=dk(zd.t,zd.o), nights=t.duties.length>1?Math.max(0,Math.round((+new Date(d2)-+new Date(land))/864e5)):0;
     const city=outs.map(c=>apName(c)||c).join(" / ")||"Flight", code=outs.join("/")||"";
     /* a trip cut by the roster's edges: only the flight home (began earlier) or only the flight out (goes on later) */
     const homeOnly=codes(a)[0]&&codes(a)[0]!==base, goesOn=z.endsAtHomeBase===false;
-    const when=d1===d2?dayL(s0.t,s0.o,true):dayL(s0.t,s0.o)+" → "+dayL(e0,off,true);
+    const when=d1===d2?dayL(s0.t,s0.o,true):dayL(s0.t,s0.o)+" → "+dayL(zd.t,zd.o,true);
     const kind=homeOnly&&goesOn?"positioning":homeOnly?"flight home":goesOn?"trip continues":nights?nights+(nights>1?" nights":" night"):"turnaround";
     return {code,city,when,nights,kind,lines,end:e0,label:`${dayL(s0.t,s0.o)} · ${city}${code?" ("+code+")":""} · ${kind}`};
   });
@@ -5308,13 +5312,12 @@ function tripCanvas(t,text){
   const m=document.createElement("canvas").getContext("2d"), wrap=(t,font,max,n)=>{ m.font=font; const out=[]; let cur="";
     for(const w of String(t||"").replace(/\s+/g," ").trim().split(" ").filter(Boolean)){ const x=cur?cur+" "+w:w; if(m.measureText(x).width>max&&cur){ out.push(cur); cur=w; } else cur=x; }
     if(cur) out.push(cur); if(out.length>n){ out.length=n; out[n-1]+="…"; } return out; };
-  const want=wrap(text,F(700,40),W-pad*2,5), who=String(lsGet("lay.rosterName","")||"").trim();
-  const H=120+70+150+70+40+t.lines.length*54+40+(want.length?70+want.length*54+30:0)+110, c=document.createElement("canvas"); c.width=W; c.height=H;
+  const want=wrap(text,F(700,40),W-pad*2,5);
+  const H=120+150+70+40+t.lines.length*54+40+(want.length?70+want.length*54+30:0)+110, c=document.createElement("canvas"); c.width=W; c.height=H;
   const g=c.getContext("2d");
   g.fillStyle="#13213A"; g.fillRect(0,0,W,H);
   g.fillStyle="#F5B731"; g.fillRect(0,0,W,120); g.fillStyle="#13213A"; g.font=F(800,44); g.fillText("✈  TRIP SWAP",pad,78);
-  let y=190; g.fillStyle="#C9D3E6"; g.font=F(600,30); g.fillText(`${who?who+" · ":""}${myAirline()[1]} · base ${myBase()}`,pad,y);
-  y+=150; g.fillStyle="#ffffff"; g.font=F(900,120); const big=t.code||t.city; g.fillText(big,pad,y);
+  let y=120+150; g.fillStyle="#ffffff"; g.font=F(900,120); const big=t.code||t.city; g.fillText(big,pad,y);
   const bw=g.measureText(big).width; if(t.code){ g.fillStyle="#F5B731"; g.font=F(700,44); g.fillText(t.city,Math.min(pad+bw+30,W-pad-g.measureText(t.city).width),y); }
   y+=70; g.fillStyle="#ffffff"; g.font=F(700,40); g.fillText(t.when+" · "+t.kind,pad,y);
   y+=40; g.font=F(600,34,true); g.fillStyle="#DCE6FA"; t.lines.forEach(l=>{ y+=54; g.fillText(l,pad,y); });
