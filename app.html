@@ -4851,8 +4851,9 @@ function rosterDaysMap(v){
     else if(d.kind==="LEAVE") put(k,{type:"leave",t1:tag||"LEAVE",t2:"Leave",prio:1,det:tag?`Leave (${tag})`:"Leave"});
     else if((d.kind==="TRN"||d.kind==="SBY-A"||d.kind==="SBY-H")&&/^[A-Z0-9][A-Z0-9-]{1,11}$/i.test(String(d.flights||"").trim())){ const c=String(d.flights).trim();
       /* a special flight shown in the crew app by its code: keep the code as written, no times */
-      const sp=/^\d/.test(c), nm2=sp?"Special flight":{"SBY-A":"Airport standby","SBY-H":"Home standby",TRN:"Training"}[d.kind];
-      put(k,{type:sp?"fly":"sby",codeRef:d.reportUtc,t1:c,t2:nm2,t3:"",prio:2,det:`${c} · ${nm2.toLowerCase()}, as shown on your crew roster.`}); }
+      const sp=/^\d/.test(c), nm2=sp?"Special flight":{"SBY-A":"Airport standby","SBY-H":"Standby",TRN:"Training"}[d.kind];
+      const prev=map[k]&&map[k].type==="sby"&&map[k].t2===nm2&&map[k].t1&&!map[k].t1.split(" · ").includes(c)?map[k].t1+" · ":"";
+      put(k,{type:sp?"fly":"sby",codeRef:d.reportUtc,t1:prev+c,t2:nm2,t3:"",prio:2,det:`${prev+c} · ${nm2.toLowerCase()}, as shown on your crew roster.`}); }
     else if(d.kind==="SBY-A"||d.kind==="SBY-H"||d.kind==="TRN"){ const nm={"SBY-A":"Airport standby","SBY-H":"Home standby",TRN:"Training"}[d.kind];
       put(k,{type:"sby",codeRef:d.reportUtc,t1:d.kind==="TRN"?"TRN":"SBY",t2:nm,t3:hm(d.report),prio:2,det:`${nm} · ${hm(d.report)}–${hm(d.release)} local`}); }
   });
@@ -6262,7 +6263,8 @@ function loadTess(){ return tessP||(tessP=new Promise((ok,no)=>{ if(window.Tesse
    sits in the calendar grid. */
 function findBars(get,W,H){
   /* blue = trip, green = standby, grey = OFF/AOFF/DOFF/REST. Loose enough for a photo of a screen (dark navy, tinted light) */
-  const kind=(r,g,b)=>b>80&&b-r>35&&b-g>30?"blue":g-r>=6&&g>=b-2&&g<150&&r<110?"green":Math.max(r,g,b)-Math.min(r,g,b)<16&&r>55&&r<175?"grey":null;
+  /* purple = training and ground duties (F1RF, F1QB, RESIT, FCDL): red above green, unlike the blue trip bars */
+  const kind=(r,g,b)=>b>80&&b-g>30&&b-r>20&&r>=g+4?"purple":b>80&&b-r>35&&b-g>30?"blue":g-r>=6&&g>=b-2&&g<150&&r<110?"green":Math.max(r,g,b)-Math.min(r,g,b)<16&&r>55&&r<175?"grey":null;
   const rects=[];
   for(let y=0;y<H;y+=2){
     let x=0; while(x<W){ const p=get(x,y), k=kind(p[0],p[1],p[2]); if(!k){ x++; continue; }
@@ -6295,13 +6297,23 @@ function rosterCity(t){
 }
 function barsToDuties(rects,words,text,R){
   const MON=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"], pad=n=>String(n).padStart(2,"0");
-  let ym=el("rcMonth").value; const mm=String(text).toUpperCase().match(/\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.?\s+(20\d\d)\b/);
-  if(!ym&&mm) ym=mm[2]+"-"+pad(MON.indexOf(mm[1])+1); if(!ym){ const n=new Date(); ym=n.getFullYear()+"-"+pad(n.getMonth()+1); }
-  const Y=+ym.slice(0,4), M=+ym.slice(5,7), dim=new Date(Date.UTC(Y,M,0)).getUTCDate();
   const L=Math.min(...rects.map(r=>r.x1)), Rx=Math.max(...rects.map(r=>r.x2)), cw=(Rx-L)/7, col=x=>Math.max(0,Math.min(6,Math.floor((x-L)/cw)));
   const top=Math.min(...rects.map(r=>r.y1)), bot=Math.max(...rects.map(r=>r.y2));
   /* rows of day numbers (a number can come out stuck to the envelope icon, e.g. 109 for 10) */
   const nums=words.filter(w=>/^\d{1,3}[A-Za-z%]*$/.test(w.t)&&w.y>top-cw*2&&w.y<bot).sort((a,b)=>a.y-b.y), rowy=[];
+  /* Which month: the month written on the picture ("MAY 2026") comes first. The month picker only counts if the
+     crew member set it. Otherwise the grid itself tells: the month whose days fall in the columns the numbers were read in. */
+  const pick=el("rcMonth"), mm=String(text).toUpperCase().match(/\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.?\s+(20\d\d)\b/);
+  let ym=mm?mm[2]+"-"+pad(MON.indexOf(mm[1])+1):(pick.dataset&&pick.dataset.auto==="1"?"":pick.value);
+  if(!ym){ const now=new Date(); let best=null;
+    for(let i=-12;i<=3;i++){ const d=new Date(Date.UTC(now.getFullYear(),now.getMonth()+i,1)), y=d.getUTCFullYear(), m=d.getUTCMonth()+1, w1=d.getUTCDay(), n=new Date(Date.UTC(y,m,0)).getUTCDate();
+      /* the greyed last days of the month before (26 27 28 29 30 before May's 1st) count too: they tell a 30-day month before from a 31-day one */
+      const pd=new Date(Date.UTC(y,m-1,0)).getUTCDate();
+      const fit=o=>nums.filter(w=>{ const v=parseInt(w.t,10), c=col(w.x), g=v-pd-1+o; return v>=1&&v<=n&&(v-1+o)%7===c||v>pd-7&&g>=0&&g<o&&g===c; }).length, sc=Math.max(fit(w1),fit((w1+6)%7));
+      if(!best||sc>best.sc||(sc===best.sc&&Math.abs(i)<Math.abs(best.i))) best={sc,i,ym:y+"-"+pad(m)}; }
+    ym=best.ym; }
+  const Y=+ym.slice(0,4), M=+ym.slice(5,7), dim=new Date(Date.UTC(Y,M,0)).getUTCDate();
+  barsToDuties.month=ym;
   nums.forEach(w=>{ if(!rowy.length||w.y-rowy[rowy.length-1]>cw*0.35) rowy.push(w.y); });
   const gaps=rowy.slice(1).map((y,i)=>y-rowy[i]).filter(g=>g>cw*0.9).sort((a,b)=>a-b);
   const pitch0=gaps.length?gaps[Math.floor(gaps.length/2)]:cw*1.45;
@@ -6339,11 +6351,13 @@ function barsToDuties(rects,words,text,R){
     /* keep the crew app's own word for the day: AOFF (advanced off), DOFF, LVE… */
     let o=u.match(/\b([ADR]?OFF|R?DO|ADO)\b/); if(o) return {kind:"OFF",tag:o[1]}; if(/\bREST\b/.test(u)) return null;
     o=u.match(/\b(AL|LV|LVE|ALV|LEAVE)\b/); if(o) return {kind:"LEAVE",tag:o[1]};
-    if(/\b(PSBY|HSBY|SBY)\b/.test(u)) return {kind:"SBY-H"}; if(/\bASBY\b/.test(u)) return {kind:"SBY-A"};
+    if(/\bASBY\b/.test(u)) return {kind:"SBY-A"}; o=u.match(/\b([A-Z]?SBY)\b/); if(o) return {kind:"SBY-H",code:/^[PH]?SBY$/.test(o[1])?"":o[1]};
     if(/\b(TRN|CRM|SEP|GRD)\b/.test(u)) return {kind:"TRN"};
     const cty=rosterCity(t); if(cty) return {kind:"FLY",dest:cty}; return null; };
+  /* a purple bar is training or a ground duty: keep its code as the crew app writes it (F1RF, RESIT, FCDL) */
+  const trn=t=>{ const w=String(t||"").toUpperCase().match(/\b(?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,6}\b/); return {kind:"TRN",code:w?w[0]:""}; };
   const bars=[];
-  rects.forEach(r=>{ const c=code(r.t||""); if(!c) return; const k=Math.floor((r.y1-y0+10)/pitch);
+  rects.forEach(r=>{ const c=r.k==="purple"?trn(r.t):code(r.t||""); if(!c) return; const k=Math.floor((r.y1-y0+10)/pitch);
     const days=[0,1,2,3,4,5,6].filter(ci=>{ const cx=L+cw*(ci+0.5); return cx>=r.x1&&cx<=r.x2; }).map(ci=>k*7+ci-off+1), raw=days.slice(); days.splice(0,days.length,...raw.filter(d=>d>=1&&d<=dim));
     /* a city trip that began last month only flies home in this one; one that runs into next month only flies out */
     if(days.length) bars.push(Object.assign(c,{first:days[0],last:days[days.length-1],fromPrev:raw[0]<1,toNext:raw[raw.length-1]>dim})); });
@@ -6406,7 +6420,7 @@ async function readBars(T){
           const d=kg.getImageData(0,0,k.width,k.height); for(let i=0;i<d.data.length;i+=4){ const v=255-(d.data[i]*0.3+d.data[i+1]*0.59+d.data[i+2]*0.11); const o=v<th?0:255; d.data[i]=d.data[i+1]=d.data[i+2]=o; }
           kg.putImageData(d,0,0); const res=await w1.recognize(k), t=(res.data&&res.data.text||"").trim();
           if(!r.t) r.t=t;
-          if(/\d{1,4}\s*[A-Z]{0,2}C\b|\b[ADR]?OFF\b|\b[PHA]?SBY\b|\bREST\b|\bTRN\b|\b\d{4}-\d{2}\b/i.test(t)||rosterCity(t)){ r.t=t; break; }
+          if((r.k==="purple"&&/[A-Z0-9]{3,}/i.test(t))||/\d{1,4}\s*[A-Z]{0,2}C\b|\b[ADR]?OFF\b|\b[A-Z]?SBY\b|\bREST\b|\bTRN\b|\b\d{4}-\d{2}\b/i.test(t)||rosterCity(t)){ r.t=t; break; }
         }
       }
     } finally { try{ await w1.terminate(); }catch(e){} }
@@ -6421,7 +6435,7 @@ async function basicRead(){
   let T; try{ T=await loadTess(); }catch(e){ msg("Normal reading needs a connection the first time it's used. Try again online."); return; }
   /* crew calendar with coloured bars: read bar by bar */
   try{ const bd=await readBars(T); if(bd.length>=5){ if(btn) btn.disabled=!files.length; handleRead(200,{duties:bd,basic:true});
-    msg((sink?`Read ${roster.length} duties with normal reading.`:`Found ${roster.length} duties with normal reading.`)+" Check them against your crew app: for a more accurate roster, use AI reading."); return; } }catch(e){}
+    msg((sink?`Read ${roster.length} duties`:`Found ${roster.length} duties`)+(barsToDuties.month?" for "+new Date(barsToDuties.month+"-15").toLocaleDateString("en-GB",{month:"long",year:"numeric"}):"")+" with normal reading. Check them against your crew app: for a more accurate roster, use AI reading."); return; } }catch(e){}
   const worker=await T.createWorker("eng"); const words=[]; let text="";
   try{
     const pix=[];
@@ -6436,9 +6450,8 @@ async function basicRead(){
 }
 function parseBasic(words,text,R,pix){
   const MON=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"], pad=n=>String(n).padStart(2,"0");
-  let ym=el("rcMonth").value;
-  const mm=String(text).toUpperCase().match(/\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.?\s+(20\d\d)\b/);
-  if(!ym&&mm) ym=mm[2]+"-"+pad(MON.indexOf(mm[1])+1);
+  const pk=el("rcMonth"), mm=String(text).toUpperCase().match(/\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.?\s+(20\d\d)\b/);
+  let ym=mm?mm[2]+"-"+pad(MON.indexOf(mm[1])+1):pk.value;
   if(!ym){ const n=new Date(); ym=n.getFullYear()+"-"+pad(n.getMonth()+1); }
   const Y=+ym.slice(0,4), M=+ym.slice(5,7), dim=new Date(Date.UTC(Y,M,0)).getUTCDate();
   const air=(typeof myAirline==="function"&&myAirline()[0])||"QR", off=+R.homeOffset||0;
@@ -6509,7 +6522,7 @@ async function readRoster(){
      other kinds of roster (lists, PDFs) or if the calendar can't be read. This read doesn't use up an AI read. */
   if(files.length){ msg("Reading your crew calendar day by day…",true);
     try{ const T=await loadTess(); const bd=await readBars(T); if(bd.length>=5){ handleRead(200,{duties:bd,basic:true});
-      msg(`Read ${roster.length} duties from your crew calendar, day by day. Flight times come from the flight database.`); return; } }catch(e){} }
+      msg(`Read ${roster.length} duties`+(barsToDuties.month?" for "+new Date(barsToDuties.month+"-15").toLocaleDateString("en-GB",{month:"long",year:"numeric"}):"")+` from your crew calendar, day by day. Flight times come from the flight database. Wrong month? Set Roster month and read again.`); return; } }catch(e){} }
   if(!CLOUD_ON){ msg("Reading pictures needs the online version of the app. You can still type duties in."); return; }
   if(!DB.cloud){ toast("Sign in first. Then your roster can be read."); openAccountScreen("signin"); return; }
   const R=rules(), btn=el("rcRead"); btn.disabled=true; msg("Reading your roster… this can take up to a minute.",true);
@@ -6517,7 +6530,7 @@ async function readRoster(){
     let tok; try{ tok=await validToken(); }catch(e){ tok=null; }
     if(!tok){ msg("Sign in again to continue."); return; }
     const images=(await Promise.all(files.map(shrink))).flat().slice(0,8);
-    const payload=JSON.stringify({async:true,images,airline:R.name,homeBase:R.homeBase,homeOffset:R.homeOffset,month:el("rcMonth").value,timeBasis:el("rcBasis").value});
+    const payload=JSON.stringify({async:true,images,airline:R.name,homeBase:R.homeBase,homeOffset:R.homeOffset,month:el("rcMonth").dataset.auto==="1"?"unknown":el("rcMonth").value,timeBasis:el("rcBasis").value});
     /* Sending the pictures: tried up to 3 times, because 4G often drops a big upload */
     let r=null;
     for(let i=0;i<3&&!r;i++){
@@ -6625,6 +6638,8 @@ function downloadICS(){
 function init(){
   if(!el("rcAirline")) return;
   const now=new Date(); el("rcMonth").value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+  /* this month is only a placeholder: the month printed on the roster picture is used unless the crew member picks one */
+  el("rcMonth").dataset.auto="1"; el("rcMonth").addEventListener("change",e=>{ delete e.target.dataset.auto; });
   renderRules(); run();
   el("rcAirline").addEventListener("change",e=>{ ruleId=e.target.value; save(); renderRules(); run(); });
   el("rcBase").addEventListener("change",e=>setCustom("homeBase",e.target.value.trim().toUpperCase()));

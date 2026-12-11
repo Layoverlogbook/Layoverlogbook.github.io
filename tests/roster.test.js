@@ -6,8 +6,9 @@ const fs = require("fs"), path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "app.html"), "utf8");
 const grab = n => { const i = src.indexOf("function " + n + "("); if (i < 0) throw new Error("missing " + n); let d = 0, j = src.indexOf("{", i);
   for (;; j++) { if (src[j] === "{") d++; else if (src[j] === "}") { d--; if (!d) break; } } return src.slice(i, j + 1); };
-let MONTH = "";
-const el = () => ({ value: MONTH });
+let MONTH = "", AUTO = false;
+/* AUTO: the month picker still shows the app's default (today's month), not one the crew member picked */
+const el = () => ({ value: MONTH, dataset: AUTO ? { auto: "1" } : {} });
 eval(src.match(/const DEST_DATA = `[^`]*`;/)[0].replace("const ", "var "));
 eval(src.match(/const DESTS = [^\n]*/)[0].replace("const ", "var "));
 eval(grab("rosterCity"));
@@ -32,7 +33,13 @@ function grid(ym, bars, opt = {}) {
       rects.push({ x1: L + CW * c + 6, x2: L + CW * pos(e).c + CW - 6, y1: TOP + P * r + 140, y2: TOP + P * r + 180, k: k || "blue", t }); d = e + 1; }
   });
   rects.push({ x1: L + 6, x2: L + CW - 6, y1: TOP - 300, y2: TOP - 260, k: "grey", t: "" }, { x1: L + CW * 6 + 6, x2: L + CW * 7 - 6, y1: TOP - 300, y2: TOP - 260, k: "grey", t: "" });
-  return barsToDuties(rects, words, "", { homeOffset: 3 });
+  /* opt.grey: also show the greyed day numbers of the months before and after, as the crew app does */
+  if (opt.grey) { const before = new Date(Date.UTC(Y, M - 1, 0)).getUTCDate();
+    for (let n = 0; n < first; n++) words.push({ t: String(before - first + 1 + n), x: L + CW * n + 85, x0: L + CW * n + 70, y: TOP, h: 30 });
+    const last = pos(dim); for (let c = last.c + 1, k = 1; c < 7; c++, k++) words.push({ t: String(k), x: L + CW * c + 85, x0: L + CW * c + 70, y: TOP + P * last.r, h: 30 }); }
+  AUTO = !!opt.auto; if (opt.auto) MONTH = opt.auto;
+  const out = barsToDuties(rects, words, opt.text || "", { homeOffset: 3 });
+  AUTO = false; return out;
 }
 const day = d => new Date(+new Date(d.reportUtc) + 3 * 36e5).toISOString().slice(8, 10);
 const show = ds => ds.map(d => day(d) + " " + d.kind + (d.flights ? " " + d.flights : "") + (!d.flights && d.route ? " " + d.route : "")).join("\n");
@@ -151,8 +158,55 @@ const cases = [
 04 TRN
 05 OFF
 06 OFF`],
+  ["May 2026 (reported): the month comes from the picture, not today's month; training and SSBY are kept; April's days are left out", "2026-05", [
+    [-4, -3, "1305C"], [-2, -1, "1014-02"], [0, 0, "OFF", "grey"], [1, 1, "1152C"], [3, 5, "874C"], [6, 6, "OFF", "grey"], [8, 10, "874C"],
+    [11, 13, "OFF", "grey"], [14, 15, "AOFF", "grey"], [16, 19, "OFF", "grey"], [20, 21, "F1RF", "purple"], [22, 22, "F1RF", "purple"], [22, 22, "F1QB", "purple"],
+    [23, 23, "OFF", "grey"], [24, 24, "RESIT", "purple"], [24, 24, "FCDL", "purple"], [24, 24, "F1QB", "purple"], [25, 25, "OFF", "grey"], [26, 26, "239C"],
+    [28, 28, "OFF", "grey"], [29, 30, "1307C"], [31, 31, "SSBY", "green"]],
+   `01 FLY QR1152/QR1153
+03 FLY QR874
+05 FLY QR875
+06 OFF
+08 FLY QR874
+10 FLY QR875
+11 OFF
+12 OFF
+13 OFF
+14 OFF
+15 OFF
+16 OFF
+17 OFF
+18 OFF
+19 OFF
+20 TRN F1RF
+21 TRN F1RF
+22 TRN F1RF
+22 TRN F1QB
+23 OFF
+24 TRN RESIT
+24 TRN FCDL
+24 TRN F1QB
+25 OFF
+26 FLY QR239/QR240
+28 OFF
+29 FLY QR1307
+30 FLY QR1308
+31 SBY-H SSBY`, { auto: "2026-12", text: "Hi, Karawene\nMAY  2026\nLOCAL", grey: true }],
+  ["Same May roster when the month on the picture can't be read: the grid tells the month", "2026-05", [
+    [1, 1, "1152C"], [3, 5, "874C"], [6, 6, "OFF", "grey"], [8, 10, "874C"], [11, 13, "OFF", "grey"], [26, 26, "239C"], [29, 30, "1307C"]],
+   `01 FLY QR1152/QR1153
+03 FLY QR874
+05 FLY QR875
+06 OFF
+08 FLY QR874
+10 FLY QR875
+11 OFF
+12 OFF
+13 OFF
+26 FLY QR239/QR240
+29 FLY QR1307
+30 FLY QR1308`, { auto: "2026-12", grey: true }],
 ];
-
 let bad = 0;
 for (const [name, ym, bars, want, opt] of cases) {
   const got = show(grid(ym, bars, opt || {}));
