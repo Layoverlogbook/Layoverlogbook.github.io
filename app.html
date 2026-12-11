@@ -589,6 +589,14 @@ a.btn{text-decoration:none}
 .pphoto img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .3s}
 .pphoto img.in{opacity:1}
 .pphoto.gone{display:none}
+/* Layover Logbook picks: photo posts of places crew fly to, shown between crew posts */
+.post.pick .llav{position:relative;overflow:hidden;background:var(--accent)}
+.post.pick .llav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.post.pick .pickby{display:inline-flex;align-items:center;gap:6px}
+.post.pick .picktag{font-size:.6875rem;font-weight:700;letter-spacing:.04em;background:var(--accent-soft,var(--sub));color:var(--accent);border-radius:999px;padding:2px 8px}
+.post.pick .pickfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.post.pick .pcredit{font-size:.75rem;color:var(--muted)}
+.picksep{margin:4px 2px -4px;font-size:.8125rem;color:var(--muted);font-weight:600}
 .burst{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:5rem;line-height:1;color:#fff;opacity:0;pointer-events:none;text-shadow:0 4px 18px rgba(0,0,0,.35)}
 .pbody{padding:12px 16px 12px;display:grid;gap:8px}
 .pbody p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
@@ -4522,6 +4530,80 @@ function postHTML(x){
     <div class="pcomments" hidden></div>
   </div></article>`;
 }
+
+/* ---------- Layover Logbook picks ----------
+   Photo posts of real places crew fly to, posted as "Layover Logbook" (never as invented crew).
+   Photos come from Wikipedia through postcards.js (free licences, credited, cached offline).
+   They fill the Here and Everywhere feeds so the lounge never looks empty; real crew posts always come first. */
+const PICKS=[
+ {c:"DOH",n:"Doha",p:"Museum of Islamic Art",k:"Sightseeing",t:"Free entry and the park behind it has the best skyline view in Doha. Go for sunset, then walk the Corniche."},
+ {c:"DXB",n:"Dubai",p:"Burj Khalifa",k:"Sightseeing",t:"Skip the paid deck on a short layover: the fountain show at Dubai Mall is free and runs every evening."},
+ {c:"LHR",n:"London",p:"Tower Bridge",k:"Walk",t:"Walk the South Bank from Tower Bridge to Westminster. Flat, about an hour, and perfect for staying awake after a night flight."},
+ {c:"CDG",n:"Paris",p:"Eiffel Tower",k:"Sightseeing",t:"Best photo spot is Trocadéro across the river. Early morning after landing is quiet, before the crowds."},
+ {c:"FCO",n:"Rome",p:"Colosseum",k:"Sightseeing",t:"Book a time slot online before you go. The walk from the Colosseum to Trevi Fountain passes half of Rome's sights."},
+ {c:"BCN",n:"Barcelona",p:"Sagrada Família",k:"Sightseeing",t:"Tickets sell out, so book ahead. Even from outside, the facades are worth the metro ride."},
+ {c:"IST",n:"Istanbul",p:"Hagia Sophia",k:"Sightseeing",t:"Cover shoulders and knees, scarves for hair. Pair it with the Blue Mosque across the square."},
+ {c:"AMS",n:"Amsterdam",p:"Canals of Amsterdam",k:"Walk",t:"A canal boat is the easy way to see the city on tired legs. Watch out for bikes when you cross the lanes."},
+ {c:"PRG",n:"Prague",p:"Charles Bridge",k:"Walk",t:"Cross it early in the morning for photos without the crowds, then head up to the castle."},
+ {c:"ATH",n:"Athens",p:"Parthenon",k:"Sightseeing",t:"Go up the Acropolis as soon as it opens. It gets very hot and busy by midday, so bring water."},
+ {c:"JFK",n:"New York",p:"Statue of Liberty",k:"Tip",t:"The Staten Island Ferry is free and passes right by the statue. Great views of Manhattan on the way back."},
+ {c:"SFO",n:"San Francisco",p:"Golden Gate Bridge",k:"Walk",t:"Fog comes and goes fast, so bring a jacket. Crissy Field is a flat walk with the bridge in view the whole time."},
+ {c:"LAX",n:"Los Angeles",p:"Hollywood Sign",k:"Sightseeing",t:"Griffith Observatory has a great view of the sign and the city, and it's free to walk around."},
+ {c:"YYZ",n:"Toronto",p:"CN Tower",k:"Sightseeing",t:"Walk along the Harbourfront next to the tower. In winter the indoor PATH network keeps you out of the cold."},
+ {c:"SIN",n:"Singapore",p:"Marina Bay Sands",k:"Sightseeing",t:"Gardens by the Bay next door has a free light show in the evening. Supertree Grove is the spot."},
+ {c:"BKK",n:"Bangkok",p:"Wat Arun",k:"Sightseeing",t:"Take the river boat instead of a taxi to beat the traffic. Dress modestly for the temples."},
+ {c:"KUL",n:"Kuala Lumpur",p:"Petronas Towers",k:"Sightseeing",t:"KLCC Park at the foot of the towers is lovely at night, and the mall has food for every budget."},
+ {c:"HKG",n:"Hong Kong",p:"Victoria Harbour",k:"Walk",t:"Take the Star Ferry across the harbour, it's cheap and the view is one of the best in Asia."},
+ {c:"NRT",n:"Tokyo",p:"Sensō-ji",k:"Sightseeing",t:"Go early or late to avoid crowds. Nakamise street on the way in is full of snacks to try."},
+ {c:"ICN",n:"Seoul",p:"Gyeongbokgung",k:"Sightseeing",t:"Watch the guard changing ceremony at the main gate. Bukchon village is a short walk away."},
+ {c:"SYD",n:"Sydney",p:"Sydney Opera House",k:"Walk",t:"Walk from Circular Quay through the Botanic Garden to Mrs Macquarie's Chair for the classic photo."},
+ {c:"CPT",n:"Cape Town",p:"Table Mountain",k:"Sightseeing",t:"Check the weather before you go: the cable car closes in strong wind. Clear mornings are best."},
+ {c:"CAI",n:"Cairo",p:"Giza pyramid complex",k:"Sightseeing",t:"Go early, agree prices before any camel or horse ride, and bring cash in small notes."},
+ {c:"RAK",n:"Marrakech",p:"Jemaa el-Fnaa",k:"Food",t:"The square comes alive after sunset with food stalls. Agree the price before you sit down."},
+ {c:"TUN",n:"Tunis",p:"Sidi Bou Said",k:"Walk",t:"Blue and white streets over the sea. Mint tea with pine nuts at the café on the steps is a must."},
+ {c:"MCT",n:"Muscat",p:"Sultan Qaboos Grand Mosque",k:"Sightseeing",t:"Open to visitors in the morning only. Long sleeves and covered hair for women, abayas are available at the entrance."},
+ {c:"BOM",n:"Mumbai",p:"Gateway of India",k:"Walk",t:"Go at sunset and walk along the seafront in Colaba. Busy, so keep your bag in front of you."},
+ {c:"CMB",n:"Colombo",p:"Gangaramaya Temple",k:"Sightseeing",t:"A calm stop between flights. Galle Face Green nearby is where locals go for street food at sunset."},
+ {c:"MLE",n:"Malé",w:"Malé",p:"Malé",k:"Tip",t:"A short ferry ride from the airport island. Small enough to explore on foot in a couple of hours."},
+ {c:"ZNZ",n:"Zanzibar",p:"Stone Town",k:"Walk",t:"Get a little lost in the alleys, then Forodhani Gardens at night for Zanzibar pizza."}
+];
+const pickDay=()=>Math.floor(Date.now()/864e5);
+function picksFor(){
+  if(Crew.scope!=="here"&&Crew.scope!=="all") return [];
+  const code=state.dest.code, d=pickDay();
+  const others=PICKS.filter(x=>x.c!==code).map(x=>[hue(x.c+d),x]).sort((a,b)=>a[0]-b[0]).map(y=>y[1]);
+  return Crew.scope==="here"?[...PICKS.filter(x=>x.c===code),...others.slice(0,4)]:others.slice(0,10);
+}
+function pickHTML(x){
+  return `<article class="post pick" aria-label="Layover Logbook pick: ${esc(x.p)}, ${esc(x.n)}">
+  <header><span class="pav llav" aria-hidden="true"><img alt="" src="icon-192.png"></span><div><span class="pickby"><b>Layover Logbook</b><span class="picktag">PICK</span></span><span class="psub">${PIN} ${esc(x.p)} · ${esc(x.n)}</span></div></header>
+  <div class="pphoto"><img alt="${esc(x.p)}, ${esc(x.n)}" data-pick="${esc(x.c)}"></div>
+  <div class="pbody">
+    <p class="pcap"><b>${esc(x.k)}</b> · ${esc(x.t)}</p>
+    <div class="pickfoot"><button class="btn ghost" type="button" data-pickpost>Share your own</button><a class="pcredit" target="_blank" rel="noopener">Photo: Wikipedia</a></div>
+  </div></article>`;
+}
+function loadPicks(box){
+  if(!window.LayoverPostcard) { box.querySelectorAll(".post.pick").forEach(a=>a.remove()); return; }
+  box.querySelectorAll("img[data-pick]").forEach(img=>{
+    if(img.dataset.done) return; img.dataset.done="1";
+    const x=PICKS.find(p=>p.c===img.dataset.pick), art=img.closest(".post");
+    LayoverPostcard.get(x.w?undefined:x.c, x.w||x.n).then(p=>{
+      img.onload=()=>img.classList.add("in");
+      img.onerror=()=>art.remove();
+      img.src=p.img;
+      const a=art.querySelector(".pcredit"); a.href=p.link; a.textContent="Photo: "+p.title+" · Wikipedia";
+    }).catch(()=>art.remove());
+  });
+}
+/* Real posts first; one pick after every three crew posts, the rest at the end */
+function mixPicks(html){
+  const picks=picksFor(); if(!picks.length) return html.join("");
+  const out=[]; let k=0;
+  html.forEach((h,i)=>{ out.push(h); if((i+1)%3===0&&k<picks.length) out.push(pickHTML(picks[k++])); });
+  if(k<picks.length) out.push(`<p class="picksep">${html.length?"More from the places crew fly to":"Places crew fly to"}</p>`+picks.slice(k).map(pickHTML).join(""));
+  return out.join("");
+}
 function drawCrew(){
   const f=$("crewFeed");
   if(!Crew.posts){ f.innerHTML='<div class="post skel"></div><div class="post skel"></div>'; $("crewMore").hidden=true; $("crewLoad").hidden=true; return; }
@@ -4531,12 +4613,14 @@ function drawCrew(){
     :Crew.scope==="news"?`<div class="card"><h2>No crew talk yet</h2><p class="hint">Tap Discuss on a headline, or share airline news you heard about.</p></div>`
     :Crew.scope==="following"?`<div class="card"><h2>Follow crew you like</h2><p class="hint">Tap a name or photo on any post to see their profile and follow them. Their posts from every city show up here.</p></div>`
     :Crew.scope==="deals"?`<div class="card"><h2>No crew deals ${Crew.dealsAll?"yet":"in "+esc(state.dest.name)+" yet"}</h2><p class="hint">Know a place that gives crew a discount? Share it, and help the next crew save.</p></div>`
-    :`<div class="card"><h2>Nothing ${Crew.scope==="all"?"shared":"from "+esc(state.dest.name)} yet</h2><p class="hint">Be the first to share a tip.</p></div>`;
-  f.innerHTML=bar+(Crew.posts.length?Crew.posts.map(postHTML).join(""):empty);
+    :`<div class="card"><h2>Nothing ${Crew.scope==="all"?"shared":"from "+esc(state.dest.name)} yet</h2><p class="hint">Be the first to share a tip or a photo from here.</p></div>`;
+  const real=Crew.posts.map(postHTML).filter(Boolean);
+  f.innerHTML=bar+(real.length?"":empty)+mixPicks(real);
   const more=Math.max(0,Crew.total-Crew.posts.length);
   $("crewMore").hidden=Crew.full||!more; if(!Crew.full&&more) $("crewMoreText").textContent=`${more} more ${more===1?"post":"posts"} with Pro`;
   $("crewLoad").hidden=!Crew.full||!more;
   f.querySelectorAll("img[data-photo]").forEach(i=>photoIO?photoIO.observe(i):loadPhoto(i));
+  loadPicks(f);
 }
 /* Round avatars across the top: you, crew you follow (or crew active here), and deals */
 async function drawStories(){
@@ -5532,6 +5616,8 @@ on("crewFeed","click",async e=>{
   if(e.target.closest("[data-swapsall]")){ Crew.swapsAll=!Crew.swapsAll; renderCrew(); return; }
   if(e.target.closest("[data-swapgo]")){ openSwap(); return; }
   if(e.target.closest("[data-sharedeal]")){ startDeal(); return; }
+  if(e.target.closest("[data-pickpost]")){ openComposer(); return; }
+  if(e.target.closest(".post.pick")) return;
   await postClick(e,()=>Crew.posts,id=>{ Crew.posts=Crew.posts.filter(p=>p.id!==id); Crew.total=Math.max(0,Crew.total-1); drawCrew(); });
 });
 on("profFeed","click",e=>postClick(e,()=>Prof.posts,id=>{ Prof.posts=Prof.posts.filter(p=>p.id!==id); if(Prof.data) Prof.data.post_count=Math.max(0,Prof.data.post_count-1); drawProfile(); Crew.key=null; }));
