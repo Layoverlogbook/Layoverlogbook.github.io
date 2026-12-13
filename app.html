@@ -829,6 +829,8 @@ body.locked .rcproline{display:block}
 .pmenu button{background:none;border:0;text-align:left;padding:10px 12px;border-radius:8px;font:inherit;color:var(--ink)}
 .pmenu button[data-del],.pmenu button[data-rep],.pmenu button[data-block]{color:var(--bad)}
 .post.hasmedia .pphoto{aspect-ratio:4/5;max-height:72vh;cursor:zoom-in}
+.post.hasmedia .pphoto[style*="aspect-ratio"] img{object-position:center}
+@media (max-aspect-ratio:3/5){.post.hasmedia .pphoto{max-height:none}}
 .pphoto::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%) var(--sub);background-size:200% 100%;animation:shimmer 1.3s linear infinite}
 .pphoto:has(img.in)::before{display:none}
 @keyframes shimmer{to{background-position:-200% 0}}
@@ -4424,12 +4426,19 @@ async function sbStore(method,path,opt={}){
   catch(e){ throw new Error("You're offline. Try again when you have a connection."); }
 }
 const photoCache=new Map();
+/* A feed photo keeps its own shape, like Instagram: anything from 4:5 portrait to 1.91:1 wide fills the frame.
+   Shapes outside that (a tall swap card, a panorama) are shown whole on a plain background, never cut off. */
+function fitPhoto(img){
+  const box=img.closest(".post .pphoto[data-full]"); if(!box||!img.naturalWidth) return;
+  const r=img.naturalWidth/img.naturalHeight, k=Math.min(1.91,Math.max(.8,r));
+  box.style.aspectRatio=String(k); img.style.objectFit=Math.abs(k-r)>.01?"contain":"cover";
+}
 async function loadPhoto(img){
   const p=img.dataset.photo; if(!p||img.dataset.done) return; img.dataset.done="1";
   try{
     let u=photoCache.get(p);
     if(!u){ const r=await sbStore("GET","authenticated/crew-photos/"+p); if(!r.ok) throw new Error("gone"); u=URL.createObjectURL(await r.blob()); photoCache.set(p,u); }
-    img.onload=()=>img.classList.add("in"); img.src=u;
+    img.onload=()=>{ fitPhoto(img); img.classList.add("in"); }; img.src=u;
   }catch(e){ if(img.closest(".pav,.avatar")){ img.remove(); return; } const box=img.closest(".pphoto"); if(box&&!box.dataset.video) box.classList.add("gone"); }
 }
 const photoIO="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ photoIO.unobserve(e.target); loadPhoto(e.target); } }),{rootMargin:"600px"}):null;
