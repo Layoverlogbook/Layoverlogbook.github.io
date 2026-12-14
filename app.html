@@ -282,6 +282,9 @@ button,summary,[data-go],[data-goto]{cursor:pointer}
 .pw input{padding-right:64px}
 .pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);font-size:.8125rem;font-weight:600;padding:8px}
 .oauth{display:grid;gap:8px;margin-bottom:4px}
+.oauthbtn.pkbtn{background:#13213A;color:#fff;border-color:#13213A}
+.oauthbtn.pkbtn svg{stroke:#F5B731}
+#pkBox{margin-bottom:12px}
 .oauthbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;border-radius:999px;border:1px solid #DADCE0;background:#fff;color:#1F1F1F;font:inherit;font-weight:600;font-size:.9375rem;cursor:pointer}
 .oauthbtn.apple{background:#000;border-color:#000;color:#fff}
 .oauthbtn:disabled{opacity:.6}
@@ -1665,6 +1668,7 @@ body.touring .chat-root{display:none}
         <button type="button" data-view="signup" aria-selected="false">Create account</button>
       </div>
       <p class="setup" id="authSetup" hidden>Accounts are off for now. You can still use the app as a guest.</p>
+      <div class="oauth" id="pkBox" hidden><button class="oauthbtn pkbtn" type="button" id="pkGo"><svg width="20" height="20" viewBox="0 0 48 48" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V10a4 4 0 0 1 4-4h6M32 6h6a4 4 0 0 1 4 4v6M42 32v6a4 4 0 0 1-4 4h-6M16 42h-6a4 4 0 0 1-4-4v-6"/><path d="M17 18v3M31 18v3M24 18v8h-2M18 32c3.5 3 8.5 3 12 0"/></svg> Sign in with Face ID</button><div class="oauthor" id="pkOr">or use your email</div></div>
       <div class="oauth" id="oauthBox" hidden>
         <button class="oauthbtn" type="button" data-provider="google" id="oauthGoogle" hidden><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span>Continue with Google</span></button>
         <button class="oauthbtn apple" type="button" data-provider="apple" id="oauthApple" hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg><span>Continue with Apple</span></button>
@@ -2534,7 +2538,7 @@ body.touring .chat-root{display:none}
       <div class="row"><button class="btn proGo" type="button" id="planUp">Upgrade to Pro</button><a class="btn ghost" id="planManage" target="_blank" rel="noopener" hidden>Manage subscription</a></div>
     </div>
     <div class="field" id="bioRow" hidden>
-      <label class="biorow"><span><b>Unlock with <span id="bioName">Face ID</span></b><span class="hint" style="display:block">Asked for when you open the app, and after 5 minutes away.</span></span><input type="checkbox" id="bioOn"></label>
+      <label class="biorow"><span><b>Unlock with <span id="bioName">Face ID</span></b><span class="hint" style="display:block" id="bioHint">Asked for when you open the app, and after 5 minutes away.</span></span><input type="checkbox" id="bioOn"></label>
     </div>
     <div class="row" id="acctBtns">
       <button class="btn" type="button" id="acctSignin" hidden>Sign in or create account</button>
@@ -3967,7 +3971,7 @@ function setView(v,msg,kind){
   $("authPass").autocomplete=v==="signin"?"current-password":"new-password";
   $("authForgot").hidden=v!=="signin"; $("authBack").hidden=v!=="forgot";
   $("authGuest").hidden=v==="newpass";
-  drawOAuth(v);
+  drawOAuth(v); drawPasskey(v); $("pkOr").hidden=!$("oauthBox").hidden;
   const off=!CLOUD_ON; $("authSetup").hidden=!off||v==="newpass"; $("authGo").disabled=off; $("authGo").style.opacity=off?.5:"";
   showMsg(msg,kind);
 }
@@ -4054,6 +4058,84 @@ function finishLogin(session,note){
   Auth.save(session); lsSet("lay.guest",null); $("authPass").value=""; if(!lsGet("lay.bio",null)) lsSet("lay.bioOffer",true);
   hideLogin(); if(note) Cloud.welcome=note; authDone&&authDone(session.user);
 }
+
+/* ================= Passkey sign-in: Face ID, fingerprint, Touch ID, Windows Hello =================
+   Real sign-in, checked by Supabase Auth (passkeys), so it works after the app has signed out
+   and on a laptop: with the laptop's own Touch ID / Windows Hello, or by scanning a code with the phone.
+   The phone or laptop keeps the private key; Supabase only keeps the public key. */
+const PK={
+  /* the website only: the store apps' web views can't use passkeys, they use the native lock */
+  ok(){ return CLOUD_ON&&!IN_STORE_APP&&!!window.PublicKeyCredential&&!!navigator.credentials; },
+  b64(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); },
+  bin(s){ s=String(s).replace(/-/g,"+").replace(/_/g,"/"); return Uint8Array.from(atob(s+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0)); },
+  /* options arrive as JSON with base64url fields */
+  createOpts(o){ o=o.publicKey||o;
+    if(PublicKeyCredential.parseCreationOptionsFromJSON) try{ return PublicKeyCredential.parseCreationOptionsFromJSON(o); }catch(e){}
+    return {...o,challenge:this.bin(o.challenge),user:{...o.user,id:this.bin(o.user.id)},
+      excludeCredentials:(o.excludeCredentials||[]).map(c=>({...c,id:this.bin(c.id)}))}; },
+  getOpts(o){ o=o.publicKey||o;
+    if(PublicKeyCredential.parseRequestOptionsFromJSON) try{ return PublicKeyCredential.parseRequestOptionsFromJSON(o); }catch(e){}
+    return {...o,challenge:this.bin(o.challenge),allowCredentials:(o.allowCredentials||[]).map(c=>({...c,id:this.bin(c.id)}))}; },
+  json(c){
+    if(typeof c.toJSON==="function") try{ return c.toJSON(); }catch(e){}
+    const r=c.response, out={id:c.id,rawId:this.b64(c.rawId),type:c.type,authenticatorAttachment:c.authenticatorAttachment||undefined,clientExtensionResults:c.getClientExtensionResults?c.getClientExtensionResults():{},response:{clientDataJSON:this.b64(r.clientDataJSON)}};
+    if(r.attestationObject){ out.response.attestationObject=this.b64(r.attestationObject); out.response.transports=r.getTransports?r.getTransports():[]; }
+    else { out.response.authenticatorData=this.b64(r.authenticatorData); out.response.signature=this.b64(r.signature); if(r.userHandle) out.response.userHandle=this.b64(r.userHandle); }
+    return out; },
+  label(){ const ua=navigator.userAgent;
+    return /iPhone|iPad/.test(ua)?"Face ID":/Android/.test(ua)?"fingerprint or face unlock":/Macintosh/.test(ua)?"Touch ID or your phone":/Windows/.test(ua)?"Windows Hello or your phone":"a passkey"; },
+  why(e){ const m=String(e&&e.message||"");
+    if(e&&e.name==="NotAllowedError") return "Cancelled, or no passkey for Layover Logbook on this device. On a laptop, choose \"Use a phone\" and scan the code with your phone.";
+    if(/passkey_disabled|passkey.*disabled/i.test(m)) return "Face ID sign-in isn't switched on yet. Use your email and password for now.";
+    if(/credential_not_found|not.?found/i.test(m)) return "This passkey isn't linked to an account any more. Sign in with your password, then turn Face ID on again.";
+    if(/expired|challenge/i.test(m)) return "That took too long. Try again.";
+    return m||"Couldn't sign in. Check your connection and try again."; },
+  /* add a passkey to the signed-in account (Notebook › Account and data, or the offer after signing in) */
+  async register(){
+    const tok=await validToken(); if(!tok) throw new Error("You're offline. Connect to the internet to turn this on.");
+    const o=await sbAuth("passkeys/registration/options",{},{token:tok});
+    let cred="";
+    try{
+      const c=await navigator.credentials.create({publicKey:this.createOpts(o.options)});
+      if(!c) throw new Error("cancelled");
+      await sbAuth("passkeys/registration/verify",{challenge_id:o.challenge_id,credential:this.json(c)},{token:tok});
+      cred=this.b64(c.rawId);
+    }catch(e){ if(!(e&&e.name==="InvalidStateError")) throw e; }   /* this device already has one for this account */
+    return cred;
+  },
+  /* sign in with no email or password */
+  async signIn(){
+    const o=await sbAuth("passkeys/authentication/options",{});
+    const c=await navigator.credentials.get({publicKey:this.getOpts(o.options)});
+    if(!c) throw Object.assign(new Error("cancelled"),{name:"NotAllowedError"});
+    const j=await sbAuth("passkeys/authentication/verify",{challenge_id:o.challenge_id,credential:this.json(c)});
+    const t=j.session||j, s=Auth.from(t,j.user||t.user);
+    if(!s.access_token||!s.user.id) throw new Error("Couldn't sign in. Try again.");
+    lsSet("lay.bio",{uid:s.user.id,cred:this.b64(c.rawId),how:"passkey",at:Date.now()});
+    return s;
+  }
+};
+function drawPasskey(v){
+  const show=PK.ok()&&v==="signin"; $("pkBox").hidden=!show; if(!show) return;
+  $("pkGo").lastChild.textContent=" Sign in with "+PK.label();
+}
+$("pkGo").addEventListener("click",async()=>{
+  const b=$("pkGo"); if(b.disabled) return; b.disabled=true; showMsg("Waiting for "+PK.label()+"…","ok");
+  try{ const s=await PK.signIn(); sessionStorage.setItem("lay.open","1"); finishLogin(s,"Signed in with "+PK.label()+"."); }
+  catch(e){ showMsg(PK.why(e),"err"); }
+  b.disabled=false;
+});
+/* Closing the app signs out when passkey sign-in is on: the next open asks for Face ID / fingerprint again.
+   Offline, the session is kept and the phone's lock screen check opens the app, so the logbook still works without wifi. */
+function passkeyOnOpen(){
+  let fresh=true; try{ fresh=!sessionStorage.getItem("lay.open"); sessionStorage.setItem("lay.open","1"); }catch(e){}
+  const b=lsGet("lay.bio",null);
+  if(!fresh||!b||b.how!=="passkey"||!Auth.session||!PK.ok()) return;
+  if(navigator.onLine===false){ Bio.offlineLock=true; return; }
+  const tok=Auth.session.access_token;
+  try{ fetch(SB+"/auth/v1/logout",{method:"POST",keepalive:true,headers:{apikey:SBKEY,Authorization:"Bearer "+tok}}).catch(()=>{}); }catch(e){}
+  Auth.save(null); $("bioLock").hidden=true; Bio.signedOut=true;
+}
 /* Links from emails (confirm address, reset password) arrive with tokens in the address */
 async function readAuthLink(){
   if(!location.hash||location.hash.length<10) return null;
@@ -4085,7 +4167,7 @@ async function authGate(){
   }
   /* Accounts not set up: open straight into the app as a guest, no sign-in screen */
   if(!CLOUD_ON||lsGet("lay.guest",false)) return null;
-  return new Promise(res=>{ authDone=res; showLogin("signin"); });
+  return new Promise(res=>{ authDone=res; showLogin("signin",Bio.signedOut?"You were signed out when the app closed. Sign in with "+PK.label()+".":"",Bio.signedOut?"ok":undefined); });
 }
 
 /* ---------- site statistics (owner only) ---------- */
@@ -4248,21 +4330,16 @@ const Bio={
   /* true = the phone confirmed it's the owner */
   async check(){
     if(this.how==="android"||this.how==="ios") return (await this.ask("bioCheck"))==="ok";
-    const b=lsGet(this.key,null); if(!b||!b.cred) return false;
+    const b=lsGet(this.key,null); if(!b) return false;
     const c=await navigator.credentials.get({publicKey:{challenge:this.rand(32),rpId:location.hostname,userVerification:"required",timeout:60000,
-      allowCredentials:[{type:"public-key",id:this.unb64(b.cred),transports:["internal","hybrid"]}]}});
+      allowCredentials:b.cred?[{type:"public-key",id:this.unb64(b.cred),transports:["internal","hybrid"]}]:[]}});
     return !!(c&&c.response&&(new Uint8Array(c.response.authenticatorData)[32]&4));   /* the "user verified" flag */
   },
   async turnOn(){
     let cred="";
-    if(this.how==="web"){
-      const c=await navigator.credentials.create({publicKey:{challenge:this.rand(32),rp:{name:"Layover Logbook",id:location.hostname},
-        user:{id:new TextEncoder().encode(DB.cloud.uid),name:DB.cloud.email||"crew",displayName:DB.cloud.email||"Layover Logbook"},
-        pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],timeout:60000,attestation:"none",
-        authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"preferred"}}});
-      if(!c) throw new Error("cancelled"); cred=this.b64(c.rawId);
-    } else if(!(await this.check())) throw new Error("cancelled");
-    lsSet(this.key,{uid:DB.cloud.uid,cred,how:this.how,at:Date.now()});
+    if(this.how==="web") cred=await PK.register();   /* a real passkey on the account: signs in after the app closes, and on a laptop */
+    else if(!(await this.check())) throw new Error("cancelled");
+    lsSet(this.key,{uid:DB.cloud.uid,cred,how:this.how==="web"?"passkey":this.how,at:Date.now()});
   },
   off(){ lsSet(this.key,null); },
   lock(){
@@ -4279,17 +4356,22 @@ const Bio={
   /* One-time offer right after signing in */
   offer(){
     $("bioTitle").textContent="Use "+this.label+"?";
-    $("bioSub").textContent="Open Layover Logbook with "+this.label+" instead of your password. You can change this any time in Notebook › Account and data.";
+    $("bioSub").textContent=this.how==="web"
+      ?"Sign in with "+this.label+" instead of your password, on this phone and on your laptop. Closing the app signs you out, so nobody else can open your logbook. You can change this in Notebook › Account and data."
+      :"Open Layover Logbook with "+this.label+" instead of your password. You can change this any time in Notebook › Account and data.";
     $("bioGo").hidden=true; $("bioPass").hidden=true; $("bioOffer").hidden=false; $("bioMsg").textContent=""; $("bioLock").hidden=false;
   },
   async start(){
     const L=$("bioLock");
     if(!DB.cloud){ L.hidden=true; return; }
     if(lsGet(this.key,null)&&!this.saved()) this.off();   /* set up for another account on this phone */
+    const old=this.saved(); if(old&&old.how==="web"){ this.off(); lsSet("lay.bioOffer",true); }   /* first version kept the key on the phone only: offer the real passkey */
     const label=await this.detect();
     $("bioRow").hidden=!label; $("bioName").textContent=label; $("bioOn").checked=!!this.saved();
+    if(this.how==="web") $("bioHint").textContent="Closing the app signs you out. Sign back in with "+label+", here or on your laptop.";
     if(this.saved()){
       if(!label){ this.off(); L.hidden=true; $("bioOn").checked=false; return; }   /* biometrics no longer set up on the phone */
+      if(this.how==="web"&&!this.offlineLock){ L.hidden=true; return; }   /* online, the website signs out on close and asks for the passkey at sign-in */
       this.lock(); if(this.how!=="web") this.unlock();   /* browsers need a tap first */
     } else { L.hidden=true; if(label&&lsGet("lay.bioOffer",false)){ lsSet("lay.bioOffer",null); this.offer(); } }
   }
@@ -4300,12 +4382,12 @@ $("bioPass").addEventListener("click",()=>{ $("bioLock").hidden=true; $("acctOut
 $("bioNo").addEventListener("click",()=>{ $("bioLock").hidden=true; });
 $("bioYes").addEventListener("click",async()=>{
   try{ await Bio.turnOn(); $("bioLock").hidden=true; $("bioOn").checked=true; toast(Bio.label+" is on."); }
-  catch(e){ $("bioMsg").textContent="It wasn't turned on. You can try again in Notebook › Account and data."; }
+  catch(e){ $("bioMsg").textContent=(e&&e.name==="NotAllowedError"?"It wasn't turned on.":PK.why(e))+" You can try again in Notebook › Account and data."; }
 });
 $("bioOn").addEventListener("change",async e=>{
   if(!e.target.checked){ Bio.off(); toast(Bio.label+" unlock is off."); return; }
   try{ await Bio.turnOn(); toast(Bio.label+" is on. It'll be asked for when you open the app."); }
-  catch(err){ e.target.checked=false; toast("It wasn't turned on."); }
+  catch(err){ e.target.checked=false; toast(err&&err.name==="NotAllowedError"?"It wasn't turned on.":PK.why(err)); }
 });
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden){ Bio.hiddenAt=Date.now(); return; }
@@ -6008,6 +6090,7 @@ on("homeMatches","click",async e=>{
 function renderAll(){renderHeader();renderClocks();renderWeather();renderPlanner();renderIdeas();renderPack();renderTips();renderWish();renderTrips();renderMoney();renderJournal();renderFatigue();renderCheck();renderCrew();if(window.RosterCheck) setTimeout(()=>{ try{ syncTripsFromRoster(); drawMyRoster(); }catch(e){} },0)}
 (async()=>{
   if(WEBAPP){
+    passkeyOnOpen();
     if(!Auth.session) $("bioLock").hidden=true;
     let user=await authGate();
     while(user&&!(await startCloud(user))){ Auth.save(null); lsSet("lay.bio",null); $("bioLock").hidden=true; user=await new Promise(res=>{ authDone=res; showLogin("signin","Your session has ended. Please sign in again."); }); }
