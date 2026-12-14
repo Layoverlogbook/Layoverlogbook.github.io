@@ -50,6 +50,7 @@ targets:
         NSMicrophoneUsageDescription: "Record sound with videos you share in the crew feed."
         NSPhotoLibraryUsageDescription: "Choose photos and videos to share in the crew feed, or a picture of your roster."
         NSPhotoLibraryAddUsageDescription: "Save your roster picture to your photos."
+        NSFaceIDUsageDescription: "Unlock Layover Logbook with Face ID instead of typing your password."
         WKAppBoundDomains:
           - layoverlogbook.github.io
           - layoverlogbook.com

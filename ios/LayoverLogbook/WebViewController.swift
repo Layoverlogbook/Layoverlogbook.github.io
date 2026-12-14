@@ -2,6 +2,7 @@ import UIKit
 import WebKit
 import CoreLocation
 import AuthenticationServices
+import LocalAuthentication
 
 /// Layover Logbook for iPhone.
 /// Shows the live app full screen so crew always have the latest version, and adds what a
@@ -249,11 +250,36 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             // Save to phone: the roster picture goes straight into Photos
             guard let b64 = body["data"] as? String, let data = Data(base64Encoded: b64), let img = UIImage(data: data) else { return }
             UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
+        case "bioAvail":
+            // Which biometrics this iPhone has set up, so the app can offer "Unlock with Face ID"
+            let ctx = LAContext()
+            var kind = ""
+            if ctx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) {
+                switch ctx.biometryType {
+                case .faceID: kind = "face"
+                case .touchID: kind = "touch"
+                default: if #available(iOS 17.0, *), ctx.biometryType == .opticID { kind = "optic" }
+                }
+            }
+            answerBio(body["id"] as? String, kind)
+        case "bioCheck":
+            // Face ID / Touch ID, with the iPhone passcode as a fallback. Nothing biometric reaches the app.
+            let ctx = LAContext()
+            ctx.localizedFallbackTitle = "Use Passcode"
+            let reason = (body["reason"] as? String) ?? "Unlock Layover Logbook"
+            ctx.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { [weak self] ok, _ in
+                DispatchQueue.main.async { self?.answerBio(body["id"] as? String, ok ? "ok" : "") }
+            }
         case "location":
             // Ask once for "While using the app", so "near me" suggestions work on layovers.
             if location.authorizationStatus == .notDetermined { location.requestWhenInUseAuthorization() }
         default:
             break
         }
+    }
+
+    private func answerBio(_ id: String?, _ answer: String) {
+        guard let id = id, id.range(of: "^[A-Za-z0-9]+$", options: .regularExpression) != nil else { return }
+        web.evaluateJavaScript("window.layoverBio && window.layoverBio('\(id)', '\(answer)')", completionHandler: nil)
     }
 }
