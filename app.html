@@ -255,6 +255,20 @@ button,summary,[data-go],[data-goto]{cursor:pointer}
 /* login screen */
 .login{position:fixed;inset:0;z-index:60;overflow:auto;background:var(--board);color:var(--board-ink);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 .login .wrap{min-height:100%;display:grid;align-content:center;gap:20px;padding-block:32px}
+/* Face ID / fingerprint lock: covers the app until the crew member unlocks */
+.biolock{z-index:70}
+.biolock .wrap{justify-items:center;text-align:center}
+.biolock .bioicon{width:84px;height:84px;border-radius:24px;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid var(--board-line)}
+.biolock .bioicon svg{width:46px;height:46px;fill:none;stroke:#F5B731;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.biolock h1{font-size:2rem;color:var(--board-ink);margin:0}
+.biolock p{margin:0;color:var(--board-muted);max-width:32ch}
+.biolock .btn{min-width:240px;background:#F5B731;color:#13213A;border:0;font-weight:700}
+.biolock .btn.ghost{min-width:0;background:transparent;color:var(--board-ink);border:1.5px solid var(--board-line)}
+.biolock #bioOffer{justify-content:center;gap:10px}
+.biolock #bioOffer .btn{min-width:130px}
+.biolock .linkbtn{justify-self:center;background:none;border:0;color:var(--board-muted);text-decoration:underline;font:inherit;padding:10px;cursor:pointer}
+.biorow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.biorow input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
 .login-hero{display:grid;gap:12px}
 .login-hero .brand{font-size:1.375rem}
 .login-hero h1{font-size:2.5rem;color:var(--board-ink)}
@@ -1623,6 +1637,19 @@ body.touring .chat-root{display:none}
 .tg-in-art span:last-child{left:58px;transform:rotateY(-24deg) rotate(6deg);box-shadow:0 16px 26px -12px rgba(19,35,63,.6),inset 0 14px 0 #F0B429}
 </style>
 
+<div class="login biolock" id="bioLock" hidden role="dialog" aria-modal="true" aria-labelledby="bioTitle">
+  <div class="wrap">
+    <div class="brand">Layover <b>Logbook</b></div>
+    <div class="bioicon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16V10a4 4 0 0 1 4-4h6M32 6h6a4 4 0 0 1 4 4v6M42 32v6a4 4 0 0 1-4 4h-6M16 42h-6a4 4 0 0 1-4-4v-6"/><path d="M17 18v3M31 18v3M24 18v8h-2M18 32c3.5 3 8.5 3 12 0"/></svg></div>
+    <h1 id="bioTitle">Locked</h1>
+    <p id="bioSub">Unlock to open your logbook.</p>
+    <button class="btn" type="button" id="bioGo">Unlock</button>
+    <p class="hint" id="bioMsg" role="status"></p>
+    <button class="linkbtn" type="button" id="bioPass">Sign in with password instead</button>
+    <div class="row" id="bioOffer" hidden><button class="btn" type="button" id="bioYes">Turn on</button><button class="btn ghost" type="button" id="bioNo">Not now</button></div>
+  </div>
+</div>
+<script>try{ var bs=localStorage.getItem("lay.session"); if(localStorage.getItem("lay.bio")&&bs&&bs!=="null") document.getElementById("bioLock").hidden=false; }catch(e){}</script>
 <div class="login" id="login" hidden>
   <div class="wrap">
     <canvas class="login-globe" id="loginGlobe" aria-hidden="true"></canvas>
@@ -2505,6 +2532,9 @@ body.touring .chat-root{display:none}
       <div><b id="planName">Free</b></div>
       <p class="hint" id="planLine"></p>
       <div class="row"><button class="btn proGo" type="button" id="planUp">Upgrade to Pro</button><a class="btn ghost" id="planManage" target="_blank" rel="noopener" hidden>Manage subscription</a></div>
+    </div>
+    <div class="field" id="bioRow" hidden>
+      <label class="biorow"><span><b>Unlock with <span id="bioName">Face ID</span></b><span class="hint" style="display:block">Asked for when you open the app, and after 5 minutes away.</span></span><input type="checkbox" id="bioOn"></label>
     </div>
     <div class="row" id="acctBtns">
       <button class="btn" type="button" id="acctSignin" hidden>Sign in or create account</button>
@@ -4021,7 +4051,7 @@ $("oauthBox").addEventListener("click",e=>{
   location.href=SB+"/auth/v1/authorize?provider="+b.dataset.provider+"&redirect_to="+encodeURIComponent(back);
 });
 function finishLogin(session,note){
-  Auth.save(session); lsSet("lay.guest",null); $("authPass").value="";
+  Auth.save(session); lsSet("lay.guest",null); $("authPass").value=""; if(!lsGet("lay.bio",null)) lsSet("lay.bioOffer",true);
   hideLogin(); if(note) Cloud.welcome=note; authDone&&authDone(session.user);
 }
 /* Links from emails (confirm address, reset password) arrive with tokens in the address */
@@ -4181,7 +4211,105 @@ $("acctOut").addEventListener("click",async()=>{
   if(c&&c.dirty&&navigator.onLine){ await Cloud.push(); }
   try{ const tok=await validToken(); if(tok) await sbAuth("logout",null,{token:tok}); }catch(e){}
   if(DB.cloud) lsSet(Cloud.key(),null);   /* remove this account's copy from the phone */
-  Auth.save(null); location.reload();
+  lsSet("lay.bio",null); Auth.save(null); location.reload();
+});
+
+/* ================= Face ID / Touch ID / fingerprint unlock =================
+   Keeps the signed-in session on the phone and asks for the phone's own biometrics to open the app,
+   like a banking app. Nothing biometric leaves the phone: the phone only answers "it's the owner".
+   In the App Store and Play Store apps the native code asks (Face ID / BiometricPrompt).
+   In Safari, Chrome and the home-screen app the browser asks, through a passkey kept on this phone. */
+const Bio={
+  key:"lay.bio", away:5*60*1000, hiddenAt:0, label:"", how:"", locked:false, busy:false, wait:{},
+  saved(){ const b=lsGet(this.key,null); return b&&DB.cloud&&b.uid===DB.cloud.uid?b:null; },
+  wk(){ return IN_IOS_APP&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.layover; },
+  /* Native apps answer through window.layoverBio(id, answer) */
+  ask(type){ return new Promise(res=>{
+    const id="b"+Date.now()+Math.random().toString(36).slice(2,6); this.wait[id]=res;
+    const done=v=>{ if(this.wait[id]){ delete this.wait[id]; res(v); } };
+    try{
+      if(this.how==="android"){ if(type==="bioAvail") done(String(LayoverAndroid.bioAvailable()||"")); else LayoverAndroid.bioCheck(id,"Unlock Layover Logbook"); }
+      else this.wk().postMessage({type,id,reason:"Unlock Layover Logbook"});
+    }catch(e){ done(""); }
+    if(type==="bioAvail") setTimeout(()=>done(""),1500);   /* an older app version doesn't answer */
+  }); },
+  async detect(){
+    if(this.how) return this.label;
+    const ua=navigator.userAgent;
+    if(window.LayoverAndroid&&typeof LayoverAndroid.bioAvailable==="function"){ this.how="android"; this.label=(await this.ask("bioAvail"))?"fingerprint or face unlock":""; return this.label; }
+    if(this.wk()){ this.how="ios"; const k=await this.ask("bioAvail"); this.label={face:"Face ID",touch:"Touch ID",optic:"Optic ID"}[k]||""; return this.label; }
+    this.how="web";
+    try{ if(!window.PublicKeyCredential||!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())) return this.label=""; }catch(e){ return this.label=""; }
+    return this.label=/iPhone|iPad/.test(ua)?"Face ID":/Macintosh/.test(ua)?"Touch ID":/Android/.test(ua)?"fingerprint or face unlock":/Windows/.test(ua)?"Windows Hello":"fingerprint";
+  },
+  rand(n){ return crypto.getRandomValues(new Uint8Array(n)); },
+  b64(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); },
+  unb64(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); return Uint8Array.from(atob(s+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0)); },
+  /* true = the phone confirmed it's the owner */
+  async check(){
+    if(this.how==="android"||this.how==="ios") return (await this.ask("bioCheck"))==="ok";
+    const b=lsGet(this.key,null); if(!b||!b.cred) return false;
+    const c=await navigator.credentials.get({publicKey:{challenge:this.rand(32),rpId:location.hostname,userVerification:"required",timeout:60000,
+      allowCredentials:[{type:"public-key",id:this.unb64(b.cred),transports:["internal","hybrid"]}]}});
+    return !!(c&&c.response&&(new Uint8Array(c.response.authenticatorData)[32]&4));   /* the "user verified" flag */
+  },
+  async turnOn(){
+    let cred="";
+    if(this.how==="web"){
+      const c=await navigator.credentials.create({publicKey:{challenge:this.rand(32),rp:{name:"Layover Logbook",id:location.hostname},
+        user:{id:new TextEncoder().encode(DB.cloud.uid),name:DB.cloud.email||"crew",displayName:DB.cloud.email||"Layover Logbook"},
+        pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],timeout:60000,attestation:"none",
+        authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"preferred"}}});
+      if(!c) throw new Error("cancelled"); cred=this.b64(c.rawId);
+    } else if(!(await this.check())) throw new Error("cancelled");
+    lsSet(this.key,{uid:DB.cloud.uid,cred,how:this.how,at:Date.now()});
+  },
+  off(){ lsSet(this.key,null); },
+  lock(){
+    $("bioOffer").hidden=true; $("bioGo").hidden=false; $("bioPass").hidden=false;
+    $("bioTitle").textContent="Locked"; $("bioSub").textContent="Unlock to open your logbook.";
+    $("bioGo").textContent="Unlock with "+this.label; $("bioMsg").textContent=""; $("bioLock").hidden=false; this.locked=true;
+  },
+  async unlock(){
+    if(this.busy) return; this.busy=true; $("bioMsg").textContent="";
+    try{ if(await this.check()){ $("bioLock").hidden=true; this.locked=false; } else $("bioMsg").textContent="Not recognised. Tap Unlock to try again."; }
+    catch(e){ $("bioMsg").textContent=e&&e.name==="NotAllowedError"?"Cancelled. Tap Unlock to try again.":"Couldn't check. Tap Unlock to try again, or sign in with your password."; }
+    this.busy=false;
+  },
+  /* One-time offer right after signing in */
+  offer(){
+    $("bioTitle").textContent="Use "+this.label+"?";
+    $("bioSub").textContent="Open Layover Logbook with "+this.label+" instead of your password. You can change this any time in Notebook › Account and data.";
+    $("bioGo").hidden=true; $("bioPass").hidden=true; $("bioOffer").hidden=false; $("bioMsg").textContent=""; $("bioLock").hidden=false;
+  },
+  async start(){
+    const L=$("bioLock");
+    if(!DB.cloud){ L.hidden=true; return; }
+    if(lsGet(this.key,null)&&!this.saved()) this.off();   /* set up for another account on this phone */
+    const label=await this.detect();
+    $("bioRow").hidden=!label; $("bioName").textContent=label; $("bioOn").checked=!!this.saved();
+    if(this.saved()){
+      if(!label){ this.off(); L.hidden=true; $("bioOn").checked=false; return; }   /* biometrics no longer set up on the phone */
+      this.lock(); if(this.how!=="web") this.unlock();   /* browsers need a tap first */
+    } else { L.hidden=true; if(label&&lsGet("lay.bioOffer",false)){ lsSet("lay.bioOffer",null); this.offer(); } }
+  }
+};
+window.layoverBio=(id,answer)=>{ const r=Bio.wait[id]; if(r){ delete Bio.wait[id]; r(answer===true?"ok":answer===false?"":String(answer||"")); } };
+$("bioGo").addEventListener("click",()=>Bio.unlock());
+$("bioPass").addEventListener("click",()=>{ $("bioLock").hidden=true; $("acctOut").click(); });
+$("bioNo").addEventListener("click",()=>{ $("bioLock").hidden=true; });
+$("bioYes").addEventListener("click",async()=>{
+  try{ await Bio.turnOn(); $("bioLock").hidden=true; $("bioOn").checked=true; toast(Bio.label+" is on."); }
+  catch(e){ $("bioMsg").textContent="It wasn't turned on. You can try again in Notebook › Account and data."; }
+});
+$("bioOn").addEventListener("change",async e=>{
+  if(!e.target.checked){ Bio.off(); toast(Bio.label+" unlock is off."); return; }
+  try{ await Bio.turnOn(); toast(Bio.label+" is on. It'll be asked for when you open the app."); }
+  catch(err){ e.target.checked=false; toast("It wasn't turned on."); }
+});
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){ Bio.hiddenAt=Date.now(); return; }
+  if(Bio.saved()&&!Bio.locked&&Bio.hiddenAt&&Date.now()-Bio.hiddenAt>Bio.away){ Bio.lock(); if(Bio.how!=="web") Bio.unlock(); }
 });
 $("acctDel").addEventListener("click",()=>{ $("delConfirm").hidden=false; });
 $("delNo").addEventListener("click",()=>{ $("delConfirm").hidden=true; });
@@ -4192,7 +4320,7 @@ $("delYes").addEventListener("click",async()=>{
   try{
     try{ await crewPurgePhotos(); }catch(e){}   /* remove this account's photos first */
     await sbRest("rpc/delete_my_account",{method:"POST",body:"{}"});
-    lsSet(Cloud.key(),null); Auth.save(null); location.reload();
+    lsSet(Cloud.key(),null); lsSet("lay.bio",null); Auth.save(null); location.reload();
   }catch(e){ b.disabled=false; b.textContent="Delete forever"; $("bkMsg").textContent=""; $("acctLine").textContent="Couldn't delete your account. Check your connection and try again."; }
 });
 
@@ -5880,14 +6008,16 @@ on("homeMatches","click",async e=>{
 function renderAll(){renderHeader();renderClocks();renderWeather();renderPlanner();renderIdeas();renderPack();renderTips();renderWish();renderTrips();renderMoney();renderJournal();renderFatigue();renderCheck();renderCrew();if(window.RosterCheck) setTimeout(()=>{ try{ syncTripsFromRoster(); drawMyRoster(); }catch(e){} },0)}
 (async()=>{
   if(WEBAPP){
+    if(!Auth.session) $("bioLock").hidden=true;
     let user=await authGate();
-    while(user&&!(await startCloud(user))){ Auth.save(null); user=await new Promise(res=>{ authDone=res; showLogin("signin","Your session has ended. Please sign in again."); }); }
+    while(user&&!(await startCloud(user))){ Auth.save(null); lsSet("lay.bio",null); $("bioLock").hidden=true; user=await new Promise(res=>{ authDone=res; showLogin("signin","Your session has ended. Please sign in again."); }); }
   } else await loadDB();
   loadState(); fillMissingQAR(); window.appReady=true;   /* the roster may set the destination only after your saved data is loaded */
   $("walDate").value=todayISO(); $("jDate").value=todayISO();
   syncWalType(); initPlanner(); syncChips(); applyPlan(); renderAll(); Plan.refresh(); loadRates(); initInstallTip(); initBackup();
   setInterval(renderClocks,30000);
   if(Cloud.welcome){ toast(Cloud.welcome); Cloud.welcome=""; }
+  Bio.start().catch(()=>{ $("bioLock").hidden=true; });
   const tourIfNew=()=>{ if(!lsGet("lay.tourDone",false)) setTimeout(startTour,500); };
   $("trCur").value=Home.cur;
   if(state.home) tourIfNew();

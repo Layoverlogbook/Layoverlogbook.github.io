@@ -8,6 +8,9 @@ import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
+import android.os.CancellationSignal;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -156,6 +159,10 @@ public class MainActivity extends Activity {
      * adding an event to the phone's calendar, and saving a file (calendar, CSV, backup) to Downloads.
      * Each call only acts while one of our own pages is on screen.
      */
+    private void answerBio(String id, String answer) {
+        runOnUiThread(() -> web.evaluateJavascript("window.layoverBio && window.layoverBio('" + id + "','" + answer + "')", null));
+    }
+
     private class Bridge {
         private void onOurPage(Runnable r) {
             runOnUiThread(() -> {
@@ -163,6 +170,39 @@ public class MainActivity extends Activity {
                 Uri u = url == null ? null : Uri.parse(url);
                 if (u == null || u.getHost() == null) return;
                 for (String h : OUR_HOSTS) if (u.getHost().equals(h)) { r.run(); return; }
+            });
+        }
+
+        /** "yes" when the phone has a fingerprint or face unlock set up (Android 10 and newer) */
+        @JavascriptInterface
+        public String bioAvailable() {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "";
+            BiometricManager bm = getSystemService(BiometricManager.class);
+            if (bm == null) return "";
+            int r = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                    ? bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                    : bm.canAuthenticate();
+            return r == BiometricManager.BIOMETRIC_SUCCESS ? "yes" : "";
+        }
+
+        /** Fingerprint or face unlock, with the screen lock PIN as a fallback. Answers window.layoverBio(id, "ok" or "") */
+        @JavascriptInterface
+        public void bioCheck(String id, String reason) {
+            if (id == null || !id.matches("[A-Za-z0-9]+")) return;
+            onOurPage(() -> {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) { answerBio(id, ""); return; }
+                BiometricPrompt.Builder b = new BiometricPrompt.Builder(MainActivity.this)
+                        .setTitle(reason == null || reason.isEmpty() ? "Unlock Layover Logbook" : reason);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK
+                            | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+                } else {
+                    b.setDeviceCredentialAllowed(true);
+                }
+                b.build().authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                    @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) { answerBio(id, "ok"); }
+                    @Override public void onAuthenticationError(int code, CharSequence msg) { answerBio(id, ""); }
+                });
             });
         }
 
