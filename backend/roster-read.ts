@@ -63,7 +63,7 @@ Deno.serve(async (req: Request) => {
   const basis = body.timeBasis === "utc" ? "UTC" : body.timeBasis === "local" ? "local time at each airport"
     : 'unknown, decide from the roster (look for "UTC", "Z", "GMT", "LT" or "local")';
 
-  const prompt = `You are reading an airline cabin crew roster from the attached screenshot(s). Tall screenshots may be cut into overlapping pieces, in order from top to bottom: count each duty once.
+  const prompt = `You are reading an airline cabin crew roster from the attached screenshot(s) or photo(s). Tall screenshots may be cut into overlapping pieces, in order from top to bottom: count each duty once. A photo of a phone screen can be tilted, cracked or have glare: read the calendar grid carefully, day by day.
 Airline: ${airline}. Crew home base: ${base} (UTC${offset >= 0 ? "+" : ""}${offset}). Roster month: ${month}.
 Times shown on the roster are: ${basis}.
 
@@ -76,12 +76,13 @@ Each duty:
  "blockMinutes": integer (sum of sector block times, 0 if none),
  "originUtcOffset": number, "destUtcOffset": number (UTC offset of the last airport of this duty),
  "endsAtHomeBase": true|false,
+ "tag": "the crew app's own word for an OFF or LEAVE day (DOFF, REST, SICK…), else empty",
  "estimated": [names of any fields you had to guess]}
 Airline crew apps often show the roster as a month CALENDAR with no airports and no times (for example the Qatar Airways crew app):
-- A coloured bar with a number such as "1150C", "029C" or "858C" is a flight/trip number. Drop the trailing letter (C is a crew marker) and add the airline's code: "029C" for Qatar Airways is QR29, "1150C" is QR1150. Write flights like "QR29".
-- A bar that spans several days is a trip with a layover: the first day is the outbound flight from base, the last day is the return flight to base (the return flight number is usually the outbound number + 1, e.g. QR29 out, QR30 back). Make two FLY duties: outbound (endsAtHomeBase false) on the first day, return (endsAtHomeBase true) on the last day.
-- A bar on a single day is a turnaround (out and back the same day, e.g. QR1126/QR1127 DOH-XXX-DOH) unless it continues into the next day.
-- OFF, AOFF, DO, ADO, RDO = day off (OFF). AL, LV = LEAVE. PSBY, HSBY = home standby (SBY-H); ASBY = airport standby (SBY-A). TRN, CRM, SEP, GRD = training (TRN).
+- A coloured bar with a number such as "1150C", "029C", "858C", "039SC" or "027GC" is a trip number. Drop the letters after the number (C and the letters before it, such as S or G, are crew markers) and add the airline's code: "029C" for Qatar Airways is QR29, "039SC" is QR39, "1150C" is QR1150. Write flights like "QR29".
+- Find each bar's days from the column(s) it covers in the grid, never from its position in the list. A bar that spans several days is a trip with a layover: the first day is the outbound flight from base, the last day (the day the bar ends) is the return flight to base (the return flight number is usually the outbound number + 1, e.g. QR29 out, QR30 back, but sometimes the number before it, e.g. QR2 out to Sydney and QR1 back: the return always flies from the layover city back to base, never to a different city). Make two FLY duties: outbound (endsAtHomeBase false) on the first day, return (endsAtHomeBase true) on the last day. This holds even for short flights: a DXB or BER bar over two days is a layover, not a turnaround.
+- A bar on a single day is a turnaround (out and back the same day, e.g. QR1126/QR1127 DOH-XXX-DOH). The same number on two different single days (e.g. 221C on the 23rd and 221C on the 25th) is two separate turnarounds.
+- OFF, AOFF, DOFF, DO, ADO, RDO = day off (OFF), with "tag" set to the word shown (e.g. "DOFF"). REST on its own day = OFF with tag "REST"; REST on the same day as a flight is that flight's rest: no extra duty. SICK = LEAVE with tag "SICK". AL, LV = LEAVE with tag set to the word shown. SBY, PSBY, HSBY = home standby (SBY-H); ASBY = airport standby (SBY-A). TRN, CRM, SEP, GRD = training (TRN). A code like 7468-01 is a special duty: kind TRN with flights "7468-01".
 - "LOCAL" means times are local.
 - If the calendar shows no airports, ALWAYS fill route with your best guess from what you know of that airline's flight numbers and network (base first, e.g. "DOH-LHR" out and "LHR-DOH" back, or "DOH-KWI-DOH" for a turnaround), and put "route" in estimated. Never leave route empty for a flight: the crew member can correct a wrong guess in the app. If there are no times, use that flight's real scheduled departure if you know it (report = departure minus 75 minutes, never the departure time itself; a late-evening return flight such as a 22:20 departure may be drawn on the next day's box, so keep the duties in order with no overlap), and put "reportUtc" and "releaseUtc" in estimated. The app then replaces these guesses with the published schedule.
 Rules: a return flight on a later day is a separate duty. If report time is missing, use first departure minus 75 minutes. If release is missing, use last arrival plus 30 minutes. If a day shows only OFF/leave, make an OFF or LEAVE object covering that local day. Ignore hotel and transport lines. Don't add duties that aren't on the roster. If the pictures are not a roster, call save_roster with an empty list and notRoster true.`;
@@ -107,7 +108,7 @@ Rules: a return flight on a later day is a separate duty. If report time is miss
                 flights: { type: "string" }, route: { type: "string" },
                 reportUtc: { type: "string" }, lastOnUtc: { type: ["string", "null"] }, releaseUtc: { type: "string" },
                 blockMinutes: { type: "integer" }, originUtcOffset: { type: "number" }, destUtcOffset: { type: "number" },
-                endsAtHomeBase: { type: "boolean" }, estimated: { type: "array", items: { type: "string" } },
+                endsAtHomeBase: { type: "boolean" }, tag: { type: "string" }, estimated: { type: "array", items: { type: "string" } },
               },
               required: ["kind", "reportUtc", "releaseUtc"],
             },
