@@ -137,10 +137,12 @@ const cases = [
 17 FLY QR838
 19 FLY QR839
 20 OFF
+21 OFF
 22 FLY QR1397
 24 FLY QR1398
 25 FLY QR970
 27 FLY QR971
+28 OFF
 29 OFF
 30 OFF
 31 FLY QR1305/QR1306`, { head: "S", hide: [1, 12], cut: 31 }],
@@ -206,6 +208,37 @@ const cases = [
 26 FLY QR239/QR240
 29 FLY QR1307
 30 FLY QR1308`, { auto: "2026-12", grey: true }],
+  ["Jan 2026: REST and SICK days kept, 002C wraps into the next week, two lanes on the 11th, 001C-01, 719C into February", "2026-01", [
+    [-3, -3, "016C"], [-2, -2, "DOFF", "grey"], [-1, -1, "016C"], [0, 0, "OFF", "grey"], [1, 1, "OFF", "grey"], [2, 4, "002C"],
+    [5, 5, "OFF", "grey"], [6, 6, "OFF", "grey"], [7, 7, "OFF", "grey"], [8, 8, "OFF", "grey"], [9, 9, "1152C"], [10, 11, "1124C"],
+    [11, 13, "389GC"], [14, 14, "OFF", "grey"], [15, 15, "REST", "grey"], [16, 16, "SICK"], [17, 17, "SICK"], [18, 18, "SICK"],
+    [19, 19, "OFF", "grey"], [20, 21, "221C"], [23, 25, "874C"], [26, 26, "OFF", "grey"], [27, 29, "001C-01"], [30, 32, "719C"]],
+   `01 OFF
+02 FLY QR2
+04 FLY QR3
+05 OFF
+06 OFF
+07 OFF
+08 OFF
+09 FLY QR1152/QR1153
+10 FLY QR1124
+11 FLY QR1125
+11 FLY QR389
+13 FLY QR390
+14 OFF
+15 OFF
+16 LEAVE
+17 LEAVE
+18 LEAVE
+19 OFF
+20 FLY QR221
+21 FLY QR222
+23 FLY QR874
+25 FLY QR875
+26 OFF
+27 FLY QR1
+29 FLY QR2
+30 FLY QR719`, { grey: true }],
 ];
 let bad = 0;
 for (const [name, ym, bars, want, opt] of cases) {

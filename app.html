@@ -5149,8 +5149,9 @@ function rosterDaysMap(v){
   const addDays=(k,n)=>{ const d=new Date(k+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
   ds.forEach(d=>{
     const k=K(d.report);
-    const tag=String(d.tag||"").toUpperCase(), offName={AOFF:"Advanced off",DOFF:"Day off",ADO:"Day off",RDO:"Day off",DO:"Day off"}[tag]||"Day off";
+    const tag=String(d.tag||"").toUpperCase(), offName={AOFF:"Advanced off",DOFF:"Day off",ADO:"Day off",RDO:"Day off",DO:"Day off",REST:"Rest day"}[tag]||"Day off";
     if(d.kind==="OFF") put(k,{type:"off",t1:tag||"OFF",t2:offName,prio:1,det:tag?`${offName} (${tag})`:"Day off"});
+    else if(d.kind==="LEAVE"&&tag==="SICK") put(k,{type:"leave",t1:"SICK",t2:"Sick",prio:1,det:"Sick"});
     else if(d.kind==="LEAVE") put(k,{type:"leave",t1:tag||"LEAVE",t2:"Leave",prio:1,det:tag?`Leave (${tag})`:"Leave"});
     else if((d.kind==="TRN"||d.kind==="SBY-A"||d.kind==="SBY-H")&&/^[A-Z0-9][A-Z0-9-]{1,11}$/i.test(String(d.flights||"").trim())){ const c=String(d.flights).trim();
       /* a special flight shown in the crew app by its code: keep the code as written, no times */
@@ -5179,9 +5180,16 @@ function rosterDaysMap(v){
       for(let g=0;kk<=endK&&g<3;g++,kk=addDays(kk,1)){ const landK=K(land), txt=kk===landK?"Lands "+hm(land):"Sign-off "+hm(d.release);
         if(!map[kk]) put(kk,{type:"lay",t1:base,t2:txt,prio:1,det:`${d.flights||"Flight"} from ${apLabel(from)} · lands ${hm(land)} · sign-off ${hm(d.release)} Doha time`}); } }
     if(away){
-      const next=fly.slice(i+1).find(x=>x.report>d.release); if(!next) return;
+      /* a day off, leave or sick day on the crew roster always wins: it means you're home, not on a layover */
+      const home=kk=>map[kk]&&(map[kk].type==="off"||map[kk].type==="leave");
+      const next=fly.slice(i+1).find(x=>x.report>d.release);
+      if(!next){
+        /* the trip runs into next month (719C on the 30th back on the 1st): show the layover to the end of the roster month */
+        const endM=k.slice(0,7); let kk=addDays(k,1);
+        for(let g=0;kk.slice(0,7)===endM&&g<3&&!home(kk);g++,kk=addDays(kk,1)) put(kk,{type:"lay",t1:to+q,t2:(apName(to)||"Layover")+q,prio:2,det:`Layover in ${apLabel(to)} · flight home is on next month's roster`});
+        return; }
       let kk=addDays(k,1); const endK=DK(next);
-      for(let g=0;kk<endK&&g<12;g++,kk=addDays(kk,1)) put(kk,{type:"lay",t1:to+q,t2:(apName(to)||"Layover")+q,prio:2,det:`Layover in ${apLabel(to)} · next ${next.flights||"flight"} reports ${hm(next.report,next.originUtcOffset)} local on ${local(next.report,next.originUtcOffset).toISOString().slice(0,10)}`});
+      for(let g=0;kk<endK&&g<12&&!home(kk);g++,kk=addDays(kk,1)) put(kk,{type:"lay",t1:to+q,t2:(apName(to)||"Layover")+q,prio:2,det:`Layover in ${apLabel(to)} · next ${next.flights||"flight"} reports ${hm(next.report,next.originUtcOffset)} local on ${local(next.report,next.originUtcOffset).toISOString().slice(0,10)}`});
     }
   });
   /* fatigue points and limit breaches, per day */
@@ -5433,7 +5441,7 @@ async function lookupFlights(){
       ds.forEach((d,i)=>{ if(d.endsAtHomeBase!==false||d.routeSource==="crew") return; const fs=String(d.flights||"").split("/").map(nf); if(fs.length!==1) return;
         const c=String(j.routes[fs[0]]||"").toUpperCase().split("-").filter(Boolean); if(c.length<2||c[0]===base||c[c.length-1]!==base) return;
         const m=fs[0].match(/^([A-Z0-9]{2})(\d+)$/); if(!m) return; const nx=ds[i+1], nxf=nx&&String(nx.flights||"").split("/").map(nf);
-        if(!nx||nxf.length!==1||nxf[0]!==m[1]+(+m[2]+1)) return;
+        if(!nx||nxf.length!==1||nxf[0]!==m[1]+(+m[2]+1)||+m[2]<2) return;
         swap.push({d,nx,out:m[1]+(+m[2]-1),back:fs[0],was:nxf[0],lay:c[0]}); });
       if(swap.length){
         const ask=swap.map(x=>x.out).filter(f=>!(j.routes[f]&&j.times&&j.times[f]));
@@ -5443,6 +5451,37 @@ async function lookupFlights(){
           if(c[0]!==base||c[c.length-1]!==x.lay) return;   /* the number before must fly from base to the same city */
           j.routes[x.out]=rt; if(j3&&j3.times&&j3.times[x.out]) (j.times=j.times||{})[x.out]=j3.times[x.out];
           R.renameFlight(x.was,x.back,x.nx.reportUtc); R.renameFlight(x.back,x.out,x.d.reportUtc); });
+      }
+    }
+    /* Every trip must join up: base to a city, then that city back to base. The trip code gives the flight out, but the
+       flight home isn't always that number + 1: 002C goes out on QR2 (Doha-Sydney) and comes back on QR1, not QR3
+       (Doha-London). And a code can be the flight home itself (001C: QR1 is Sydney-Doha, so out on QR2, back on QR1).
+       Try the numbers either side and keep the pair whose airports join up. */
+    if(j&&j.routes){
+      const ds=R.result.duties.filter(d=>d.kind==="FLY"), base=String(myBase()||"DOH").toUpperCase(), fx=[];
+      const rt=f=>String(j.routes[f]||"").toUpperCase().split("-").filter(Boolean), fsOf=d=>String(d.flights||"").split("/").map(nf).filter(Boolean);
+      const joins=(o,b)=>{ const x=rt(o), y=rt(b); return x.length>1&&y.length>1&&x[0]===base&&x[x.length-1]!==base&&y[0]===x[x.length-1]&&y[y.length-1]===base; };
+      const used=new Set();
+      ds.forEach((d,i)=>{ if(used.has(i)||d.routeSource==="crew") return; const nx=ds[i+1]; if(!nx||nx.routeSource==="crew") return;
+        const a=fsOf(d), b=fsOf(nx); if(a.length!==1||b.length!==1) return; if(joins(a[0],b[0])){ used.add(i+1); return; }
+        /* d already flies home from the trip before it: it isn't the start of a new trip */
+        const pv=ds[i-1], pa=pv?fsOf(pv):[]; if(pa.length===1&&joins(pa[0],a[0])) return;
+        /* a same-day turnaround read as one flight is not a trip out */
+        const ra=rt(a[0]); if(ra.length>1&&ra[0]===base&&ra[ra.length-1]===base) return;
+        const m=a[0].match(/^([A-Z0-9]{2})(\d+)$/), mb=b[0].match(/^([A-Z0-9]{2})(\d+)$/); if(!m||!mb||mb[1]!==m[1]) return;
+        const p=m[1], n=+m[2], F=k=>k>0?p+k:"";
+        /* only the two halves of one trip code (the next flight's number is within one of this one) */
+        if(Math.abs(+mb[2]-n)>1) return;
+        const cands=[[n,n+1],[n,n-1],[n+1,n],[n-1,n]].map(([o,r])=>[F(o),F(r)]).filter(([o,r])=>o&&r);
+        fx.push({d,nx,a:a[0],b:b[0],cands}); used.add(i+1); });
+      if(fx.length){
+        const cand=[...new Set(fx.flatMap(x=>x.cands.flat()))]; cand.forEach(f=>{ if(!j.routes[f]&&lookR[f]) j.routes[f]=lookR[f]; });
+        const ask=cand.filter(f=>!j.routes[f]&&!lookedUp.has(f)).slice(0,30);
+        if(ask.length){ ask.forEach(f=>lookedUp.add(f)); const r4=await fetch(SB+"/functions/v1/flight-lookup",{method:"POST",headers:{apikey:SBKEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},
+          body:JSON.stringify({flights:ask,airline:myAirline()[0],base:myBase(),times:true})}).catch(()=>null); const j4=r4&&r4.ok?await r4.json().catch(()=>null):null;
+          if(j4){ Object.assign(j.routes,j4.routes||{}); j.times=Object.assign(j.times||{},j4.times||{}); Object.assign(lookR,j4.routes||{}); Object.assign(lookT,j4.times||{}); } }
+        fx.forEach(x=>{ const pick=x.cands.find(([o,r])=>joins(o,r)); if(!pick) return; const [o,r]=pick;
+          if(r!==x.b) R.renameFlight(x.b,r,x.nx.reportUtc); if(o!==x.a) R.renameFlight(x.a,o,x.d.reportUtc); });
       }
     }
     const n=j&&j.routes?R.applyLegs(j.routes):0;
@@ -6588,7 +6627,7 @@ function findBars(get,W,H){
    Returns the airport code, also for a label cut short ("Johannesbu") or one letter misread. */
 function rosterCity(t){
   const u=String(t||"").toUpperCase().normalize("NFD").replace(/[^A-Z ]/g,"").replace(/\s+/g," ").trim(), z=u.replace(/ /g,"");
-  if(z.length<3||/^(OFF|[ADR]OFF|PSBY|HSBY|ASBY|SBY|REST|TRN|CRM|SEP|GRD|LVE|ALV|LEAVE|DOFF)$/.test(z)) return "";
+  if(z.length<3||/^(OFF|[ADR]OFF|PSBY|HSBY|ASBY|SBY|REST|SICK|TRN|CRM|SEP|GRD|LVE|ALV|LEAVE|DOFF)$/.test(z)) return "";
   const L=typeof DESTS!=="undefined"?DESTS:[], nm=d=>d.name.toUpperCase().normalize("NFD").replace(/[^A-Z]/g,"");
   if(z.length===3){ const d=L.find(d=>d.code===z); return d?d.code:""; }
   if(z.length<4) return "";
@@ -6657,19 +6696,27 @@ function barsToDuties(rects,words,text,R){
     let m=u.match(/(\d{1,4})\s*[A-Z]{0,2}C\b/)||u.match(/\b(\d{3,4})\b/);
     if(m&&!/\b(20\d\d)\b/.test(m[0])) return {kind:"FLY",n:+m[1]};
     /* keep the crew app's own word for the day: AOFF (advanced off), DOFF, LVE… */
-    let o=u.match(/\b([ADR]?OFF|R?DO|ADO)\b/); if(o) return {kind:"OFF",tag:o[1]}; if(/\bREST\b/.test(u)) return null;
+    let o=u.match(/\b([ADR]?OFF|R?DO|ADO)\b/); if(o) return {kind:"OFF",tag:o[1]};
+    /* a rest day stands on its own (REST on the 15th); a REST bar on the same day as a flight is just its rest and is dropped below */
+    if(/\bREST\b/.test(u)) return {kind:"OFF",tag:"REST"};
+    if(/\bSICK\b/.test(u)) return {kind:"LEAVE",tag:"SICK"};
     o=u.match(/\b(AL|LV|LVE|ALV|LEAVE)\b/); if(o) return {kind:"LEAVE",tag:o[1]};
     if(/\bASBY\b/.test(u)) return {kind:"SBY-A"}; o=u.match(/\b([A-Z]?SBY)\b/); if(o) return {kind:"SBY-H",code:/^[PH]?SBY$/.test(o[1])?"":o[1]};
     if(/\b(TRN|CRM|SEP|GRD)\b/.test(u)) return {kind:"TRN"};
     const cty=rosterCity(t); if(cty) return {kind:"FLY",dest:cty}; return null; };
   /* a purple bar is training or a ground duty: keep its code as the crew app writes it (F1RF, RESIT, FCDL) */
   const trn=t=>{ const w=String(t||"").toUpperCase().match(/\b(?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,6}\b/); return {kind:"TRN",code:w?w[0]:""}; };
-  const bars=[];
+  const bars=[], spill=[];
   rects.forEach(r=>{ const c=r.k==="purple"?trn(r.t):code(r.t||""); if(!c) return; const k=Math.floor((r.y1-y0+10)/pitch);
     const days=[0,1,2,3,4,5,6].filter(ci=>{ const cx=L+cw*(ci+0.5); return cx>=r.x1&&cx<=r.x2; }).map(ci=>k*7+ci-off+1), raw=days.slice(); days.splice(0,days.length,...raw.filter(d=>d>=1&&d<=dim));
     /* a city trip that began last month only flies home in this one; one that runs into next month only flies out */
-    if(days.length) bars.push(Object.assign(c,{first:days[0],last:days[days.length-1],fromPrev:raw[0]<1,toNext:raw[raw.length-1]>dim})); });
+    if(days.length) bars.push(Object.assign(c,{first:days[0],last:days[days.length-1],fromPrev:raw[0]<1,toNext:raw[raw.length-1]>dim}));
+    /* only the greyed days of next or last month on this row: remember it, the trip on the other row runs into it */
+    else if(raw.length) spill.push(Object.assign(c,{next:raw[0]>dim})); });
   bars.sort((a,b)=>a.first-b.first);
+  /* 719C on the 30th-31st that carries on to the 1st on the next row runs into next month (and the other way round) */
+  spill.forEach(sp=>{ if(sp.kind!=="FLY") return; const same=b=>b.kind==="FLY"&&(sp.dest?b.dest===sp.dest:b.n===sp.n);
+    const b=sp.next?bars.find(b=>same(b)&&b.last===dim):bars.find(b=>same(b)&&b.first===1); if(b){ if(sp.next) b.toNext=true; else b.fromPrev=true; } });
   /* a trip that wraps to the next row shows its number again on the next day */
   for(let i=0;i<bars.length;i++){ const a=bars[i]; if(a.kind!=="FLY") continue;
     const j=bars.findIndex((b,jj)=>jj>i&&b.kind==="FLY"&&!a.toNext&&(a.dest?b.dest===a.dest:b.n===a.n)&&b.first===a.last+1); if(j>0){ a.last=bars[j].last; a.toNext=bars[j].toNext; bars.splice(j,1); i--; } }
@@ -6697,7 +6744,11 @@ function barsToDuties(rects,words,text,R){
       else if(b.last>b.first) out.push(cf(b.first,base+"-"+b.dest,false),cf(b.last,b.dest+"-"+base,true));
       else out.push(cf(b.first,base+"-"+b.dest+"-"+base,true));
       return; }
-    if(b.last>b.first) out.push(fly(b.first,air+b.n,false),fly(b.last,air+(b.n+1),true));
+    /* a trip running into next month only flies out in this one (719C 30th to 1st); one from last month only flies home */
+    if(b.toNext&&b.fromPrev) return;
+    if(b.toNext) out.push(fly(b.first,air+b.n,false));
+    else if(b.fromPrev) out.push(fly(b.last,air+(b.n+1),true));
+    else if(b.last>b.first) out.push(fly(b.first,air+b.n,false),fly(b.last,air+(b.n+1),true));
     else out.push(fly(b.first,air+b.n+"/"+air+(b.n+1),true));
   });
   /* the same bar can be found twice (two shades of one colour): keep each duty once */
@@ -6705,7 +6756,9 @@ function barsToDuties(rects,words,text,R){
     const b=out.find(x=>x!==a&&x.kind==="FLY"&&x.endsAtHomeBase===false&&x.reportUtc===a.reportUtc); if(!b) return;
     const d0=+new Date(a.reportUtc)-8*36e5, iso=ms=>new Date(ms).toISOString().replace(/\.\d+Z$/,"Z");
     a.reportUtc=iso(d0+2*36e5); a.releaseUtc=iso(d0+9*36e5); b.reportUtc=iso(d0+13*36e5); b.releaseUtc=iso(d0+22*36e5); });
-  const seen=new Set(); return out.filter(d=>{ const k=d.kind+"|"+d.reportUtc+"|"+d.flights+"|"+(d.route||""); if(seen.has(k)) return false; seen.add(k); return true; }).sort((a,b)=>+new Date(a.reportUtc)-+new Date(b.reportUtc));
+  const dayOf=d=>new Date(+new Date(d.reportUtc)+off3*36e5).toISOString().slice(0,10);
+  const flyDays=new Set(out.filter(d=>d.kind==="FLY").map(dayOf));
+  const seen=new Set(); return out.filter(d=>{ if(d.tag==="REST"&&flyDays.has(dayOf(d))) return false; const k=d.kind+"|"+d.reportUtc+"|"+d.flights+"|"+(d.route||""); if(seen.has(k)) return false; seen.add(k); return true; }).sort((a,b)=>+new Date(a.reportUtc)-+new Date(b.reportUtc));
 }
 async function readBars(T){
   const all=[]; const R=rules();
@@ -6728,7 +6781,7 @@ async function readBars(T){
           const d=kg.getImageData(0,0,k.width,k.height); for(let i=0;i<d.data.length;i+=4){ const v=255-(d.data[i]*0.3+d.data[i+1]*0.59+d.data[i+2]*0.11); const o=v<th?0:255; d.data[i]=d.data[i+1]=d.data[i+2]=o; }
           kg.putImageData(d,0,0); const res=await w1.recognize(k), t=(res.data&&res.data.text||"").trim();
           if(!r.t) r.t=t;
-          if((r.k==="purple"&&/[A-Z0-9]{3,}/i.test(t))||/\d{1,4}\s*[A-Z]{0,2}C\b|\b[ADR]?OFF\b|\b[A-Z]?SBY\b|\bREST\b|\bTRN\b|\b\d{4}-\d{2}\b/i.test(t)||rosterCity(t)){ r.t=t; break; }
+          if((r.k==="purple"&&/[A-Z0-9]{3,}/i.test(t))||/\d{1,4}\s*[A-Z]{0,2}C\b|\b[ADR]?OFF\b|\b[A-Z]?SBY\b|\bREST\b|\bSICK\b|\bTRN\b|\b\d{4}-\d{2}\b/i.test(t)||rosterCity(t)){ r.t=t; break; }
         }
       }
     } finally { try{ await w1.terminate(); }catch(e){} }
@@ -6766,6 +6819,7 @@ function parseBasic(words,text,R,pix){
   const code=t=>{ if(/:/.test(t)) return null; const u=t.toUpperCase().replace(/[^A-Z0-9]/g,"");
     let m=u.match(/^0*(\d{1,4})C$/)||u.match(/^0*(\d{3,4})$/); if(m){ const n=+m[1]; if(!m[0].endsWith("C")&&n>=2000&&n<=2099) return null; return n?{kind:"FLY",n}:null; }
     if(/^(OFF|AOFF|DOFF|DO|ADO|RDO)$/.test(u)) return {kind:"OFF",tag:u}; if(/^(AL|LV|LVE|ALV|LEAVE)$/.test(u)) return {kind:"LEAVE",tag:u};
+    if(u==="SICK") return {kind:"LEAVE",tag:"SICK"}; if(u==="REST") return {kind:"OFF",tag:"REST"};
     if(/^(PSBY|HSBY|SBY)$/.test(u)) return {kind:"SBY-H"}; if(u==="ASBY") return {kind:"SBY-A"};
     if(/^(TRN|CRM|SEP|GRD)$/.test(u)) return {kind:"TRN"};
     if(/^\d{4}-\d{2}$/.test(String(t).trim())) return {kind:"TRN"};   /* course codes such as 7468-01 */
