@@ -10,7 +10,7 @@ window.LAYOVER_CONFIG = {
      Supabase > Authentication > Sign In / Providers (see STORE-RELEASE.md, "Sign in with Google and Apple").
      The iPhone app shows Google only when Apple is on too, as the App Store requires. */
   login: {
-    google: false,
+    google: true,
     apple: false
   },
 
