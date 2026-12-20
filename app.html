@@ -667,6 +667,10 @@ a.btn{text-decoration:none}
 .mr-viewbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .mr-monthnav{display:flex;align-items:center;gap:6px}
 .mr-monthnav b{min-width:7.5em;text-align:center;font-size:.9375rem}
+.mr-msel{font:inherit;font-size:.8125rem;padding:5px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);max-width:9.5em}
+.mr-dayform{display:grid;gap:8px;margin-top:8px}
+.mr-dayform select,.mr-dayform input{font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.mr-dayform .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mr-mbtn{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.1rem;line-height:1;cursor:pointer}
 .mr-mbtn:disabled{opacity:.35;cursor:default}
 .mr-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
@@ -1817,7 +1821,7 @@ body.touring .chat-root{display:none}
     <div id="mrBody" hidden>
       <div class="mr-now" id="mrNow"></div>
       <div class="mr-viewbar"><div class="chips" role="group" aria-label="Roster view"><button type="button" class="chip" data-mrview="cal" aria-pressed="true">Calendar</button><button type="button" class="chip" data-mrview="list" aria-pressed="false">List</button><button type="button" class="chip" data-mrview="fat" aria-pressed="false">Fatigue check</button></div>
-        <div class="mr-monthnav" id="mrMonthNav"><button type="button" class="mr-mbtn" id="mrPrev" aria-label="Previous month">‹</button><b id="mrMonthLbl"></b><button type="button" class="mr-mbtn" id="mrNext" aria-label="Next month">›</button></div></div>
+        <div class="mr-monthnav" id="mrMonthNav"><button type="button" class="mr-mbtn" id="mrPrev" aria-label="Previous month">‹</button><b id="mrMonthLbl"></b><button type="button" class="mr-mbtn" id="mrNext" aria-label="Next month">›</button><select id="mrMonthSel" class="mr-msel" aria-label="Roster history: pick a month" hidden></select></div></div>
       <div id="mrCal"></div>
       <div class="mr-daydet" id="mrDay" hidden></div>
       <ul class="mr-list" id="mrList" hidden></ul>
@@ -2737,6 +2741,7 @@ const countryName = cc => { try{return regionNames?regionNames.of(cc):cc}catch(e
 window.LAYOVER_STATE=()=>({home:state.home||{code:"DOH",name:"Doha",tz:"Asia/Qatar"},dest:state.dest});
 let state = {dest:DESTS.find(d=>d.code==="LHR"),len:8,en:"any",tips:{},wish:{},wallet:{},tx:[],visits:[],rates:null,trips:[]};
 function loadState(){
+  if(DB.cloud&&DB.data&&window.RosterCheck&&window.RosterCheck.fromAccount) setTimeout(()=>window.RosterCheck.fromAccount(DB.data.roster),0);
   state = {
     dest: store.get("dest",null) || (()=>{const old=store.get("city","LHR");return DESTS.find(d=>d.code===old)||DESTS.find(d=>d.code==="LHR")})(),
     len: 8, en: "any",
@@ -5202,13 +5207,15 @@ function rosterDaysMap(v){
 }
 let mrView=lsGet("lay.mrView","cal"), mrMonth=null, mrSel=null;
 function mrMonths(v){ const ks=v.rows.map(r=>r.k).sort(); if(!ks.length) return []; const out=[]; let m=ks[0].slice(0,7); const last=ks[ks.length-1].slice(0,7);
-  for(let g=0;m<=last&&g<6;g++){ out.push(m); const d=new Date(m+"-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth()+1); m=d.toISOString().slice(0,7); } return out; }
+  for(let g=0;m<=last&&g<40;g++){ out.push(m); const d=new Date(m+"-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth()+1); m=d.toISOString().slice(0,7); } return out; }
 /* The plain calendar (to share with family) shows duties only; the Fatigue check view and the Rest tab add the fatigue colours and points */
 function drawMrCalendar(v,fat=mrView==="fat",calId="mrCal",dayId="mrDay"){
   const map=rosterDaysMap(v), months=mrMonths(v); if(!months.length){ $(calId).innerHTML=""; return; }
   const todayK=RosterEngine.dayKey(Date.now(),v.off);
   if(!mrMonth||!months.includes(mrMonth)) mrMonth=months.includes(todayK.slice(0,7))?todayK.slice(0,7):months[0];
   const i=months.indexOf(mrMonth); $("mrPrev").disabled=i<=0; $("mrNext").disabled=i>=months.length-1;
+  { const ms=$("mrMonthSel"); if(ms&&calId==="mrCal"){ ms.hidden=months.length<2;
+      ms.innerHTML=months.slice().reverse().map(m=>`<option value="${m}"${m===mrMonth?" selected":""}>${new Date(m+"-01T00:00:00Z").toLocaleDateString("en-GB",{month:"short",year:"numeric",timeZone:"UTC"})}</option>`).join(""); } }
   const first=new Date(mrMonth+"-01T00:00:00Z"), dim=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate(), lead=(first.getUTCDay()+6)%7;
   $("mrMonthLbl").textContent=first.toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
   let redDays=0, amberDays=0, estDays=0;
@@ -5235,6 +5242,7 @@ function drawMrCalendar(v,fat=mrView==="fat",calId="mrCal",dayId="mrDay"){
       +(e&&e.dutyRef&&dayId==="mrDay"?flightEditForm(e):"")
       +(e&&e.dutyRef&&dayId==="mrDay"?`<div class="row mr-move"><span class="hint">Flight on the wrong day?</span><button class="btn ghost" type="button" data-mvday="-1" data-ref="${esc(e.dutyRef)}">‹ Day before</button><button class="btn ghost" type="button" data-mvday="1" data-ref="${esc(e.dutyRef)}">Day after ›</button></div>`
         +((!(e.legs&&e.legs.length)||e.fnoGuess)&&!/\//.test(e.dutyFlights||"")?`<form class="row mr-fno" data-ref="${esc(e.dutyRef)}" data-old="${esc(e.dutyFlights)}"><label class="hint" for="mrFno">Wrong flight number? Your crew app may only show the trip number.</label><input id="mrFno" value="${esc(e.dutyFlights)}" maxlength="8" autocapitalize="characters" style="max-width:120px"><button class="btn" type="submit">Save</button></form>`:""):"")
+      +(dayId==="mrDay"?dayChangeForm(mrSel,e):"")
       +(e&&e.fix&&!e.dutyRef?`<form class="mr-fix" data-fixf="${esc(e.fix)}"><label class="label" for="mrFixIn">Airports for ${esc(e.fix)}</label><div class="row"><input id="mrFixIn" value="${esc(e.route)}" placeholder="e.g. DOH-LHR" autocapitalize="characters" maxlength="15"><button class="btn" type="submit">Save</button></div><span class="hint">Your fix helps every crew member who flies ${esc(e.fix.split("/")[0])}.</span></form>`:""); }
   else det.hidden=true;
 }
@@ -5244,6 +5252,24 @@ function drawMrCalendar(v,fat=mrView==="fat",calId="mrCal",dayId="mrDay"){
 function apOffset(code,ms){ const d=DESTS.find(x=>x.code===code)||(code==="DOH"?Home:null); if(!d||!d.tz) return null;
   try{ const p=new Intl.DateTimeFormat("en-US",{timeZone:d.tz,timeZoneName:"shortOffset"}).formatToParts(new Date(ms)).find(x=>x.type==="timeZoneName").value;
     const m=p.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/); return m?(m[1]==="-"?-1:1)*(+m[2]+(+m[3]||0)/60):0; }catch(e){ return null; } }
+/* Change this day: the crew member decides what the day is (the reading got it wrong, or the roster changed). */
+function dayChangeForm(day,e){
+  const cur=!e?"BASE":e.type==="off"?(e.t1==="REST"?"REST":"OFF"):e.type==="leave"?(e.t1==="SICK"?"SICK":"LEAVE"):e.type==="sby"?(e.t2==="Airport standby"?"SBY-A":e.t2==="Training"?"TRN":"SBY-H"):e.type==="fly"?"FLY":"BASE";
+  const opt=(v,t)=>`<option value="${v}"${v===cur?" selected":""}>${t}</option>`;
+  const fl=e&&e.type==="fly"?(e.dutyFlights||e.flights||""):"", rt=e&&e.type==="fly"?(e.route||""):"";
+  return `<details class="mr-edit"><summary>Change this day</summary>
+    <form class="mr-dayform" data-day="${esc(day)}">
+      <label class="label" for="mrDayKind">This day is</label>
+      <select id="mrDayKind">${opt("FLY","Flight")}${opt("OFF","Day off")}${opt("REST","Rest day")}${opt("SICK","Sick")}${opt("LEAVE","Leave")}${opt("SBY-H","Home standby")}${opt("SBY-A","Airport standby")}${opt("TRN","Training / office")}${opt("BASE","Nothing (at base)")}</select>
+      <div class="mr-dayfly"${cur==="FLY"?"":" hidden"}>
+        <div class="two"><label class="label">Flight number(s)<input id="mrDayFlt" value="${esc(fl)}" placeholder="QR2 or QR1152/QR1153" autocapitalize="characters" maxlength="23"></label>
+        <label class="label">Airports (optional)<input id="mrDayRoute" value="${esc(rt)}" placeholder="DOH-SYD" autocapitalize="characters" maxlength="23"></label></div>
+        <label class="label">After this flight you are<select id="mrDayBack"><option value="1">Back at base</option><option value="0"${e&&e.type==="fly"&&e.route&&e.route.split("-").pop()!==(window.RosterCheck&&window.RosterCheck.rules().homeBase||"DOH")?" selected":""}>On a layover</option></select></label>
+      </div>
+      <div class="row" style="gap:8px"><button class="btn" type="submit">Save this day</button></div>
+      <span class="hint">Only this day changes. Layovers, rest and fatigue are worked out again.</span>
+    </form></details>`;
+}
 function flightEditForm(e){
   const legs=e.legs&&e.legs.length?e.legs:String(e.dutyFlights||"").split("/").filter(Boolean).map(f=>({f,dep:"",arr:""}));
   const route=e.route||(e.legs&&e.legs.length?[e.legs[0].from,...e.legs.map(l=>l.to)].filter(Boolean).join("-"):"");
@@ -5281,6 +5307,22 @@ on("mrDay","submit",async e=>{
       try{ const r=await rpc("flight_time_report",{p_flight:l.f,p_dep:l.dep,p_arr:l.arr,p_dep_off:l.depOff,p_arr_off:l.arrOff,p_block:l.block}); if(r==="shared") shared++; }catch(err){} }
     if(shared) toast("Saved, and fixed for every crew member."); else toast("Saved. It's fixed for everyone once another crew member confirms the same times."); }
 },true);
+on("mrDay","change",e=>{ if(e.target.id!=="mrDayKind") return; const f=e.target.closest(".mr-dayform"); const w=f&&f.querySelector(".mr-dayfly"); if(w) w.hidden=e.target.value!=="FLY"; });
+on("mrDay","submit",e=>{
+  const f=e.target.closest(".mr-dayform"); if(!f) return; e.preventDefault(); e.stopImmediatePropagation();
+  const R=window.RosterCheck; if(!R||!R.setDay) return;
+  const kind=$("mrDayKind").value, day=f.dataset.day;
+  let spec={kind};
+  if(kind==="FLY"){
+    const nfl=v=>{ const m=String(v||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/); return m?(m[1]||myAirline()[0])+String(+m[2]):""; };
+    const fs=$("mrDayFlt").value.split(/[\/,+ ]+/).filter(Boolean).map(nfl);
+    if(!fs.length||fs.some(x=>!x)) return fieldError("mrDayFlt","Type the flight number, like QR2, or QR1152/QR1153 for a turnaround.");
+    const route=$("mrDayRoute").value.toUpperCase().replace(/[^A-Z]+/g,"-").replace(/^-|-$/g,"");
+    if(route&&!/^[A-Z]{3}(-[A-Z]{3}){1,3}$/.test(route)) return fieldError("mrDayRoute","Use airport codes like DOH-SYD, or leave it empty and the app finds them.");
+    spec={kind,flights:fs.join("/"),route,back:$("mrDayBack").value==="1"};
+  }
+  if(R.setDay(day,spec)){ mrSel=day; drawMyRoster(); toast(kind==="FLY"&&!spec.route?"Saved. Finding the airports and times…":"Saved. Your calendar, layovers and fatigue are updated."); }
+},true);
 on("mrDay","click",e=>{
   const b=e.target.closest("[data-mvday]"); if(!b||!window.RosterCheck) return;
   const n=+b.dataset.mvday;
@@ -5311,6 +5353,7 @@ on("mrDay","submit",async e=>{
   toast("Saved. Your roster and picture now show "+codes.map(c=>apName(c)||c).join(" → ")+".");
 });
 on("mrCal","click",e=>{ const b=e.target.closest("[data-mrday]"); if(!b) return; mrSel=mrSel===b.dataset.mrday?null:b.dataset.mrday; drawMyRoster(); });
+on("mrMonthSel","change",e=>{ mrMonth=e.target.value; mrSel=null; drawMyRoster(); });
 on("mrPrev","click",()=>{ const v=rosterView(); if(!v) return; const ms=mrMonths(v), i=ms.indexOf(mrMonth); if(i>0){ mrMonth=ms[i-1]; mrSel=null; drawMyRoster(); } });
 on("mrNext","click",()=>{ const v=rosterView(); if(!v) return; const ms=mrMonths(v), i=ms.indexOf(mrMonth); if(i<ms.length-1){ mrMonth=ms[i+1]; mrSel=null; drawMyRoster(); } });
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-mrview]"); if(!b) return; mrView=b.dataset.mrview; lsSet("lay.mrView",mrView); drawMyRoster(); });
@@ -6431,7 +6474,10 @@ const el=id=>document.getElementById(id);
 const isLocked=()=>false;   /* roster check is free */
 let ruleId=lsGet("lay.rcRule","qatar"), custom=lsGet("lay.rcCustom",{}), roster=lsGet("lay.roster",[]), carry=lsGet("lay.rcCarry",{});
 let files=[], viewMonth=null, selDay=null, result=null, editIdx=null;
-const save=()=>{ lsSet("lay.rcRule",ruleId); lsSet("lay.rcCustom",custom); lsSet("lay.roster",roster); lsSet("lay.rcCarry",carry); window.dispatchEvent(new Event("lay-roster")); };
+const save=()=>{ lsSet("lay.rcRule",ruleId); lsSet("lay.rcCustom",custom); lsSet("lay.roster",roster); lsSet("lay.rcCarry",carry);
+  /* signed in: the roster history is kept in the account, so every month stays and shows on every phone */
+  if(typeof DB!=="undefined"&&DB.cloud&&DB.data){ DB.data.roster=roster; if(typeof Cloud!=="undefined") Cloud.touch(); }
+  window.dispatchEvent(new Event("lay-roster")); };
 const rules=()=>({...RC.RULESETS[ruleId],...(custom[ruleId]||{})});
 const fh=RC.fmtH;
 const KIND={FLY:"Flight","SBY-A":"Airport standby","SBY-H":"Home standby",TRN:"Training",OFF:"Day off",LEAVE:"Leave"};
@@ -6962,11 +7008,25 @@ function handleRead(status,j){
     if(j&&j.error==="too_long"){ msg("That's a lot of roster at once. Upload one or two screenshots at a time."); return; }
     if(!r.ok||!j||!Array.isArray(j.duties)){ msg(sink?"Couldn't read that roster. Try again, or use a screenshot of the list view of your roster.":"Couldn't read that roster. Try a clearer screenshot, or type the duties in."); return; }
     if(!j.duties.length){ msg(j.notRoster?"That doesn't look like a roster. Upload a screenshot of your roster's duties.":"No duties found in that picture. Check it's your roster and try again."); return; }
-    roster=j.duties; save(); viewMonth=null; selDay=null; run();
+    const addedMonths=mergeRead(j.duties); save(); viewMonth=null; selDay=null; run();
     if(j.free&&window.rosterFreeUsed) window.rosterFreeUsed();
-    msg(sink?`Read ${roster.length} duties from your roster. To fix one, use Full roster check.`:`Found ${roster.length} duties. Check them below and tap Edit to fix anything.`);
+    const mName=addedMonths.length?addedMonths.map(m=>new Date(m+"-15").toLocaleDateString("en-GB",{month:"long",year:"numeric"})).join(" and "):"";
+    msg((sink?`Read ${j.duties.length} duties from your roster.`:`Found ${j.duties.length} duties. Check them below and tap Edit to fix anything.`)+(mName?` ${mName} is saved in your roster history.`:""));
     if(!sink) el(isLocked()?"rcReport":"rcResults").scrollIntoView({behavior:"smooth"});
   }
+}
+/* Roster history: a new reading replaces only the month(s) it covers. Each earlier month stays, so crew can look back.
+   A month counts as covered when the picture has at least 5 duties in it; the few greyed days of the month before or
+   after (28-31 Dec on a January roster) only replace those exact days. */
+function mergeRead(duties){
+  const off=+rules().homeOffset||0, day=d=>new Date(+new Date(d.reportUtc)+off*36e5).toISOString().slice(0,10);
+  const cnt={}; duties.forEach(d=>{ const m=day(d).slice(0,7); cnt[m]=(cnt[m]||0)+1; });
+  const months=Object.keys(cnt).filter(m=>cnt[m]>=5), days=new Set(duties.map(day));
+  const kept=roster.filter(d=>{ const k=day(d); return !months.includes(k.slice(0,7))&&!days.has(k); });
+  roster=kept.concat(duties).sort((a,b)=>+new Date(a.reportUtc)-+new Date(b.reportUtc));
+  /* keep three years of history */
+  const cut=new Date(); cut.setUTCMonth(cut.getUTCMonth()-36); roster=roster.filter(d=>+new Date(d.reportUtc)>=+cut);
+  return months.sort();
 }
 let sink=null;
 function msg(t,spin){ el("rcMsg").innerHTML=(spin?'<span class="rc-spin"></span>':"")+esc(t); if(sink) sink(t,spin); }
@@ -7051,6 +7111,31 @@ function shift(n){ const [y,m]=viewMonth.split("-").map(Number); viewMonth=new D
 init();
 /* Off together reads a roster too: pick it up here without a reload */
 window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; selDay=null; run(); },rules,
+  /* signed in: the account's roster history wins; a roster only on this phone is added to the account once */
+  fromAccount(list){
+    if(Array.isArray(list)&&list.length){ if(JSON.stringify(list)===JSON.stringify(roster)) return; roster=list.slice(); lsSet("lay.roster",roster); viewMonth=null; selDay=null; run(); window.dispatchEvent(new Event("lay-roster")); }
+    else if(roster.length){ save(); }
+  },
+  /* Tap a day, Change this day: whatever the roster had on that day is replaced by what the crew member picks. */
+  setDay(day,spec){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+    const off=+rules().homeOffset||0, base=(rules().homeBase||"").toUpperCase();
+    const dk=t=>new Date(+new Date(t)+off*36e5).toISOString().slice(0,10);
+    const dayOf=d=>{ const l=d.legs&&d.legs[0]; return d.kind==="FLY"&&l&&l.depUtc?new Date(+new Date(l.depUtc)+(+l.depOff||0)*36e5).toISOString().slice(0,10):dk(d.reportUtc); };
+    const at=(h,m)=>new Date(Date.parse(day+"T00:00:00Z")+(h*60+m)*6e4-off*36e5).toISOString().replace(/\.\d+Z$/,"Z");
+    roster=roster.filter(d=>dayOf(d)!==day);
+    const k=spec.kind, base0={lastOnUtc:null,blockMinutes:0,originUtcOffset:off,destUtcOffset:off,endsAtHomeBase:true,crewEdit:true};
+    if(k==="FLY"){
+      const route=String(spec.route||""), codes=route.split("-").filter(Boolean);
+      roster.push({...base0,kind:"FLY",flights:spec.flights,route,reportUtc:at(8,0),releaseUtc:at(18,0),
+        endsAtHomeBase:codes.length?codes[codes.length-1]===base:spec.back!==false,dayFixed:true,
+        estimated:codes.length?["reportUtc","releaseUtc"]:["route","reportUtc","releaseUtc"],...(codes.length?{routeSource:"crew"}:{})});
+    } else if(k==="OFF"||k==="REST"||k==="DOFF"){ roster.push({...base0,kind:"OFF",tag:k==="OFF"?"":k,flights:"",route:"",reportUtc:at(0,0),releaseUtc:at(23,59),estimated:[]}); }
+    else if(k==="SICK"||k==="LEAVE"){ roster.push({...base0,kind:"LEAVE",tag:k==="SICK"?"SICK":"",flights:"",route:"",reportUtc:at(0,0),releaseUtc:at(23,59),estimated:[]}); }
+    else if(k==="SBY-H"||k==="SBY-A"||k==="TRN"){ roster.push({...base0,kind:k,flights:String(spec.code||""),tag:"",route:"",reportUtc:at(8,0),releaseUtc:at(16,0),estimated:["reportUtc","releaseUtc"]}); }
+    /* "At base": nothing on that day */
+    roster.sort((a,b)=>+new Date(a.reportUtc)-+new Date(b.reportUtc)); save(); run(); return true;
+  },
   /* A crew member fixed the airports of a flight: update every duty with those flight numbers. */
   /* Airports found online for single flight numbers: rebuild each duty's route from its legs. */
   applyLegs(map){
@@ -7227,6 +7312,7 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
   get result(){ return result; }, get ruleId(){ return ruleId; },
   /* Read roster pictures from elsewhere (the Today card). say(text,busy) gets the progress messages. */
   async readFiles(list,say,mode){ files=[...list].slice(0,4); sink=say||null; try{ if(mode==="basic") await basicRead().catch(()=>msg("Couldn't read that roster. Try a clearer screenshot, or use AI reading.")); else await readRoster(); }finally{ sink=null; files=[]; el("rcThumbs").innerHTML=""; el("rcDrop").classList.remove("has"); el("rcRead").disabled=true; } }};
+if(typeof DB!=="undefined"&&DB.cloud&&DB.data) setTimeout(()=>window.RosterCheck.fromAccount(DB.data.roster),0);
 })();
 
 </script>
