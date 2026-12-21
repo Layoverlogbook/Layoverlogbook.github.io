@@ -2,6 +2,7 @@
    Sends one anonymous record per page view to the site's own Supabase database:
    the page path, the referring website (domain only), the browser language (2 letters),
    the type of device, and whether this view started a visit.
+   and how long the page stayed on screen.
    No cookies, no IP address, no identifier, nothing shared with third parties.
    Also notes whether the page was opened as an installed app, and marks the first open of each install.
    Respects "Do Not Track" and "Global Privacy Control". */
@@ -46,10 +47,32 @@
     });
     var url = "https://zzgtxastnmxzffygdkrg.supabase.co/rest/v1/rpc/track_view";
     var key = "sb_publishable_zdlCSLo3OOHr7GdWQmCHng_hpQCiYT-"; // public key, safe in the browser
+    var headers = { "Content-Type": "application/json", apikey: key };
+    // Time on page: only the seconds the page is actually on screen, sent when it is hidden or closed.
+    var viewId = null, shown = 0, since = document.visibilityState === "visible" ? Date.now() : 0, sent = 0;
+    function secs() { return Math.round((shown + (since ? Date.now() - since : 0)) / 1000); }
+    function sendTime() {
+      var s = secs();
+      if (!viewId || s < 1 || s === sent) return;
+      sent = s;
+      try {
+        fetch("https://zzgtxastnmxzffygdkrg.supabase.co/rest/v1/rpc/track_time", {
+          method: "POST", keepalive: true, credentials: "omit", headers: headers,
+          body: JSON.stringify({ p_id: viewId, p_secs: s })
+        }).catch(function () {});
+      } catch (e) {}
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") { if (since) { shown += Date.now() - since; since = 0; } sendTime(); }
+      else if (!since) since = Date.now();
+    });
+    window.addEventListener("pagehide", function () { if (since) { shown += Date.now() - since; since = 0; } sendTime(); });
+    setInterval(sendTime, 60000); // long visits are saved as they go, in case the phone kills the page
+
     fetch(url, {
       method: "POST", keepalive: true, credentials: "omit",
-      headers: { "Content-Type": "application/json", apikey: key },
+      headers: headers,
       body: body
-    }).catch(function () {});
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (id) { if (typeof id === "number") viewId = id; }).catch(function () {});
   } catch (e) {}
 })();
