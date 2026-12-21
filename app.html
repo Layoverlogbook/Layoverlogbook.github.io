@@ -5056,6 +5056,19 @@ function myBase(){ const R=window.RosterCheck; return ((R&&R.rules().homeBase)||
 function swapKey(){ return "SWAP:"+myAirline()[0]+":"+myBase(); }
 function swapName(){ return myAirline()[1]+" · "+myBase(); }
 /* One leg as text: "QR1150 DOH 09:30 → DMM 10:25" (local times; +1 when it lands the next day) */
+/* Layover: from landing at the layover city to taking off from it.
+   Nights = the local nights spent there. A take-off just after midnight belongs to the night before:
+   lands Seoul Mon 17:15, leaves Wed 00:15 = 31h, 1 night (not 2). Same-day stop = 0 nights. */
+function layover(landUtc,depUtc,offH){
+  if(!(landUtc>0&&depUtc>landUtc)) return null;
+  const k=t=>new Date(t+(+offH||0)*36e5).toISOString().slice(0,10);
+  const nights=Math.max(0,Math.round((Date.parse(k(depUtc-3*36e5))-Date.parse(k(landUtc)))/864e5));
+  const mins=Math.round((depUtc-landUtc)/6e4);
+  return {nights,mins,text:Math.floor(mins/60)+"h"+(mins%60?" "+String(mins%60).padStart(2,"0")+"m":"")};
+}
+/* where a duty lands at the far end, and when the next one takes off from there */
+const dutyLand=d=>{ const l=d.legs&&d.legs.length?d.legs[d.legs.length-1]:null; return l&&l.arrUtc?{t:+new Date(l.arrUtc),o:+l.arrOff||0}:{t:d.release,o:d.originUtcOffset||0}; };
+const dutyDep=d=>{ const l=d.legs&&d.legs[0]; return l&&l.depUtc?{t:+new Date(l.depUtc),o:+l.depOff||0}:{t:d.report,o:d.originUtcOffset||0}; };
 function legDayShift(l){ const a=new Date(+new Date(l.depUtc)+l.depOff*36e5).toISOString().slice(0,10), b=new Date(+new Date(l.arrUtc)+l.arrOff*36e5).toISOString().slice(0,10); return Math.round((Date.parse(b)-Date.parse(a))/864e5); }
 function legText(l){ const sh=legDayShift(l); return `${l.f} ${l.from||""} ${l.dep} → ${l.to||""} ${l.arr}${sh>0?" (+"+sh+")":sh<0?" ("+sh+")":""}`.replace(/\s+/g," "); }
 /* 07:55 -> 07:55a, 14:20 -> 02:20p (as crew write it) */
@@ -5087,9 +5100,9 @@ function rosterView(){
   const todayK=RosterEngine.dayKey(now,off);
   const rows=ds.map((d,i)=>{
     const c=codes(d), k=RosterEngine.dayKey(d.report,off);
-    let nights="";
-    if(d.kind==="FLY"&&d.endsAtHomeBase===false){ const nx=fly.find(x=>x.report>d.release); if(nx){ const h=(nx.report-d.release)/36e5; nights=Math.max(1,Math.round(h/24)); } }
-    return {d,c,k,date:day(d.report,d.originUtcOffset),rep:hm(d.report,d.originUtcOffset)+" local",nights,today:k===todayK,past:d.release<now&&k!==todayK};
+    let nights="", lay=null;
+    if(d.kind==="FLY"&&d.endsAtHomeBase===false){ const nx=fly.find(x=>x.report>d.release); if(nx){ const a=dutyLand(d), b=dutyDep(nx); lay=layover(a.t,b.t,a.o); nights=lay?lay.nights:""; } }
+    return {d,c,k,lay,date:day(d.report,d.originUtcOffset),rep:hm(d.report,d.originUtcOffset)+" local",nights,today:k===todayK,past:d.release<now&&k!==todayK};
   });
   /* The destination the top card should show: where you are on a layover, where you are flying now,
      or else where your next trip goes (a turnaround shows its outstation) */
@@ -5388,7 +5401,7 @@ function drawMyRoster(){
   const up=v.rows.filter(r=>!r.past).slice(0,8);
   const rowHTML=r=>{
     const d=r.d;
-    const what=d.kind==="FLY"?`<span class="f">${esc(d.flights||"Flight")}</span><span class="r">${esc(r.c.join(" → "))}</span><span class="c">${esc(r.c.map(apLabel).join(" → "))}${r.nights?` · ${r.nights} ${r.nights===1?"night":"nights"}`:""} · report ${r.rep}</span>${(d.legs||[]).map(l=>`<span class="lg">${esc(legText(l))}</span>`).join("")}`
+    const what=d.kind==="FLY"?`<span class="f">${esc(d.flights||"Flight")}</span><span class="r">${esc(r.c.join(" → "))}</span><span class="c">${esc(r.c.map(apLabel).join(" → "))}${r.lay?` · ${r.lay.nights?r.lay.nights+(r.lay.nights===1?" night, ":" nights, "):""}${r.lay.text} layover`:""} · report ${r.rep}</span>${(d.legs||[]).map(l=>`<span class="lg">${esc(legText(l))}</span>`).join("")}`
       :d.kind==="OFF"?`<span class="off">Day off</span>`:`<span class="r">${esc({"SBY-A":"Airport standby","SBY-H":"Home standby",TRN:"Training",LEAVE:"Leave"}[d.kind]||d.kind)}</span><span class="c">report ${r.rep}</span>`;
     return `<li class="${r.today?"today":""}"><span class="d">${r.today?"Today":esc(r.date)}</span><div>${what}</div></li>`;
   };
@@ -5701,13 +5714,13 @@ function swapTrips(){
     /* nights: from landing at the layover city to taking off from it, in that city's time (QR674 lands Malé on the 21st,
        QR675 leaves on the 22nd: 1 night, even though sign-off in Doha is after midnight on the 23rd) */
     const zd=dep(z), dk=(t,o)=>new Date(t+o*36e5).toISOString().slice(0,10);
-    const la=a.legs&&a.legs.length?a.legs[a.legs.length-1]:null, land=la&&la.arrUtc?dk(+new Date(la.arrUtc),+la.arrOff||0):dk(s0.t,s0.o);
-    const d1=dk(s0.t,s0.o), d2=dk(zd.t,zd.o), nights=t.duties.length>1?Math.max(0,Math.round((+new Date(d2)-+new Date(land))/864e5)):0;
+    const la=dutyLand(a), lay=t.duties.length>1?layover(la.t,zd.t,la.o):null;
+    const d1=dk(s0.t,s0.o), d2=dk(zd.t,zd.o), nights=lay?lay.nights:0;
     const city=outs.map(c=>apName(c)||c).join(" / ")||"Flight", code=outs.join("/")||"";
     /* a trip cut by the roster's edges: only the flight home (began earlier) or only the flight out (goes on later) */
     const homeOnly=codes(a)[0]&&codes(a)[0]!==base, goesOn=z.endsAtHomeBase===false;
     const when=d1===d2?dayL(s0.t,s0.o,true):dayL(s0.t,s0.o)+" → "+dayL(zd.t,zd.o,true);
-    const kind=homeOnly&&goesOn?"positioning":homeOnly?"flight home":goesOn?"trip continues":nights?nights+(nights>1?" nights":" night"):"turnaround";
+    const kind=homeOnly&&goesOn?"positioning":homeOnly?"flight home":goesOn?"trip continues":lay?lay.text+" layover":"turnaround";
     return {code,city,when,nights,kind,lines,end:e0,label:`${dayL(s0.t,s0.o)} · ${city}${code?" ("+code+")":""} · ${kind}`};
   });
 }
@@ -5723,7 +5736,7 @@ function tripCanvas(t,text){
   g.fillStyle="#F5B731"; g.fillRect(0,0,W,120); g.fillStyle="#13213A"; g.font=F(800,44); g.fillText("✈  TRIP SWAP REQUEST",pad,78);
   let y=120+150; g.fillStyle="#ffffff"; g.font=F(900,120); const big=t.code||t.city; g.fillText(big,pad,y);
   const bw=g.measureText(big).width; if(t.code){ g.fillStyle="#F5B731"; g.font=F(700,44); g.fillText(t.city,Math.min(pad+bw+30,W-pad-g.measureText(t.city).width),y); }
-  y+=70; g.fillStyle="#ffffff"; g.font=F(700,40); g.fillText(t.when+" · "+t.kind,pad,y);
+  y+=70; g.fillStyle="#ffffff"; { const line=t.when+" · "+t.kind; let sz=40; do{ g.font=F(700,sz); sz-=2; }while(sz>26&&g.measureText(line).width>W-pad*2); g.fillText(line,pad,y); }
   y+=40; g.font=F(600,34,true); g.fillStyle="#DCE6FA"; t.lines.forEach(l=>{ y+=54; g.fillText(l,pad,y); });
   y+=40;
   if(want.length){ y+=50; g.fillStyle="#F5B731"; g.font=F(800,30); g.fillText("LOOKING FOR",pad,y); y+=20; g.fillStyle="#ffffff"; g.font=F(700,40); want.forEach(l=>{ y+=54; g.fillText(l,pad,y); }); y+=30; }
