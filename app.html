@@ -6817,15 +6817,26 @@ function barsToDuties(rects,words,text,R){
   const nums=words.filter(w=>/^\d{1,3}[A-Za-z%]*$/.test(w.t)&&w.y>top-cw*2&&w.y<bot).sort((a,b)=>a.y-b.y), rowy=[];
   /* Which month: the month written on the picture ("MAY 2026") comes first. The month picker only counts if the
      crew member set it. Otherwise the grid itself tells: the month whose days fall in the columns the numbers were read in. */
-  const pick=el("rcMonth"), mm=String(text).toUpperCase().match(/\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.?\s+(20\d\d)\b/);
-  let ym=mm?mm[2]+"-"+pad(MON.indexOf(mm[1])+1):(pick.dataset&&pick.dataset.auto==="1"?"":pick.value);
-  if(!ym){ const now=new Date(); let best=null;
-    for(let i=-12;i<=3;i++){ const d=new Date(Date.UTC(now.getFullYear(),now.getMonth()+i,1)), y=d.getUTCFullYear(), m=d.getUTCMonth()+1, w1=d.getUTCDay(), n=new Date(Date.UTC(y,m,0)).getUTCDate();
-      /* the greyed last days of the month before (26 27 28 29 30 before May's 1st) count too: they tell a 30-day month before from a 31-day one */
-      const pd=new Date(Date.UTC(y,m-1,0)).getUTCDate();
-      const fit=o=>nums.filter(w=>{ const v=parseInt(w.t,10), c=col(w.x), g=v-pd-1+o; return v>=1&&v<=n&&(v-1+o)%7===c||v>pd-7&&g>=0&&g<o&&g===c; }).length, sc=Math.max(fit(w1),fit((w1+6)%7));
-      if(!best||sc>best.sc||(sc===best.sc&&Math.abs(i)<Math.abs(best.i))) best={sc,i,ym:y+"-"+pad(m)}; }
-    ym=best.ym; }
+  /* Which month. The grid itself is the check: each month's days fall in its own columns, and the greyed days before
+     the 1st tell the length of the month before. Score every month from a year back to a year ahead. */
+  const hdw=words.filter(w=>/^[SMTWF]$/.test(w.t)&&w.y<top).sort((a,b)=>a.x-b.x)[0], hd0=hdw&&Math.abs(hdw.x-(L+cw/2))<cw*0.6?hdw.t:"";
+  const score=ymx=>{ const y=+ymx.slice(0,4), m=+ymx.slice(5,7), w1=new Date(Date.UTC(y,m-1,1)).getUTCDay(), n=new Date(Date.UTC(y,m,0)).getUTCDate(), pd=new Date(Date.UTC(y,m-1,0)).getUTCDate();
+    const fit=o=>nums.filter(w=>{ const v=parseInt(w.t,10), c=col(w.x), g=v-pd-1+o; return v>=1&&v<=n&&(v-1+o)%7===c||v>pd-7&&g>=0&&g<o&&g===c; }).length;
+    /* weeks start on the day the header shows first (S = Sunday, M = Monday); unknown header: either */
+    return hd0==="S"?fit(w1):hd0==="M"?fit((w1+6)%7):Math.max(fit(w1),fit((w1+6)%7)); };
+  const now=new Date(); let best=null;
+  for(let i=-12;i<=12;i++){ const d=new Date(Date.UTC(now.getFullYear(),now.getMonth()+i,1)), ymx=d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1), sc=score(ymx);
+    if(!best||sc>best.sc||(sc===best.sc&&Math.abs(i)<Math.abs(best.i))) best={sc,i,ym:ymx}; }
+  /* 1. the month printed on the picture ("OCT 2026"), read loosely: OCR can turn O into 0 or drop the space */
+  const up=String(text).toUpperCase().replace(/(\b|[^A-Z])0(?=[A-Z]{2})/g,"$1O").replace(/(20[0-9OIL]{2})/g,x=>x.replace(/O/g,"0").replace(/[IL]/g,"1"));
+  const mm=up.match(/\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.?\s*(20\d\d)\b/);
+  const pick=el("rcMonth"), picked=pick.dataset&&pick.dataset.auto==="1"?"":pick.value;
+  let ym=mm?mm[2]+"-"+pad(MON.indexOf(mm[1])+1):"";
+  /* 2. the month picker, only if the crew member set it AND the grid agrees with it: a picker left on January 2027
+        once put a whole October roster into January */
+  if(!ym&&picked&&best&&score(picked)>=best.sc-1) ym=picked;
+  /* 3. otherwise the month the grid fits best, nearest to today */
+  if(!ym) ym=best?best.ym:now.getFullYear()+"-"+pad(now.getMonth()+1);
   const Y=+ym.slice(0,4), M=+ym.slice(5,7), dim=new Date(Date.UTC(Y,M,0)).getUTCDate();
   barsToDuties.month=ym;
   nums.forEach(w=>{ if(!rowy.length||w.y-rowy[rowy.length-1]>cw*0.35) rowy.push(w.y); });
