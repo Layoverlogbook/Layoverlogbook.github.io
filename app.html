@@ -4211,8 +4211,10 @@ async function loadStats(days){
         ${o.unconfirmed?`<li><span>Signed up, email not confirmed</span><b>${fmt(o.unconfirmed)}</b></li>`:""}
         ${Object.entries(o.install_kinds||{}).map(([k,n])=>`<li><span>Installs: ${esc(KIND[k]||k)}</span><b>${fmt(n)}</b></li>`).join("")}
       </ul>
+      <p class="label" style="margin-top:12px">Who installed the app</p>
+      ${(o.app_users||[]).length?`<ul class="st-list">${o.app_users.map(r=>`<li><span style="overflow:hidden;text-overflow:ellipsis">${esc(r.email)}<small class="hint" style="display:block">Since ${esc(r.first_at)} · last opened ${esc(r.last_at)}</small></span><b>${esc(KIND[r.app]||r.app)}</b></li>`).join("")}</ul>`:'<p class="hint">Nobody signed in has opened the installed app yet. People appear here the next time they open it.</p>'}
       <p class="label" style="margin-top:12px">Newest accounts</p>
-      ${o.recent.length?`<ul class="st-list">${o.recent.map(r=>`<li><span style="overflow:hidden;text-overflow:ellipsis">${esc(r.email)}<small class="hint" style="display:block">Joined ${esc(r.joined)}${r.crew?" · crew feed":""}${r.confirmed?"":" · not confirmed"}</small></span><b>${esc(STATUS[r.status]||r.status)}${r.plan?" "+esc(r.plan):""}</b></li>`).join("")}</ul>`:'<p class="hint">None yet.</p>'}
+      ${o.recent.length?`<ul class="st-list">${o.recent.map(r=>`<li><span style="overflow:hidden;text-overflow:ellipsis">${esc(r.email)}<small class="hint" style="display:block">Joined ${esc(r.joined)}${r.crew?" · crew feed":""}${r.confirmed?"":" · not confirmed"}${(r.apps||[]).map(a=>` · ${esc(KIND[a.app]||a.app)} since ${esc(a.since)}`).join("")}</small></span><b>${esc(STATUS[r.status]||r.status)}${r.plan?" "+esc(r.plan):""}</b></li>`).join("")}</ul>`:'<p class="hint">None yet.</p>'}
       <p class="label" style="margin-top:12px">Website</p>`;
     const list=(rows,k,v)=>rows.length?`<ul class="st-list">${rows.map(r=>`<li><span>${esc(r[k])}</span><b>${fmt(r[v])}</b></li>`).join("")}</ul>`:'<p class="hint">None yet.</p>';
     const dev=d.devices||{}, devTotal=Object.values(dev).reduce((a,b)=>a+b,0)||1;
@@ -4232,6 +4234,16 @@ async function loadStats(days){
 on("siteStats","toggle",()=>{ if($("siteStats").open) loadStats(statsDays); });
 on("siteStats","click",e=>{ const b=e.target.closest("[data-days]"); if(!b) return;
   statsDays=+b.dataset.days; $("siteStats").querySelectorAll("[data-days]").forEach(x=>x.setAttribute("aria-selected",x===b)); loadStats(statsDays); });
+/* Signed in and opened as an installed app: note it on the account (once a day), for the owner's "Who installed the app" list */
+function noteInstalledApp(){
+  try{
+    if(!DB.cloud) return;
+    const ua=navigator.userAgent, app=/LayoverLogbookAndroid/.test(ua)?"android":/Electron/.test(ua)?"desktop":IN_IOS_APP?"ios":(navigator.standalone||matchMedia("(display-mode: standalone)").matches)?"home_screen":"";
+    if(!app) return; const k="lay.appNoted."+DB.cloud.uid, today=new Date().toISOString().slice(0,10);
+    if(lsGet(k,"")===app+today) return;
+    rpc("note_app",{p_app:app}).then(()=>lsSet(k,app+today)).catch(()=>{});
+  }catch(e){}
+}
 async function checkStatsAccess(){
   if(statsChecked||!DB.cloud||!$("siteStats")) return; statsChecked=true;
   try{ await rpc("site_stats",{p_days:1}); $("siteStats").hidden=false;
@@ -4290,7 +4302,7 @@ function renderAccount(){
   $("joinBtn").hidden=signed||!WEBAPP||!CLOUD_ON;
   if(signed){ $("acctBtn").textContent=(DB.cloud.email||"?").trim()[0].toUpperCase(); try{ if(Crew.meAv) setTimeout(headerAv,0); }catch(e){} }
   renderAI();
-  if(signed) checkStatsAccess(); else { statsChecked=false; if($("siteStats")) $("siteStats").hidden=true; }
+  if(signed){ checkStatsAccess(); noteInstalledApp(); } else { statsChecked=false; if($("siteStats")) $("siteStats").hidden=true; }
   $("acctSignin").hidden=signed||!WEBAPP||!CLOUD_ON; $("acctSignin").textContent="Sign up or sign in"; $("acctOut").hidden=!signed; $("acctDel").hidden=!signed;
   $("acctLine").textContent=signed?`Signed in as ${DB.cloud.email}. Your data is saved to your account and kept in step across your devices.`
     :WEBAPP?"You're using the app without an account, so your data is saved on this phone only."

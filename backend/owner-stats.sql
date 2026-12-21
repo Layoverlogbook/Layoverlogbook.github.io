@@ -83,3 +83,6 @@ grant execute on function public.owner_stats(int) to authenticated;
 -- Dec 2026 (migration owner_second_email_and_exclude_owners): bencheikh.karawen@gmail.com added to crew_owners
 -- (both owner emails get the dashboard and their visits are excluded); owner_stats leaves every crew_owners
 -- account out of all counts, and the revenue estimate uses the current prices ($1.99 a month, $14.99 a year).
+
+-- Dec 2026 (migration account_apps): account_apps(user_id, app, first_at, last_at), written only through
+-- note_app(p_app) by a signed-in user opening the installed app; owner_stats adds app_users and recent[].apps.
