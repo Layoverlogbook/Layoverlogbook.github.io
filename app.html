@@ -1064,6 +1064,7 @@ input[aria-invalid="true"],textarea[aria-invalid="true"],select[aria-invalid="tr
 /* ---- site stats (owner only) ---- */
 .st-bars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:end;gap:2px;height:96px;margin-top:8px}
 .st-bars i{display:block;background:var(--navy);border-radius:3px 3px 0 0;min-height:2px}
+.st-days{max-height:420px;overflow:auto}.st-days .st-zero{opacity:.55}.st-days li span:first-child{white-space:normal}.st-days li{padding:4px 0;border-bottom:1px solid var(--line)}
 .st-list{display:grid;gap:4px;margin:6px 0 0;padding:0;list-style:none;font-size:.9375rem}
 .st-list li{display:flex;justify-content:space-between;gap:12px}
 .st-list li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -4225,6 +4226,11 @@ async function loadStats(days){
         <div class="rc-stat"><div class="big">${d.timed_views?dur(d.total_secs):"–"}</div><div class="hint">Total time on the site</div></div></div>
       ${d.timed_views?`<p class="hint" style="margin-top:6px">Per page view: average ${dur(d.avg_secs_view)}, half of the views shorter than ${dur(d.median_secs_view)}. Your own visits aren't counted.</p>`:`<p class="hint" style="margin-top:6px">Time on the site is measured from now on. Your own visits aren't counted.</p>`}
       <div class="st-bars" role="img" aria-label="Page views per day">${d.by_day.map(x=>`<i style="height:${Math.round(x.views/max*100)}%" title="${x.day}: ${x.views} views"></i>`).join("")}</div>
+      <p class="label" style="margin-top:12px">Day by day</p>
+      <ul class="st-list st-days">${d.by_day.slice().reverse().map(x=>{ const dt=new Date(x.day+"T12:00:00Z").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});
+        const avg=x.visits&&x.secs?dur(Math.round(x.secs/x.visits)):"";
+        const sub=[x.visits?`${fmt(x.visits)} ${x.visits===1?"visit":"visits"}`:"",x.visits?`${fmt(x.phone)} phone · ${fmt(x.desktop)} computer/tablet`:"",avg?`about ${avg} per visit`:"",x.top&&x.views?`most opened ${x.top}`:""].filter(Boolean).join(" · ");
+        return `<li${x.views?"":' class="st-zero"'}><span>${esc(dt)}${sub?`<small class="hint" style="display:block">${esc(sub)}</small>`:""}</span><b>${fmt(x.views)} ${x.views===1?"view":"views"}</b></li>`; }).join("")}</ul>
       <p class="label" style="margin-top:12px">Top pages</p>${d.pages.length?`<ul class="st-list">${d.pages.map(r=>`<li><span>${esc(r.path)}${r.avg_secs?`<small class="hint" style="display:block">about ${dur(r.avg_secs)} on the page</small>`:""}</span><b>${fmt(r.views)}</b></li>`).join("")}</ul>`:'<p class="hint">None yet.</p>'}
       <p class="label" style="margin-top:12px">Where visitors came from</p>${list(d.referrers,"ref_host","visits")}
       <p class="label" style="margin-top:12px">Devices</p><ul class="st-list">${["phone","tablet","desktop"].map(k=>`<li><span>${k[0].toUpperCase()+k.slice(1)}</span><b>${Math.round((dev[k]||0)/devTotal*100)}%</b></li>`).join("")}</ul>
