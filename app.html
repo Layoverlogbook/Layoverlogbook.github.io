@@ -2,6 +2,41 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<style>html.maint,html.maint body{background:#13233F!important;overflow:hidden!important}html.maint body>*:not(#maint){display:none!important}
+#maint{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:28px;background:radial-gradient(120% 80% at 50% 0%,#2a3f66 0%,#13233F 60%);color:#fff;font-family:"Atkinson Hyperlegible",system-ui,sans-serif;text-align:center}
+#maint .w{max-width:440px;display:grid;gap:16px;justify-items:center}
+#maint .logo{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:2.4rem;letter-spacing:.01em}#maint .logo b{color:#F5B731}
+#maint .ic{width:76px;height:76px;border-radius:22px;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);font-size:38px}
+#maint h1{margin:0;font-size:1.9rem;line-height:1.15}#maint p{margin:0;color:#c9d6e6;line-height:1.5;font-size:1.0625rem}
+#maint .soon{display:inline-block;background:#F5B731;color:#13233F;font-weight:800;border-radius:999px;padding:10px 20px;text-decoration:none}
+#maint .own{background:none;border:0;color:#8fa3bf;font:inherit;font-size:.8125rem;text-decoration:underline;cursor:pointer;margin-top:18px}</style>
+<script>
+/* Until launch the app is closed to everyone except the owner (her two accounts): others see "Stopped for maintenance". */
+(function(){
+  var OWNERS=["fe7fdf52-55b1-4dac-b2bd-3aafe479b3cf","8a3644fa-9a14-47d0-8efe-17fee8c638c9"];
+  function uid(){ try{ var s=JSON.parse(localStorage.getItem("lay.session")||"null"); return s&&s.user&&s.user.id||""; }catch(e){ return ""; } }
+  function show(){
+    document.documentElement.classList.add("maint");
+    var put=function(){ if(document.getElementById("maint")) return;
+      var d=document.createElement("div"); d.id="maint"; d.setAttribute("role","alert");
+      d.innerHTML='<div class="w"><div class="logo">Layover <b>Logbook</b></div><div class="ic" aria-hidden="true">🛠️</div>'+
+        '<h1>Stopped for maintenance</h1><p>We\u2019re getting Layover Logbook ready for launch. Your data is safe and will be here when we open.</p>'+
+        '<a class="soon" href="/">Coming soon · 01/2027</a><button class="own" type="button" id="maintOwn">Owner sign-in</button></div>';
+      document.body.appendChild(d);
+      document.getElementById("maintOwn").onclick=function(){ try{ sessionStorage.setItem("lay.ownerLogin","1"); }catch(e){} location.reload(); };
+    };
+    if(document.body) put(); else document.addEventListener("DOMContentLoaded",put);
+  }
+  window.__llIsOwner=function(id){ return OWNERS.indexOf(id||uid())>=0; };
+  /* called after a sign-in: anyone but the owner goes back to the maintenance screen */
+  window.__llGate=function(){ if(!window.__llIsOwner()){ try{ sessionStorage.removeItem("lay.ownerLogin"); }catch(e){} show(); } };
+  var me=uid(), ownerLogin=false; try{ ownerLogin=sessionStorage.getItem("lay.ownerLogin")==="1"; }catch(e){}
+  if(window.__llIsOwner(me)) return;
+  if(!me&&ownerLogin) return;   /* the owner asked to sign in: show the sign-in screen only */
+  show();
+})();
+</script>
+
 <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
 <script>if(location.protocol==="http:"&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))location.replace("https:"+location.href.slice(5))</script>
 <script src="/consent.js" defer></script>
@@ -3865,7 +3900,7 @@ const SBKEY=String(CFG.supabaseKey||"").trim();
 const CLOUD_ON=WEBAPP&&/^https:\/\/[^\s/]+$/.test(SB)&&SBKEY.length>20;
 const Auth={
   session:lsGet("lay.session",null),
-  save(s){ this.session=s; lsSet("lay.session",s); },
+  save(s){ this.session=s; lsSet("lay.session",s); if(s&&window.__llGate) window.__llGate(); },
   from(t,user){ return {access_token:t.access_token,refresh_token:t.refresh_token,
     expires_at:+t.expires_at||Math.floor(Date.now()/1000)+(+t.expires_in||3600),
     user:{id:(user||t.user||{}).id,email:(user||t.user||{}).email}}; }
@@ -4084,6 +4119,7 @@ $("oauthBox").addEventListener("click",e=>{
 });
 function finishLogin(session,note){
   Auth.save(session); lsSet("lay.guest",null); $("authPass").value=""; if(!lsGet("lay.bio",null)) lsSet("lay.bioOffer",true);
+  if(window.__llGate&&!window.__llIsOwner(session.user&&session.user.id)){ window.__llGate(); return; }
   hideLogin(); if(note) Cloud.welcome=note; authDone&&authDone(session.user);
 }
 
