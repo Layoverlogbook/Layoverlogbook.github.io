@@ -651,6 +651,9 @@ a.btn{text-decoration:none}
 .mr-warn{margin:10px 0;padding:12px 14px;border-radius:14px;background:#FFF1F2;border:1.5px solid #D6293E;color:var(--ink)}.mr-warn ul{margin:6px 0;padding-left:18px}.mr-warn .linkbtn{text-align:left;color:#B0182C}
 .mr-name{display:grid;gap:4px;margin:10px 0 4px;font-size:.8125rem;color:var(--muted)}.mr-name input{font:inherit;font-size:1rem;color:var(--ink);padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card,#fff)}
 .picsheet{position:fixed;inset:0;z-index:90;background:rgba(10,16,30,.55);display:grid;place-items:center;padding:16px}.picsheet[hidden]{display:none}.picbox{background:var(--card,#fff);border-radius:20px;padding:14px;max-width:520px;width:100%;max-height:92vh;overflow:auto;display:grid;gap:10px}.picbox img{width:100%;border-radius:12px;border:1px solid var(--line);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;pointer-events:auto}
+.picbox img.pulse{animation:picPulse 1.2s ease 2}
+@keyframes picPulse{0%,100%{box-shadow:0 0 0 0 rgba(245,183,49,0)}50%{box-shadow:0 0 0 6px rgba(245,183,49,.9)}}
+@media (prefers-reduced-motion:reduce){.picbox img.pulse{animation:none;outline:3px solid #F5B731}}
 .pichold{margin:0;padding:10px 12px;border-radius:12px;background:#FFF6DD;color:#5A4300;font-size:.9rem}
 .mr-move{gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}.mr-move .btn{padding:6px 12px;font-size:.8125rem}
 .mr-how{margin-top:10px;font-size:.8125rem;color:var(--muted)}.mr-how summary{cursor:pointer;font-weight:600;color:var(--ink)}.mr-how p{margin:6px 0 0;line-height:1.5}
@@ -5656,8 +5659,10 @@ function savePic(e){
   if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){
     const h=$("picHold"), hint=()=>{ if(h){ h.hidden=false; h.scrollIntoView({behavior:"smooth",block:"nearest"}); } };
     /* iPhone: the share menu's "Save Image" puts the picture straight into Photos. It must open right from the tap. */
-    if(canSharePic()&&sharePic(hint,()=>toast("Done."))){ toast("Tap Save Image to put it in Photos."); return; }
-    hint(); return; }
+    /* The share menu often hides "Save Image" (it lands in Files instead), most of all from the home-screen app.
+       Press and hold on the picture is the one way that always puts it in Photos, so Save shows exactly that. */
+    hint(); const im=$("picImg"); if(im){ im.classList.remove("pulse"); void im.offsetWidth; im.classList.add("pulse"); }
+    return; }
   /* Android and computers: download straight away */
   /* a data: link downloads in every browser; a blob: one is dropped by some (Samsung Internet, in-app browsers) */
   const a=document.createElement("a"); a.href=picData; a.download=picName; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),1000);
@@ -7455,7 +7460,7 @@ if(typeof DB!=="undefined"&&DB.cloud&&DB.data) setTimeout(()=>window.RosterCheck
         <div class="row" style="justify-content:space-between;align-items:center"><b>Your roster picture</b><button class="btn ghost" type="button" id="picClose" aria-label="Close">✕</button></div>
         <img id="picImg" alt="Your roster picture">
         <div class="row"><button class="btn" type="button" id="picShare">Send…</button><button class="btn ghost" type="button" id="picSave">Save to phone</button></div>
-        <p class="pichold" id="picHold" hidden><b>To save:</b> press and hold the picture above, then tap <b>Save to Photos</b> (or <b>Add to Photos</b>).</p>
+        <p class="pichold" id="picHold" hidden><b>To save it in Photos:</b> press and hold the picture above, then tap <b>Save to Photos</b>. It appears in Photos › Recents.</p>
         <p class="hint">Send opens your phone's share menu: WhatsApp, Messages, Mail, AirDrop or Save Image, your choice.</p>
       </div></div>
 </html>
