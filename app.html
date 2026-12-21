@@ -668,6 +668,9 @@ a.btn{text-decoration:none}
 #swapText{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .tg-fromtoday{margin:0;padding:12px 14px;border-radius:12px;background:var(--accent-soft);font-size:.875rem;line-height:1.45}
 .mr-viewbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mr-wrongm{margin:2px 0 0;font-size:.875rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mr-wrongm #mrMoveBox{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}.mr-wrongm #mrMoveBox[hidden]{display:none}
+.mr-wrongm input{font:inherit;padding:6px 8px;border-radius:10px;border:1px solid var(--line)}
 .mr-monthnav{display:flex;align-items:center;gap:6px}
 .mr-monthnav b{min-width:7.5em;text-align:center;font-size:.9375rem}
 .mr-msel{font:inherit;font-size:.8125rem;padding:5px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);max-width:9.5em}
@@ -1826,6 +1829,8 @@ body.touring .chat-root{display:none}
       <div class="mr-viewbar"><div class="chips" role="group" aria-label="Roster view"><button type="button" class="chip" data-mrview="cal" aria-pressed="true">Calendar</button><button type="button" class="chip" data-mrview="list" aria-pressed="false">List</button><button type="button" class="chip" data-mrview="fat" aria-pressed="false">Fatigue check</button></div>
         <div class="mr-monthnav" id="mrMonthNav"><button type="button" class="mr-mbtn" id="mrPrev" aria-label="Previous month">‹</button><b id="mrMonthLbl"></b><button type="button" class="mr-mbtn" id="mrNext" aria-label="Next month">›</button><select id="mrMonthSel" class="mr-msel" aria-label="Roster history: pick a month" hidden></select></div></div>
       <div id="mrCal"></div>
+      <p class="mr-wrongm" id="mrWrongM"><button type="button" class="linkbtn" id="mrMoveBtn">Wrong month?</button>
+        <span id="mrMoveBox" hidden>Move <b id="mrMoveFrom"></b> to <input type="month" id="mrMoveTo" aria-label="The right month"> <button type="button" class="btn ghost" id="mrMoveGo">Move</button></span></p>
       <div class="mr-daydet" id="mrDay" hidden></div>
       <ul class="mr-list" id="mrList" hidden></ul>
       <label class="mr-name"><span>Name on your roster picture</span><input id="mrName" maxlength="40" placeholder="Your name (optional)" autocomplete="name"></label>
@@ -5222,9 +5227,9 @@ function rosterDaysMap(v){
   return map;
 }
 let mrView=lsGet("lay.mrView","cal"), mrMonth=null, mrSel=null;
-/* Only the months that have something on them. Rosters uploaded months apart (January, May, December) used to
-   fill in every month between, so the calendar could open on an empty October. */
-function mrMonths(v){ return [...new Set(v.rows.map(r=>String(r.k).slice(0,7)).filter(m=>/^\d{4}-\d\d$/.test(m)))].sort(); }
+/* Every month from the first roster to the last, so crew can open, check and download any month */
+function mrMonths(v){ const ks=v.rows.map(r=>r.k).sort(); if(!ks.length) return []; const out=[]; let m=ks[0].slice(0,7); const last=ks[ks.length-1].slice(0,7);
+  for(let g=0;m<=last&&g<40;g++){ out.push(m); const d=new Date(m+"-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth()+1); m=d.toISOString().slice(0,7); } return out; }
 /* The plain calendar (to share with family) shows duties only; the Fatigue check view and the Rest tab add the fatigue colours and points */
 function drawMrCalendar(v,fat=mrView==="fat",calId="mrCal",dayId="mrDay"){
   const map=rosterDaysMap(v), months=mrMonths(v); if(!months.length){ $(calId).innerHTML=""; return; }
@@ -5370,6 +5375,14 @@ on("mrDay","submit",async e=>{
   toast("Saved. Your roster and picture now show "+codes.map(c=>apName(c)||c).join(" → ")+".");
 });
 on("mrCal","click",e=>{ const b=e.target.closest("[data-mrday]"); if(!b) return; mrSel=mrSel===b.dataset.mrday?null:b.dataset.mrday; drawMyRoster(); });
+on("mrMoveBtn","click",()=>{ const b=$("mrMoveBox"); b.hidden=!b.hidden; $("mrMoveFrom").textContent=$("mrMonthLbl").textContent; $("mrMoveTo").value=mrMonth||""; });
+on("mrMoveGo","click",()=>{
+  const to=$("mrMoveTo").value, from=mrMonth; if(!to||!from||to===from){ toast("Pick the month this roster really is."); return; }
+  const n=window.RosterCheck&&RosterCheck.moveMonth?RosterCheck.moveMonth(from,to):0;
+  if(!n){ toast("Nothing to move in "+$("mrMonthLbl").textContent+"."); return; }
+  mrMonth=to; mrSel=null; $("mrMoveBox").hidden=true; drawMyRoster();
+  toast(n+" duties moved to "+new Date(to+"-15T00:00:00Z").toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"})+".");
+});
 on("mrMonthSel","change",e=>{ mrMonth=e.target.value; mrSel=null; drawMyRoster(); });
 on("mrPrev","click",()=>{ const v=rosterView(); if(!v) return; const ms=mrMonths(v), i=ms.indexOf(mrMonth); if(i>0){ mrMonth=ms[i-1]; mrSel=null; drawMyRoster(); } });
 on("mrNext","click",()=>{ const v=rosterView(); if(!v) return; const ms=mrMonths(v), i=ms.indexOf(mrMonth); if(i<ms.length-1){ mrMonth=ms[i+1]; mrSel=null; drawMyRoster(); } });
@@ -5563,10 +5576,9 @@ function rosterCanvas(){
   const v=rosterView(); if(!v) return null;
   const map=rosterDaysMap(v), all=mrMonths(v);
   /* only months with something on them: an empty month made the picture taller and slower to share */
-  const filled=all.filter(m=>Object.keys(map).some(k=>k.startsWith(m)));
-  /* the roster to send is this month and what comes after, not every roster ever saved (January, May…) */
-  const tm=RosterEngine.dayKey(Date.now(),v.off).slice(0,7), ahead=filled.filter(m=>m>=tm);
-  const months=ahead.length?ahead:filled.slice(-1); if(!months.length) return null;
+  /* the picture is the month on screen: go to any month in the calendar and download it */
+  const tm=RosterEngine.dayKey(Date.now(),v.off).slice(0,7), want=mrMonth&&all.includes(mrMonth)?mrMonth:(all.includes(tm)?tm:all[all.length-1]);
+  const months=want?[want]:[]; if(!months.length) return null;
   const W=1240, pad=48, gap=8, cw=Math.floor((W-pad*2-gap*6)/7), ch=194, head=210, foot=90, mHead=70, wdH=40;
   const blocks=months.map(m=>{ const f=new Date(m+"-01T00:00:00Z"), dim=new Date(Date.UTC(f.getUTCFullYear(),f.getUTCMonth()+1,0)).getUTCDate(), lead=(f.getUTCDay()+6)%7; return {m,f,dim,lead,rows:Math.ceil((lead+dim)/7)}; });
   const H=head+blocks.reduce((a,b)=>a+mHead+wdH+b.rows*(ch+gap)+20,0)+foot;
@@ -5623,7 +5635,8 @@ let picURL=null, picBlob=null, picName="my-roster.jpg", picFile=null, picData=""
 on("mrPic","click",async()=>{
   const c=rosterCanvas(); if(!c){ toast("Upload your roster first, then make the picture."); return; }
   const who=String(lsGet("lay.rosterName","")||"").trim();
-  picName=(who?who.replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-")+"-roster":"my-roster")+".jpg";
+  const pm=new Date((mrMonth||new Date().toISOString().slice(0,7))+"-15T00:00:00Z").toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"}).replace(" ","-");
+  picName=(who?who.replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-")+"-roster":"my-roster")+"-"+pm+".jpg";
   /* JPEG, not PNG: a few months of roster as PNG can be several MB, and the iPhone share menu then often fails to open.
      The file is made here, once, so the tap on Send or Save goes straight to the share menu (iPhone requires that). */
   picData=c.toDataURL("image/jpeg",.92); picBlob=dataBlob(picData);
@@ -7148,6 +7161,20 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
   fromAccount(list){
     if(Array.isArray(list)&&list.length){ if(JSON.stringify(list)===JSON.stringify(roster)) return; roster=list.slice(); lsSet("lay.roster",roster); viewMonth=null; selDay=null; run(); window.dispatchEvent(new Event("lay-roster")); }
     else if(roster.length){ save(); }
+  },
+  /* A roster read under the wrong month (an October roster saved as January): move that month's duties to the
+     right month, same day numbers. Whatever was in the target month is replaced. Returns how many duties moved. */
+  moveMonth(from,to){
+    if(!/^\d{4}-\d{2}$/.test(from)||!/^\d{4}-\d{2}$/.test(to)||from===to) return 0;
+    const off=+rules().homeOffset||0, mk=t=>new Date(+new Date(t)+off*36e5).toISOString().slice(0,7);
+    const start=m=>Date.UTC(+m.slice(0,4),+m.slice(5,7)-1,1), dl=start(to)-start(from), dimTo=new Date(Date.UTC(+to.slice(0,4),+to.slice(5,7),0)).getUTCDate();
+    const sh=x=>x?new Date(+new Date(x)+dl).toISOString().replace(/\.\d+Z$/,"Z"):x;
+    const moving=roster.filter(d=>mk(d.reportUtc)===from); if(!moving.length) return 0;
+    const moved=moving.map(d=>{ const n=JSON.parse(JSON.stringify(d)); ["reportUtc","releaseUtc","lastOnUtc"].forEach(f=>{ if(n[f]) n[f]=sh(n[f]); });
+        (n.legs||[]).forEach(l=>{ if(l.depUtc) l.depUtc=sh(l.depUtc); if(l.arrUtc) l.arrUtc=sh(l.arrUtc); }); return n; })
+      .filter(n=>+new Date(new Date(+new Date(n.reportUtc)+off*36e5).toISOString().slice(0,10))-start(to)<dimTo*864e5);
+    roster=roster.filter(d=>mk(d.reportUtc)!==from&&mk(d.reportUtc)!==to).concat(moved);
+    roster.sort((a,b)=>+new Date(a.reportUtc)-+new Date(b.reportUtc)); save(); run(); window.dispatchEvent(new Event("lay-roster")); return moved.length;
   },
   /* Tap a day, Change this day: whatever the roster had on that day is replaced by what the crew member picks. */
   setDay(day,spec){
