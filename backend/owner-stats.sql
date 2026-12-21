@@ -79,3 +79,7 @@ grant execute on function public.owner_stats(int) to authenticated;
 -- page_views.secs = seconds the page was on screen; track_view now returns the view id;
 -- track_time(p_id, p_secs) can only raise secs, never past the real elapsed time, max 4 h;
 -- site_stats adds timed_views, total_secs, avg_secs_view, median_secs_view, avg_secs_visit and pages[].avg_secs.
+
+-- Dec 2026 (migration owner_second_email_and_exclude_owners): bencheikh.karawen@gmail.com added to crew_owners
+-- (both owner emails get the dashboard and their visits are excluded); owner_stats leaves every crew_owners
+-- account out of all counts, and the revenue estimate uses the current prices ($1.99 a month, $14.99 a year).
