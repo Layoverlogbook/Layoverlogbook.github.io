@@ -4190,6 +4190,7 @@ async function loadStats(days){
   try{
     const [d,o]=await Promise.all([rpc("site_stats",{p_days:days}),rpc("owner_stats",{p_days:days}).catch(()=>null)]); $("siteStats").hidden=false;
     const max=Math.max(1,...d.by_day.map(x=>x.views)), fmt=n=>Number(n).toLocaleString("en-GB");
+    const dur=x=>{ x=Math.round(+x||0); if(x<60) return x+"s"; const h=Math.floor(x/3600), m=Math.floor(x%3600/60), sec=x%60; return h?h+"h "+String(m).padStart(2,"0")+"m":m+"m"+(sec?" "+String(sec).padStart(2,"0")+"s":""); };
     const pct=(a,b)=>b?Math.round(a/b*100)+"%":"–", money=n=>"$"+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
     const KIND={home_screen:"Home screen",android:"Android app",desktop:"Desktop app",ios:"iPhone app"};
     const STATUS={free:"Free",active:"Pro",trialing:"Trial",past_due:"Payment due",canceled:"Cancelled",cancelled:"Cancelled",paused:"Paused"};
@@ -4217,9 +4218,12 @@ async function loadStats(days){
     const dev=d.devices||{}, devTotal=Object.values(dev).reduce((a,b)=>a+b,0)||1;
     box.innerHTML=biz+`<div class="rc-stats" style="margin-top:10px">
         <div class="rc-stat"><div class="big">${fmt(d.visits)}</div><div class="hint">Visits</div></div>
-        <div class="rc-stat"><div class="big">${fmt(d.views)}</div><div class="hint">Page views</div></div></div>
+        <div class="rc-stat"><div class="big">${fmt(d.views)}</div><div class="hint">Page views</div></div>
+        <div class="rc-stat"><div class="big">${d.timed_views?dur(d.avg_secs_visit):"–"}</div><div class="hint">Average time per visit</div></div>
+        <div class="rc-stat"><div class="big">${d.timed_views?dur(d.total_secs):"–"}</div><div class="hint">Total time on the site</div></div></div>
+      ${d.timed_views?`<p class="hint" style="margin-top:6px">Per page view: average ${dur(d.avg_secs_view)}, half of the views shorter than ${dur(d.median_secs_view)}. Your own visits aren't counted.</p>`:`<p class="hint" style="margin-top:6px">Time on the site is measured from now on. Your own visits aren't counted.</p>`}
       <div class="st-bars" role="img" aria-label="Page views per day">${d.by_day.map(x=>`<i style="height:${Math.round(x.views/max*100)}%" title="${x.day}: ${x.views} views"></i>`).join("")}</div>
-      <p class="label" style="margin-top:12px">Top pages</p>${list(d.pages,"path","views")}
+      <p class="label" style="margin-top:12px">Top pages</p>${d.pages.length?`<ul class="st-list">${d.pages.map(r=>`<li><span>${esc(r.path)}${r.avg_secs?`<small class="hint" style="display:block">about ${dur(r.avg_secs)} on the page</small>`:""}</span><b>${fmt(r.views)}</b></li>`).join("")}</ul>`:'<p class="hint">None yet.</p>'}
       <p class="label" style="margin-top:12px">Where visitors came from</p>${list(d.referrers,"ref_host","visits")}
       <p class="label" style="margin-top:12px">Devices</p><ul class="st-list">${["phone","tablet","desktop"].map(k=>`<li><span>${k[0].toUpperCase()+k.slice(1)}</span><b>${Math.round((dev[k]||0)/devTotal*100)}%</b></li>`).join("")}</ul>
       <p class="label" style="margin-top:12px">Languages</p>${list(d.langs,"lang","visits")}`;
