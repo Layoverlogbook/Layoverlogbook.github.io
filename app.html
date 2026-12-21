@@ -5544,7 +5544,9 @@ setTimeout(drawMyRoster,0); setInterval(()=>{ if(!$("tab-today").hidden) drawMyR
 /* Roster picture: every duty with flight numbers, IATA codes and city names, drawn on a canvas */
 function rosterCanvas(){
   const v=rosterView(); if(!v) return null;
-  const map=rosterDaysMap(v), months=mrMonths(v); if(!months.length) return null;
+  const map=rosterDaysMap(v), all=mrMonths(v);
+  /* only months with something on them: an empty month made the picture taller and slower to share */
+  const months=all.filter(m=>Object.keys(map).some(k=>k.startsWith(m))); if(!months.length) return null;
   const W=1240, pad=48, gap=8, cw=Math.floor((W-pad*2-gap*6)/7), ch=194, head=210, foot=90, mHead=70, wdH=40;
   const blocks=months.map(m=>{ const f=new Date(m+"-01T00:00:00Z"), dim=new Date(Date.UTC(f.getUTCFullYear(),f.getUTCMonth()+1,0)).getUTCDate(), lead=(f.getUTCDay()+6)%7; return {m,f,dim,lead,rows:Math.ceil((lead+dim)/7)}; });
   const H=head+blocks.reduce((a,b)=>a+mHead+wdH+b.rows*(ch+gap)+20,0)+foot;
@@ -5597,29 +5599,41 @@ function rosterCanvas(){
 const canvasBlob=(c,type,q)=>new Promise(ok=>c.toBlob(ok,type,q));
 (()=>{ const i=$("mrName"); if(!i) return; i.value=lsGet("lay.rosterName","")||""; i.addEventListener("input",()=>lsSet("lay.rosterName",i.value.trim())); })();
 /* Roster picture: show it first, then the crew member chooses where it goes */
-let picURL=null, picBlob=null, picName="my-roster.png";
+let picURL=null, picBlob=null, picName="my-roster.jpg", picFile=null, picData="", picBusy=false;
 on("mrPic","click",async()=>{
-  const c=rosterCanvas(); if(!c) return;
+  const c=rosterCanvas(); if(!c){ toast("Upload your roster first, then make the picture."); return; }
   const who=String(lsGet("lay.rosterName","")||"").trim();
-  picName=(who?who.replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-")+"-roster":"my-roster")+".png";
-  picBlob=await canvasBlob(c,"image/png"); if(picURL) URL.revokeObjectURL(picURL); picURL=URL.createObjectURL(picBlob);
+  picName=(who?who.replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-")+"-roster":"my-roster")+".jpg";
+  /* JPEG, not PNG: a few months of roster as PNG can be several MB, and the iPhone share menu then often fails to open.
+     The file is made here, once, so the tap on Send or Save goes straight to the share menu (iPhone requires that). */
+  picData=c.toDataURL("image/jpeg",.92); picBlob=dataBlob(picData);
+  if(picURL) URL.revokeObjectURL(picURL); picURL=URL.createObjectURL(picBlob);
+  picFile=null; try{ picFile=new File([picBlob],picName,{type:"image/jpeg"}); }catch(e){}
   /* a data: picture, not a blob: link, so press-and-hold on iPhone offers "Save to Photos" */
-  try{ $("picImg").src=c.toDataURL("image/png"); }catch(e){ $("picImg").src=picURL; } if($("picHold")) $("picHold").hidden=true; $("picShare").hidden=false;
+  $("picImg").src=picData; if($("picHold")) $("picHold").hidden=true; $("picShare").hidden=false;
   $("picSheet").hidden=false; document.body.classList.add("sheetOpen");
   /* buttons wired directly, so the tap goes straight to the share menu (iPhone only allows it straight from a tap) */
   $("picShare").onclick=sendPic; $("picSave").onclick=savePic; $("picClose").onclick=closePic;
 });
+/* Android app: the web view can't download or share pictures, so the app does it (Photos, share menu) */
+const androidPic=kind=>{ if(!(window.LayoverAndroid&&typeof LayoverAndroid[kind]==="function")) return false;
+  try{ LayoverAndroid[kind](picName,picData.split(",")[1]); return true; }catch(e){ return false; } };
+const canSharePic=()=>!!(picFile&&navigator.share&&(!navigator.canShare||navigator.canShare({files:[picFile]})));
+/* one share menu at a time: a second tap while it is opening made iPhone refuse it */
+function sharePic(onFail,onDone){
+  if(picBusy) return true; picBusy=true;
+  try{ navigator.share({files:[picFile]}).then(()=>{ picBusy=false; onDone&&onDone(); },err=>{ picBusy=false; if(!err||err.name!=="AbortError") onFail(); }); return true; }
+  catch(err){ picBusy=false; return false; }
+}
 function sendPic(e){
   if(e){ e.preventDefault(); e.stopPropagation(); }
-  const f=new File([picBlob],picName,{type:"image/png"});
-  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){
-    try{ navigator.share({files:[f]}).catch(err=>{ if(!err||err.name!=="AbortError") sendFail(); }); }catch(err){ sendFail(); }
-  } else sendFail();
+  if(androidPic("sharePhoto")) return;
+  if(!(canSharePic()&&sharePic(sendFail))) sendFail();
 }
 /* the share menu didn't open: iPhone gets the press-and-hold tip, other phones download the picture */
 function sendFail(){ if(/iP(hone|ad|od)/.test(navigator.userAgent)){ const h=$("picHold"); if(h){ h.hidden=false; h.scrollIntoView({behavior:"smooth",block:"nearest"}); } toast("Couldn't open the share menu. Press and hold the picture instead."); } else openPic(); }
 /* fallback: open the picture itself; the phone shows it with its own share button (Messages, WhatsApp, Save Image…) */
-function openPic(){ const a=document.createElement("a"); a.href=picURL; a.download=picName; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),1000); }
+function openPic(){ const a=document.createElement("a"); a.href=picData; a.download=picName; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),1000); }
 const closePic=()=>{ $("picSheet").hidden=true; document.body.classList.remove("sheetOpen"); };
 /* The preview sits at the end of the page, so its buttons are handled here (they don't exist yet when this runs) */
 document.addEventListener("click",e=>{
@@ -5628,9 +5642,7 @@ document.addEventListener("click",e=>{
   if(t.closest("#picShare")&&!$("picShare").onclick){
     /* Send: the phone's own share menu, with every app (WhatsApp, Messages, Mail, AirDrop, Save Image…).
        Called straight from the tap, as iPhone requires. */
-    try{ navigator.share({files:[new File([picBlob],picName,{type:"image/png"})]}).catch(err=>{ if(err&&err.name!=="AbortError") toast("Couldn't open the share menu. Use Save to phone instead."); }); }
-    catch(err){ toast("Couldn't open the share menu. Use Save to phone instead."); }
-    return;
+    sendPic(); return;
   }
   if(t.closest("#picSave")&&!$("picSave").onclick) savePic();
 });
@@ -5638,19 +5650,18 @@ function savePic(e){
   if(e){ e.preventDefault(); e.stopPropagation(); }
   /* App Store app: straight into Photos */
   const wk=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.layover;
-  if(wk){ const r=new FileReader(); r.onload=()=>{ wk.postMessage({type:"savePhoto",data:String(r.result).split(",")[1]}); toast("Saved to Photos."); }; r.readAsDataURL(picBlob); return; }
+  if(wk){ wk.postMessage({type:"savePhoto",data:picData.split(",")[1]}); toast("Saved to Photos."); return; }
+  if(androidPic("savePhoto")) return;
   /* iPhone and iPad in the browser can't save to Photos from a page: press and hold is the one-tap way */
   if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){
     const h=$("picHold"), hint=()=>{ if(h){ h.hidden=false; h.scrollIntoView({behavior:"smooth",block:"nearest"}); } };
     /* iPhone: the share menu's "Save Image" puts the picture straight into Photos. It must open right from the tap. */
-    let f=null; try{ f=new File([picBlob],picName,{type:"image/png"}); }catch(err){}
-    if(f&&navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){
-      try{ navigator.share({files:[f]}).then(()=>toast("Done.")).catch(err=>{ if(!err||err.name!=="AbortError") hint(); }); toast("Tap Save Image to put it in Photos."); return; }
-      catch(err){} }
+    if(canSharePic()&&sharePic(hint,()=>toast("Done."))){ toast("Tap Save Image to put it in Photos."); return; }
     hint(); return; }
   /* Android and computers: download straight away */
-  const a=document.createElement("a"); a.href=picURL; a.download=picName; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),1000);
-  toast("Saved to your phone.");
+  /* a data: link downloads in every browser; a blob: one is dropped by some (Samsung Internet, in-app browsers) */
+  const a=document.createElement("a"); a.href=picData; a.download=picName; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),1000);
+  toast("Saved. Look in Downloads or your Photos.");
 }
 let swapBlob=null;
 async function openSwap(){
