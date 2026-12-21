@@ -5222,13 +5222,14 @@ function rosterDaysMap(v){
   return map;
 }
 let mrView=lsGet("lay.mrView","cal"), mrMonth=null, mrSel=null;
-function mrMonths(v){ const ks=v.rows.map(r=>r.k).sort(); if(!ks.length) return []; const out=[]; let m=ks[0].slice(0,7); const last=ks[ks.length-1].slice(0,7);
-  for(let g=0;m<=last&&g<40;g++){ out.push(m); const d=new Date(m+"-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth()+1); m=d.toISOString().slice(0,7); } return out; }
+/* Only the months that have something on them. Rosters uploaded months apart (January, May, December) used to
+   fill in every month between, so the calendar could open on an empty October. */
+function mrMonths(v){ return [...new Set(v.rows.map(r=>String(r.k).slice(0,7)).filter(m=>/^\d{4}-\d\d$/.test(m)))].sort(); }
 /* The plain calendar (to share with family) shows duties only; the Fatigue check view and the Rest tab add the fatigue colours and points */
 function drawMrCalendar(v,fat=mrView==="fat",calId="mrCal",dayId="mrDay"){
   const map=rosterDaysMap(v), months=mrMonths(v); if(!months.length){ $(calId).innerHTML=""; return; }
   const todayK=RosterEngine.dayKey(Date.now(),v.off);
-  if(!mrMonth||!months.includes(mrMonth)) mrMonth=months.includes(todayK.slice(0,7))?todayK.slice(0,7):months[0];
+  if(!mrMonth||!months.includes(mrMonth)){ const tm=todayK.slice(0,7); mrMonth=months.includes(tm)?tm:(months.find(m=>m>tm)||months[months.length-1]); }
   const i=months.indexOf(mrMonth); $("mrPrev").disabled=i<=0; $("mrNext").disabled=i>=months.length-1;
   { const ms=$("mrMonthSel"); if(ms&&calId==="mrCal"){ ms.hidden=months.length<2;
       ms.innerHTML=months.slice().reverse().map(m=>`<option value="${m}"${m===mrMonth?" selected":""}>${new Date(m+"-01T00:00:00Z").toLocaleDateString("en-GB",{month:"short",year:"numeric",timeZone:"UTC"})}</option>`).join(""); } }
@@ -5562,7 +5563,10 @@ function rosterCanvas(){
   const v=rosterView(); if(!v) return null;
   const map=rosterDaysMap(v), all=mrMonths(v);
   /* only months with something on them: an empty month made the picture taller and slower to share */
-  const months=all.filter(m=>Object.keys(map).some(k=>k.startsWith(m))); if(!months.length) return null;
+  const filled=all.filter(m=>Object.keys(map).some(k=>k.startsWith(m)));
+  /* the roster to send is this month and what comes after, not every roster ever saved (January, May…) */
+  const tm=RosterEngine.dayKey(Date.now(),v.off).slice(0,7), ahead=filled.filter(m=>m>=tm);
+  const months=ahead.length?ahead:filled.slice(-1); if(!months.length) return null;
   const W=1240, pad=48, gap=8, cw=Math.floor((W-pad*2-gap*6)/7), ch=194, head=210, foot=90, mHead=70, wdH=40;
   const blocks=months.map(m=>{ const f=new Date(m+"-01T00:00:00Z"), dim=new Date(Date.UTC(f.getUTCFullYear(),f.getUTCMonth()+1,0)).getUTCDate(), lead=(f.getUTCDay()+6)%7; return {m,f,dim,lead,rows:Math.ceil((lead+dim)/7)}; });
   const H=head+blocks.reduce((a,b)=>a+mHead+wdH+b.rows*(ch+gap)+20,0)+foot;
