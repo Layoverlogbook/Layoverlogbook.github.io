@@ -237,6 +237,27 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Roster picture: straight into the phone's Photos (Pictures/Layover Logbook) */
+        @JavascriptInterface
+        public void savePhoto(String name, String base64) {
+            onOurPage(() -> {
+                Uri out = savePicture(name, base64);
+                Toast.makeText(MainActivity.this, out != null ? "Saved to Photos" : "Couldn't save the picture", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        /** Roster picture: the phone's share menu (WhatsApp, Messages, Gmail…) */
+        @JavascriptInterface
+        public void sharePhoto(String name, String base64) {
+            onOurPage(() -> {
+                Uri out = savePicture(name, base64);
+                if (out == null) { Toast.makeText(MainActivity.this, "Couldn't share the picture", Toast.LENGTH_SHORT).show(); return; }
+                Intent send = new Intent(Intent.ACTION_SEND).setType("image/jpeg")
+                        .putExtra(Intent.EXTRA_STREAM, out).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try { startActivity(Intent.createChooser(send, "Send your roster")); } catch (ActivityNotFoundException ignored) { }
+            });
+        }
+
         @JavascriptInterface
         public void saveFile(String name, String mime, String text) {
             onOurPage(() -> {
@@ -250,6 +271,28 @@ public class MainActivity extends Activity {
                 }
                 saveToDownloads(safe, type, data);
             });
+        }
+    }
+
+    /** Writes a JPEG picture to Pictures/Layover Logbook (Android 10+, no storage permission needed). null if it fails. */
+    private Uri savePicture(String name, String base64) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || base64 == null) return null;
+        try {
+            byte[] data = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+            String safe = (name == null ? "roster.jpg" : name).replaceAll("[^A-Za-z0-9._-]", "_");
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Images.Media.DISPLAY_NAME, safe);
+            v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Layover Logbook");
+            Uri out = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+            if (out == null) return null;
+            try (OutputStream os = getContentResolver().openOutputStream(out)) {
+                if (os == null) return null;
+                os.write(data);
+            }
+            return out;
+        } catch (Exception e) {
+            return null;
         }
     }
 
