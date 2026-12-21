@@ -37,7 +37,7 @@ function grid(ym, bars, opt = {}) {
   if (opt.grey) { const before = new Date(Date.UTC(Y, M - 1, 0)).getUTCDate();
     for (let n = 0; n < first; n++) words.push({ t: String(before - first + 1 + n), x: L + CW * n + 85, x0: L + CW * n + 70, y: TOP, h: 30 });
     const last = pos(dim); for (let c = last.c + 1, k = 1; c < 7; c++, k++) words.push({ t: String(k), x: L + CW * c + 85, x0: L + CW * c + 70, y: TOP + P * last.r, h: 30 }); }
-  AUTO = !!opt.auto; if (opt.auto) MONTH = opt.auto;
+  AUTO = !!opt.auto; if (opt.auto) MONTH = opt.auto; if (opt.picked) MONTH = opt.picked;
   const out = barsToDuties(rects, words, opt.text || "", { homeOffset: 3 });
   AUTO = false; return out;
 }
@@ -239,8 +239,18 @@ const cases = [
 27 FLY QR1
 29 FLY QR2
 30 FLY QR719`, { grey: true }],
-];
-let bad = 0;
+  ["October 2026 (reported): month picker left on January 2027 and no month text read: the grid says October", "2026-10", [
+    [1, 3, "826C"], [4, 4, "OFF", "grey"], [5, 7, "1435C"], [8, 10, "802C"], [11, 11, "OFF", "grey"], [26, 26, "OFF", "grey"]],
+   `01 FLY QR826
+03 FLY QR827
+04 OFF
+05 FLY QR1435
+07 FLY QR1436
+08 FLY QR802
+10 FLY QR803
+11 OFF
+26 OFF`, { picked: "2027-01", grey: true, head: "S" }],
+];let bad = 0;
 for (const [name, ym, bars, want, opt] of cases) {
   const got = show(grid(ym, bars, opt || {}));
   if (got.trim() !== want.trim()) { bad++; console.log("FAIL " + name + "\n--- want\n" + want + "\n--- got\n" + got + "\n"); }
