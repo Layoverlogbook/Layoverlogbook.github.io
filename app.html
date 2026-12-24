@@ -9,7 +9,7 @@
 #maint .ic{width:76px;height:76px;border-radius:22px;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);font-size:38px}
 #maint h1{margin:0;font-size:1.9rem;line-height:1.15}#maint p{margin:0;color:#c9d6e6;line-height:1.5;font-size:1.0625rem}
 #maint .soon{display:inline-block;background:#F5B731;color:#13233F;font-weight:800;border-radius:999px;padding:10px 20px;text-decoration:none}
-#maint .own{background:none;border:0;color:#8fa3bf;font:inherit;font-size:.8125rem;text-decoration:underline;cursor:pointer;margin-top:18px}</style>
+</style>
 <script>
 /* Until launch the app is closed to everyone except the owner (her two accounts): others see "Stopped for maintenance". */
 (function(){
@@ -21,15 +21,16 @@
       var d=document.createElement("div"); d.id="maint"; d.setAttribute("role","alert");
       d.innerHTML='<div class="w"><div class="logo">Layover <b>Logbook</b></div><div class="ic" aria-hidden="true">🛠️</div>'+
         '<h1>Stopped for maintenance</h1><p>We\u2019re getting Layover Logbook ready for launch. Your data is safe and will be here when we open.</p>'+
-        '<a class="soon" href="/">Coming soon · 01/2027</a><button class="own" type="button" id="maintOwn">Owner sign-in</button></div>';
+        '<a class="soon" href="/">Coming soon · 01/2027</a></div>';
       document.body.appendChild(d);
-      document.getElementById("maintOwn").onclick=function(){ try{ sessionStorage.setItem("lay.ownerLogin","1"); }catch(e){} location.reload(); };
     };
     if(document.body) put(); else document.addEventListener("DOMContentLoaded",put);
   }
   window.__llIsOwner=function(id){ return OWNERS.indexOf(id||uid())>=0; };
   /* called after a sign-in: anyone but the owner goes back to the maintenance screen */
   window.__llGate=function(){ if(!window.__llIsOwner()){ try{ sessionStorage.removeItem("lay.ownerLogin"); }catch(e){} show(); } };
+  /* no sign-in button on the screen: the owner signs in from layoverlogbook.com/app.html?owner */
+  try{ if(/[?&]owner\b/.test(location.search)) sessionStorage.setItem("lay.ownerLogin","1"); }catch(e){}
   var me=uid(), ownerLogin=false; try{ ownerLogin=sessionStorage.getItem("lay.ownerLogin")==="1"; }catch(e){}
   if(window.__llIsOwner(me)) return;
   if(!me&&ownerLogin) return;   /* the owner asked to sign in: show the sign-in screen only */
