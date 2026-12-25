@@ -31,8 +31,9 @@
   window.__llGate=function(){ if(!window.__llIsOwner()){ try{ sessionStorage.removeItem("lay.ownerLogin"); }catch(e){} show(); } };
   /* no sign-in button on the screen: the owner signs in from layoverlogbook.com/app.html?owner */
   try{ if(/[?&]owner\b/.test(location.search)) sessionStorage.setItem("lay.ownerLogin","1"); }catch(e){}
-  var me=uid(), ownerLogin=false; try{ ownerLogin=sessionStorage.getItem("lay.ownerLogin")==="1"; }catch(e){}
-  if(window.__llIsOwner(me)) return;
+  var me=uid(), ownerLogin=false; try{ ownerLogin=sessionStorage.getItem("lay.ownerLogin")==="1"||localStorage.getItem("lay.ownerDevice")==="1"; }catch(e){}
+  /* a phone or computer the owner has used: after signing out, it shows the sign-in screen, not the maintenance screen */
+  if(window.__llIsOwner(me)){ try{ localStorage.setItem("lay.ownerDevice","1"); }catch(e){} return; }
   if(!me&&ownerLogin) return;   /* the owner asked to sign in: show the sign-in screen only */
   show();
 })();
