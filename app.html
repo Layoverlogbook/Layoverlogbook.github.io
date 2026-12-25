@@ -5,7 +5,7 @@
 <style>html.maint,html.maint body{background:#13233F!important;overflow:hidden!important}html.maint body>*:not(#maint){display:none!important}
 #maint{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:28px;background:radial-gradient(120% 80% at 50% 0%,#2a3f66 0%,#13233F 60%);color:#fff;font-family:"Atkinson Hyperlegible",system-ui,sans-serif;text-align:center}
 #maint .w{max-width:440px;display:grid;gap:16px;justify-items:center}
-#maint .logo{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:2.4rem;letter-spacing:.01em}#maint .logo b{color:#F5B731}
+#maint .logo{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:2.4rem;letter-spacing:.01em}#maint .logo b{color:#F5B731}
 #maint .ic{width:76px;height:76px;border-radius:22px;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);font-size:38px}
 #maint h1{margin:0;font-size:1.9rem;line-height:1.15}#maint p{margin:0;color:#c9d6e6;line-height:1.5;font-size:1.0625rem}
 #maint .soon{display:inline-block;background:#F5B731;color:#13233F;font-weight:800;border-radius:999px;padding:10px 20px;text-decoration:none}
@@ -23,6 +23,12 @@
         '<h1>Stopped for maintenance</h1><p>We\u2019re getting Layover Logbook ready for launch. Your data is safe and will be here when we open.</p>'+
         '<a class="soon" href="/">Coming soon · 01/2027</a></div>';
       document.body.appendChild(d);
+      /* The home-screen app keeps its own storage, apart from Safari, and has no address bar for the ?owner link.
+         Hidden way in for the owner: tap the Layover Logbook name 5 times quickly, then sign in. Anyone else who
+         signs in still gets this screen. */
+      var taps=[], lg=d.querySelector(".logo");
+      lg.addEventListener("click",function(){ var t=Date.now(); taps=taps.filter(function(x){ return t-x<3000; }); taps.push(t);
+        if(taps.length>=5){ try{ sessionStorage.setItem("lay.ownerLogin","1"); }catch(e){} location.reload(); } });
     };
     if(document.body) put(); else document.addEventListener("DOMContentLoaded",put);
   }
