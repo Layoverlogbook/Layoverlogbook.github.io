@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- pictures and scripts always load from the site root, even when this page is opened at another address (/app/…) -->
+<base href="/">
 <script>if(/\.github\.io$/.test(location.hostname))location.replace("https://layoverlogbook.com"+location.pathname.replace(/^\/layover/,"")+location.search+location.hash)</script>
 <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
 <script>if(location.protocol==="http:"&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))location.replace("https:"+location.href.slice(5))</script>
@@ -1126,5 +1128,7 @@ routes(); loop();
 if(window.THREE) start(); else window.addEventListener("load",start);
 });
 </script>
+<script>/* with <base href="/">, "#section" links would leave the page; keep them in-page */
+document.addEventListener("click",function(e){ var a=e.target.closest&&e.target.closest('a[href^="#"]'); if(!a) return; var id=a.getAttribute("href").slice(1), t=id?document.getElementById(id):document.body; if(!t) return; e.preventDefault(); t.scrollIntoView({behavior:"smooth"}); if(id) history.replaceState(null,"","#"+id); if(t.focus&&t.tabIndex<0&&id==="main"){ t.tabIndex=-1; t.focus({preventScroll:true}); } });</script>
 </body>
 </html>
