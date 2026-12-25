@@ -9,6 +9,10 @@
 #maint .ic{width:76px;height:76px;border-radius:22px;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);font-size:38px}
 #maint h1{margin:0;font-size:1.9rem;line-height:1.15}#maint p{margin:0;color:#c9d6e6;line-height:1.5;font-size:1.0625rem}
 #maint .soon{display:inline-block;background:#F5B731;color:#13233F;font-weight:800;border-radius:999px;padding:10px 20px;text-decoration:none}
+.swap-where{display:grid;gap:8px;margin-top:4px}
+.swap-opt{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:14px;border-radius:16px;border:1.5px solid var(--line);background:var(--card,#fff);color:var(--ink);font:inherit;cursor:pointer}
+.swap-opt:hover,.swap-opt:focus-visible{border-color:var(--ink)}
+.swap-opt .ic{font-size:1.5rem;flex:none}.swap-opt b{display:block}.swap-opt small{display:block;color:var(--muted);font-size:.8125rem;margin-top:2px}
 </style>
 <script>
 /* Until launch the app is closed to everyone except the owner (her two accounts): others see "Stopped for maintenance". */
@@ -1917,8 +1921,14 @@ body.touring .chat-root{display:none}
     <img id="swapImg" alt="Your swap picture" class="swapimg">
     <label class="field"><span class="label">What are you looking for? (optional)</span><textarea id="swapText" rows="3" maxlength="400" placeholder="e.g. Any layover 15–20 Dec, or a day off"></textarea></label>
     <p class="hint" id="swapMsg" aria-live="polite"></p>
-    <div class="row"><button class="btn" type="button" id="swapPost">Post</button><button class="btn ghost" type="button" id="swapShare">Share anywhere…</button><button class="btn ghost" type="button" id="swapClose">Cancel</button></div>
-    <p class="hint" style="font-size:.8125rem"><b>Post</b> goes to the crew swap group: only crew who joined with an invite code see it. <b>Share anywhere</b> sends the picture to Facebook, WhatsApp, Instagram, Telegram or any app: what you write is printed on the picture with your dates, so it shows even where the app drops the text. Always agree swaps through your airline's official process.</p>
+    <div class="row"><button class="btn" type="button" id="swapGo" aria-expanded="false" aria-controls="swapWhere">Post</button><button class="btn ghost" type="button" id="swapClose">Cancel</button>
+      <button type="button" id="swapPost" hidden>Post</button><button type="button" id="swapShare" hidden>Share</button></div>
+    <div class="swap-where" id="swapWhere" hidden>
+      <p class="label">Where do you want to post it?</p>
+      <button type="button" class="swap-opt" id="swapToGroup"><span class="ic" aria-hidden="true">✈️</span><span><b>Crew swap group</b><small>In Layover Logbook, seen only by crew with an invite code</small></span></button>
+      <button type="button" class="swap-opt" id="swapToApps"><span class="ic" aria-hidden="true">💬</span><span><b>WhatsApp, Facebook, Instagram…</b><small>Any other app or group, with your words printed on the picture</small></span></button>
+    </div>
+    <p class="hint" style="font-size:.8125rem">Always agree swaps through your airline's official process.</p>
   </div>
   <div class="backdrop" id="swapBg" hidden></div>
 
@@ -5790,7 +5800,7 @@ async function openSwap(){
   swapPreview(); $("swapWho").textContent=DB.cloud?"Posting to "+swapName()+" swaps"+(Crew.me?" as "+Crew.me:""):"Share your swap anywhere, or sign in to post it in the crew swap group.";
   $("swapMsg").textContent=""; $("swapSheet").hidden=false; $("swapBg").hidden=false;
 }
-function closeSwap(){ $("swapSheet").hidden=true; $("swapBg").hidden=true; }
+function closeSwap(){ $("swapSheet").hidden=true; $("swapBg").hidden=true; $("swapWhere").hidden=true; $("swapGo").setAttribute("aria-expanded","false"); }
 on("mrSwap","click",openSwap);
 /* ---- Share a swap anywhere (Facebook, WhatsApp, Instagram…): the roster picture with the swap written on top and
    "Made with Layover Logbook · layoverlogbook.com" at the bottom. Facebook and Instagram drop shared text, so the
@@ -5884,13 +5894,17 @@ on("swapShare","click",e=>{
   const a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),1000);
   try{ navigator.clipboard.writeText(msg).then(()=>toast("Picture saved and your words copied. Post them on Facebook or any app."),()=>toast("Picture saved. Post it on Facebook or any app.")); }catch(err){ toast("Picture saved. Post it on Facebook or any app."); }
 }); on("swapClose","click",closeSwap); on("swapBg","click",closeSwap);
+/* one Post button: it asks where — the crew swap group, or WhatsApp, Facebook and any other app */
+on("swapGo","click",()=>{ const w=$("swapWhere"), open=w.hidden; w.hidden=!open; $("swapGo").setAttribute("aria-expanded",String(open)); if(open) w.scrollIntoView({behavior:"smooth",block:"nearest"}); });
+on("swapToGroup","click",()=>{ $("swapWhere").hidden=true; $("swapGo").setAttribute("aria-expanded","false"); $("swapPost").click(); });
+on("swapToApps","click",()=>{ $("swapWhere").hidden=true; $("swapGo").setAttribute("aria-expanded","false"); $("swapShare").click(); });
 on("swapPost","click",async()=>{
   { const c2=swapCanvas($("swapText").value); if(c2) swapBlob=dataBlob(c2.toDataURL("image/jpeg",.9)); }
   if(!DB.cloud){ closeSwap(); toast("Sign in first to post in the swap group."); openAccountScreen("signin"); return; }
   const t=$("swapText").value.trim(), b=$("swapPost");
   if(t.length<3&&$("swapWhat").value==="all") return fieldError("swapText","Say which trips you'd like to swap.");
   if((t.match(/(https?:\/\/|www\.)/gi)||[]).length) return fieldError("swapText","Leave links out of swap posts.");
-  b.disabled=true; b.textContent="Posting…"; $("swapMsg").textContent="";
+  b.disabled=true; b.textContent="Posting…"; $("swapGo").disabled=true; $("swapGo").textContent="Posting…"; $("swapMsg").textContent="";
   const path=DB.cloud.uid+"/"+crypto.randomUUID()+".jpg";
   try{
     const r=await sbStore("POST","crew-photos/"+path,{headers:{"Content-Type":"image/jpeg"},body:swapBlob});
@@ -5901,7 +5915,7 @@ on("swapPost","click",async()=>{
     Crew.scope="swaps"; Crew.swapsAll=false; Crew.key=null;
     showTab("crew"); $("crewScope").querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",x.dataset.scope==="swaps"));
   }catch(err){ $("swapMsg").textContent=err.message; }
-  finally{ b.disabled=false; b.textContent="Post"; }
+  finally{ b.disabled=false; b.textContent="Post"; $("swapGo").disabled=false; $("swapGo").textContent="Post"; }
 });
 
 /* ---------- crew only: join with an invite code, invite colleagues ---------- */
