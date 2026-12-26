@@ -5639,8 +5639,19 @@ async function lookupFlights(){
       const rt=f=>String(j.routes[f]||"").toUpperCase().split("-").filter(Boolean), fsOf=d=>String(d.flights||"").split("/").map(nf).filter(Boolean);
       const joins=(o,b)=>{ const x=rt(o), y=rt(b); return x.length>1&&y.length>1&&x[0]===base&&x[x.length-1]!==base&&y[0]===x[x.length-1]&&y[y.length-1]===base; };
       const used=new Set();
+      /* Two flights home can both join up (Frankfurt: QR70 at 09:15 and QR68 at 15:15). The crew calendar's bar
+         ends on the sign-off day: keep the flight home that signs off on that day (QR68 lands 23:30, signs off
+         after midnight on the 16th, the day the 14-16 Jan bar ends). */
+      const TT=k=>(j.times&&j.times[k])||lookT[k], hOff=(()=>{ try{ return +rules().homeOffset||3; }catch(e){ return 3; } })();
+      const atT=(day,hhmm,o)=>{ const [h,m]=String(hhmm).split(":").map(Number); return Date.parse(day+"T00:00:00Z")+(h*60+m)*60e3-o*36e5; };
+      /* ...and finishes before the next duty reports (QR70 on the 16th would clash with QR41 that night) */
+      const signsOn=(r,bar,before)=>{ const t=TT(r); if(!t||!bar) return null; const prev=new Date(Date.parse(bar)-864e5).toISOString().slice(0,10);
+        return [bar,prev].some(dd=>{ const sign=atT(dd,t.dep,t.depOff)+t.block*60e3+45*60e3; return new Date(sign+hOff*36e5).toISOString().slice(0,10)===bar&&!(before&&sign>before); }); };
+      /* the next duty's take-off (its report time may be an estimate) */
+      const nextRep=i=>{ const n2=ds[i+2]; if(!n2) return 0; const l=n2.legs&&n2.legs[0]; return +new Date(l&&l.depUtc?l.depUtc:n2.reportUtc)||0; };
       ds.forEach((d,i)=>{ if(used.has(i)||d.routeSource==="crew") return; const nx=ds[i+1]; if(!nx||nx.routeSource==="crew") return;
-        const a=fsOf(d), b=fsOf(nx); if(a.length!==1||b.length!==1) return; if(joins(a[0],b[0])){ used.add(i+1); return; }
+        const a=fsOf(d), b=fsOf(nx); if(a.length!==1||b.length!==1) return;
+        if(joins(a[0],b[0])&&!(nx.barDay&&signsOn(b[0],nx.barDay,nextRep(i))===false)){ used.add(i+1); return; }
         /* d already flies home from the trip before it: it isn't the start of a new trip */
         const pv=ds[i-1], pa=pv?fsOf(pv):[]; if(pa.length===1&&joins(pa[0],a[0])) return;
         /* a same-day turnaround read as one flight is not a trip out */
@@ -5650,14 +5661,16 @@ async function lookupFlights(){
         /* only the two halves of one trip code (the next flight's number is within one of this one) */
         if(Math.abs(+mb[2]-n)>1) return;
         const cands=[[n,n+1],[n,n-1],[n+1,n],[n-1,n]].map(([o,r])=>[F(o),F(r)]).filter(([o,r])=>o&&r);
-        fx.push({d,nx,a:a[0],b:b[0],cands}); used.add(i+1); });
+        fx.push({d,nx,a:a[0],b:b[0],cands,before:nextRep(i)}); used.add(i+1); });
       if(fx.length){
         const cand=[...new Set(fx.flatMap(x=>x.cands.flat()))]; cand.forEach(f=>{ if(!j.routes[f]&&lookR[f]) j.routes[f]=lookR[f]; });
-        const ask=cand.filter(f=>!j.routes[f]&&!lookedUp.has(f)).slice(0,30);
+        const ask=cand.filter(f=>(!j.routes[f]||!TT(f))&&!lookedUp.has(f)).slice(0,30);
         if(ask.length){ ask.forEach(f=>lookedUp.add(f)); const r4=await fetch(SB+"/functions/v1/flight-lookup",{method:"POST",headers:{apikey:SBKEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},
           body:JSON.stringify({flights:ask,airline:myAirline()[0],base:myBase(),times:true})}).catch(()=>null); const j4=r4&&r4.ok?await r4.json().catch(()=>null):null;
           if(j4){ Object.assign(j.routes,j4.routes||{}); j.times=Object.assign(j.times||{},j4.times||{}); Object.assign(lookR,j4.routes||{}); Object.assign(lookT,j4.times||{}); } }
-        fx.forEach(x=>{ const pick=x.cands.find(([o,r])=>joins(o,r)); if(!pick) return; const [o,r]=pick;
+        fx.forEach(x=>{ const ok=x.cands.filter(([o,r])=>joins(o,r)); const pick=(x.nx.barDay&&ok.find(([o,r])=>signsOn(r,x.nx.barDay,x.before)))||ok[0]; if(!pick) return; const [o,r]=pick;
+          if(o===x.a&&r===x.b) return;
+          [o,r].forEach(k=>{ if(TT(k)) (j.times=j.times||{})[k]=TT(k); if(!j.routes[k]&&lookR[k]) j.routes[k]=lookR[k]; });
           if(r!==x.b) R.renameFlight(x.b,r,x.nx.reportUtc); if(o!==x.a) R.renameFlight(x.a,o,x.d.reportUtc); });
       }
     }
