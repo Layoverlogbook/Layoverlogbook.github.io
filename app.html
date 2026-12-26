@@ -5563,6 +5563,7 @@ function syncTripsFromRoster(){
 }
 /* Find airports online for flights still shown as guesses (server: flight-lookup, shared cache for every crew member). */
 let lookupBusy=false, lookedUp=new Set(), lookR={}, lookT={}, lookSig="";
+let timesFresh=false;
 async function lookupFlights(){
   const R=window.RosterCheck; if(lookupBusy||!R||!R.result||!DB.cloud||!CLOUD_ON) return;
   const nf=f=>{ const m=String(f||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/); return m?(m[1]||myAirline()[0])+String(+m[2]):""; };
@@ -5570,6 +5571,16 @@ async function lookupFlights(){
   /* every flight still missing airports or times; flights already looked up come from memory, so a second
      read of the roster gets its times too (before, it showed "time ?" everywhere) */
   const all=[...new Set(R.result.duties.filter(d=>d.kind==="FLY"&&((d.routeSource!=="crew"&&(!d.route||(d.estimated||[]).includes("route")))||guessT(d)||!(d.legs&&d.legs.length)||(d.timesSource==="schedule"&&d.barRule!==2&&!d.dayFixed))).flatMap(d=>String(d.flights||"").split("/").map(nf)).filter(Boolean))];
+  /* Once per opening: re-read the shared schedule for every flight already on the roster, so a corrected time
+     (QR68 was saved as 15:00, really 15:15) reaches rosters read before the fix. Times typed by the crew stay. */
+  if(!timesFresh){ timesFresh=true;
+    const known=[...new Set(R.result.duties.filter(d=>d.kind==="FLY"&&d.timesSource!=="crew").flatMap(d=>String(d.flights||"").split("/").map(nf)).filter(Boolean))];
+    if(known.length) try{ const tok0=await validToken(); if(tok0){
+      const r0=await fetch(SB+"/functions/v1/flight-lookup",{method:"POST",headers:{apikey:SBKEY,Authorization:"Bearer "+tok0,"Content-Type":"application/json"},
+        body:JSON.stringify({flights:known.slice(0,120),airline:myAirline()[0],base:myBase(),times:true})});
+      const j0=r0.ok?await r0.json().catch(()=>null):null;
+      if(j0&&j0.times){ Object.assign(lookT,j0.times); Object.assign(lookR,j0.routes||{}); if(R.applyLegTimes) R.applyLegTimes(j0.times); } } }catch(e){}
+  }
   if(!all.length) return;
   const need=all.filter(f=>!lookedUp.has(f)), sig=JSON.stringify(R.result.duties.map(d=>[d.flights,d.reportUtc,d.estimated,d.route]));
   if(!need.length&&sig===lookSig) return;
