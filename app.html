@@ -2045,18 +2045,6 @@ body.touring .chat-root{display:none}
     </div>
     <div id="fgCheck"></div>
     <details class="more">
-      <summary>Save this layover</summary>
-      <p class="hint">Saved layovers count in Rest and Money. Past layover? Change the dates first.</p>
-      <div class="fields">
-        <div class="field"><label class="label" for="trDest">Destination</label><input id="trDest" list="destList" autocomplete="off" placeholder="City or airport code"></div>
-        <div class="field" data-pro><label class="label" for="trAllow">Allowance</label><input id="trAllow" type="number" min="0" step="0.01" placeholder="0.00"></div>
-        <div class="field" data-pro><label class="label" for="trCur">Currency</label><select id="trCur"></select></div>
-        <div class="field prolock allowlock"><span class="label">Allowance <span class="probadge">PRO</span></span><button class="linkbtn proGo" type="button" style="justify-self:start">Track what you keep from each allowance</button></div>
-        <div class="field"><label class="label" for="trDuty">Duty before, hours (optional)</label><input id="trDuty" type="number" min="0" max="24" step="0.25" placeholder="e.g. 9.5"></div>
-      </div>
-      <div class="row" style="align-items:center"><button class="btn" type="button" id="trSave">Save layover</button><span class="hint" id="trMsg" aria-live="polite"></span></div>
-    </details>
-    <details class="more">
       <summary>Rest settings</summary>
       <div class="fields">
         <div class="field"><label class="label" for="rest">Minimum rest (h)</label><input id="rest" type="number" min="0" max="24" step="0.5" value="10"></div>
@@ -2479,6 +2467,19 @@ body.touring .chat-root{display:none}
 
 
   <div data-panel="add" class="panel" data-pro>
+    <div class="card">
+      <div class="cardhead"><h2>Save a layover</h2><span class="hint">Allowance and duty</span></div>
+      <p class="hint" id="trFrom"></p>
+      <div class="fields">
+        <div class="field"><label class="label" for="trDest">Destination</label><input id="trDest" list="destList" autocomplete="off" placeholder="City or airport code"></div>
+        <div class="field" data-pro><label class="label" for="trAllow">Allowance</label><input id="trAllow" type="number" min="0" step="0.01" placeholder="0.00"></div>
+        <div class="field" data-pro><label class="label" for="trCur">Currency</label><select id="trCur"></select></div>
+        <div class="field prolock allowlock"><span class="label">Allowance <span class="probadge">PRO</span></span><button class="linkbtn proGo" type="button" style="justify-self:start">Track what you keep from each allowance</button></div>
+        <div class="field"><label class="label" for="trDuty">Duty before, hours (optional)</label><input id="trDuty" type="number" min="0" max="24" step="0.25" placeholder="e.g. 9.5"></div>
+      </div>
+      <div class="row" style="align-items:center"><button class="btn" type="button" id="trSave">Save layover</button><span class="hint" id="trMsg" aria-live="polite"></span></div>
+      <p class="hint" style="font-size:.8125rem">Uses the times on Today. Saved layovers count in Rest and Money. Past layover? Change the dates on Today first.</p>
+    </div>
     <div class="card">
       <form id="walForm" style="display:grid;gap:12px">
         <div class="fields">
@@ -3020,6 +3021,7 @@ function renderPlanner(){
   const dt=d=>d.toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).replace(",","");
   $("groundH").textContent=total>0?`${dt(arr)} → ${dt(pick)} · ${fmtH(total)} on the ground`:"Enter your arrival and pickup times";
   if(!(total>0)) $("planTimes").open=true;
+  if($("trFrom")) $("trFrom").textContent=total>0?`Layover on Today: ${dt(arr)} → ${dt(pick)}`:"Enter the arrival and pickup times on Today first.";
   if(!(total>0)){$("tl").innerHTML="";$("freeH").textContent="Check times";$("freeRange").textContent="Pickup must be after arrival.";return}
   const free=total-xfer-rest-ready;
   const seg=(cls,h,lab)=>h>0?`<div class="${cls}" style="flex-grow:${h}">${h/total>.12?lab:""}</div>`:"";
