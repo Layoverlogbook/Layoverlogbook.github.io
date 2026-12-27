@@ -479,6 +479,10 @@ details.more summary::before{flex-shrink:0;margin:0 2px 0 3px}
 .legend{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:.8125rem;color:var(--muted)}
 .legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:8px;vertical-align:1px;background:var(--c)}
 .freebox{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.laytimes summary{font-variant-numeric:tabular-nums}
+.laytimes summary::after{content:"Change";margin-left:8px;color:var(--accent);font-weight:700}
+.laytimes[open] summary::after{content:"Done"}
+.laytimes .when{margin-top:12px}
 
 /* quick tiles */
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -2024,20 +2028,34 @@ body.touring .chat-root{display:none}
 
   </div>
 
-  <div class="card">
-    <div class="cardhead"><h2>Your free time</h2><span class="hint">Rest comes first</span></div>
+  <div class="card" id="layCard">
+    <div class="cardhead"><h2>This layover</h2><span class="hint">Rest comes first</span></div>
     <p class="hint" id="planSrc" hidden></p>
-    <div class="when">
-      <label class="whenrow" for="arr"><span class="label">Arrival, local time</span><input id="arr" type="datetime-local"></label>
-      <label class="whenrow" for="pick"><span class="label">Pickup, local time</span><input id="pick" type="datetime-local"></label>
-      <p class="hint" id="groundH"></p>
-    </div>
+    <details class="more laytimes" id="planTimes">
+      <summary><span id="groundH">Enter your arrival and pickup times</span></summary>
+      <div class="when">
+        <label class="whenrow" for="arr"><span class="label">Arrival, local time</span><input id="arr" type="datetime-local"></label>
+        <label class="whenrow" for="pick"><span class="label">Pickup, local time</span><input id="pick" type="datetime-local"></label>
+      </div>
+    </details>
     <div class="timeline" id="tl" aria-hidden="true"></div>
-    <div class="legend"><span style="--c:#7b879a">Transfer and getting ready</span><span style="--c:#3b5683">Rest</span><span style="--c:var(--good)">Free</span></div>
     <div class="freebox">
       <div><div class="label">Free window</div><div class="big" id="freeH">–</div><p class="hint" id="freeRange"></p></div>
       <button class="btn ghost" type="button" data-goto="ideas">Ideas that fit</button>
     </div>
+    <div id="fgCheck"></div>
+    <details class="more">
+      <summary>Save this layover</summary>
+      <p class="hint">Saved layovers count in Rest and Money. Past layover? Change the dates first.</p>
+      <div class="fields">
+        <div class="field"><label class="label" for="trDest">Destination</label><input id="trDest" list="destList" autocomplete="off" placeholder="City or airport code"></div>
+        <div class="field" data-pro><label class="label" for="trAllow">Allowance</label><input id="trAllow" type="number" min="0" step="0.01" placeholder="0.00"></div>
+        <div class="field" data-pro><label class="label" for="trCur">Currency</label><select id="trCur"></select></div>
+        <div class="field prolock allowlock"><span class="label">Allowance <span class="probadge">PRO</span></span><button class="linkbtn proGo" type="button" style="justify-self:start">Track what you keep from each allowance</button></div>
+        <div class="field"><label class="label" for="trDuty">Duty before, hours (optional)</label><input id="trDuty" type="number" min="0" max="24" step="0.25" placeholder="e.g. 9.5"></div>
+      </div>
+      <div class="row" style="align-items:center"><button class="btn" type="button" id="trSave">Save layover</button><span class="hint" id="trMsg" aria-live="polite"></span></div>
+    </details>
     <details class="more">
       <summary>Rest settings</summary>
       <div class="fields">
@@ -2045,25 +2063,6 @@ body.touring .chat-root{display:none}
         <div class="field"><label class="label" for="xfer">Hotel transfer (h)</label><input id="xfer" type="number" min="0" max="4" step="0.25" value="1"></div>
         <div class="field"><label class="label" for="ready">Getting ready (h)</label><input id="ready" type="number" min="0" max="4" step="0.25" value="1.5"></div>
       </div>
-    </details>
-  </div>
-
-  <div class="card">
-    <div class="cardhead"><h2>Fatigue check</h2><span class="hint">Updates as you type</span></div>
-    <div id="fgCheck"></div>
-    <div class="divider"></div>
-    <div class="label">Save this layover</div>
-    <div class="fields">
-      <div class="field"><label class="label" for="trDest">Destination</label><input id="trDest" list="destList" autocomplete="off" placeholder="City or airport code"></div>
-      <div class="field" data-pro><label class="label" for="trAllow">Allowance</label><input id="trAllow" type="number" min="0" step="0.01" placeholder="0.00"></div>
-      <div class="field" data-pro><label class="label" for="trCur">Currency</label><select id="trCur"></select></div>
-      <div class="field prolock allowlock"><span class="label">Allowance <span class="probadge">PRO</span></span><button class="linkbtn proGo" type="button" style="justify-self:start">Track what you keep from each allowance</button></div>
-      <div class="field"><label class="label" for="trDuty">Duty before, hours (optional)</label><input id="trDuty" type="number" min="0" max="24" step="0.25" placeholder="e.g. 9.5"></div>
-    </div>
-    <div class="row" style="align-items:center"><button class="btn" type="button" id="trSave">Save layover</button><span class="hint" id="trMsg" aria-live="polite"></span></div>
-    <details class="more">
-      <summary>How this works</summary>
-      <p class="hint">Save to add it to Rest and Money. Past layover? Change the dates first.</p>
     </details>
   </div>
 
@@ -3008,7 +3007,7 @@ function plannerFromRoster(){
     const need=Math.max(10,Math.ceil((t.duty||0)*2)/2);
     if(p.rid!==t.rid||!(+$("rest").value)){ $("rest").value=need; if(!(+$("xfer").value)) $("xfer").value=1; if(!(+$("ready").value)) $("ready").value=1.5; }
   }
-  if(el){ el.hidden=false; el.innerHTML=`From your roster: <b>${esc(t.code)}</b>, ${esc(t.flights||"")}. Landing ${esc(t.arr.slice(11,16))} → pickup ${esc(t.pick.slice(11,16))} local.${p.manual===t.rid?' <button class="linkbtn" type="button" id="planReset">Use roster times</button>':""}`; }
+  if(el){ el.hidden=false; el.innerHTML=`From your roster: <b>${esc(t.code)}</b> · ${esc(t.flights||"")}${p.manual===t.rid?' <button class="linkbtn" type="button" id="planReset">Use roster times</button>':""}`; }
   return t;
 }
 document.addEventListener("click",e=>{ if(e.target.id!=="planReset") return; const p=store.get("plan",{})||{}; p.manual=null; store.set("plan",p); renderPlanner(); });
@@ -3018,7 +3017,9 @@ function renderPlanner(){
   const rest=+$("rest").value||0, xfer=+$("xfer").value||0, ready=+$("ready").value||0;
   store.set("plan",{arr:$("arr").value,pick:$("pick").value,rest,xfer,ready,rid:lay?lay.rid:null,manual:lay&&prev.manual===lay.rid?lay.rid:null});
   const total=(pick-arr)/3600e3;
-  $("groundH").textContent=total>0?"On the ground for "+fmtH(total):"";
+  const dt=d=>d.toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).replace(",","");
+  $("groundH").textContent=total>0?`${dt(arr)} → ${dt(pick)} · ${fmtH(total)} on the ground`:"Enter your arrival and pickup times";
+  if(!(total>0)) $("planTimes").open=true;
   if(!(total>0)){$("tl").innerHTML="";$("freeH").textContent="Check times";$("freeRange").textContent="Pickup must be after arrival.";return}
   const free=total-xfer-rest-ready;
   const seg=(cls,h,lab)=>h>0?`<div class="${cls}" style="flex-grow:${h}">${h/total>.12?lab:""}</div>`:"";
@@ -3032,8 +3033,6 @@ function renderPlanner(){
   const o={weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false};
   $("freeH").textContent=fmtH(free);
   $("freeRange").textContent=`${fs.toLocaleString("en-GB",o)} → ${fe.toLocaleString("en-GB",o)} local`;
-  const rs=new Date(arr.getTime()+xfer*3600e3), re=new Date(rs.getTime()+rest*3600e3);
-  $("groundH").textContent=`On the ground for ${fmtH(total)}: rest ${fmtH(rest)} (${rs.toLocaleString("en-GB",o)} → ${re.toLocaleString("en-GB",o)}), then ${fmtH(free)} free.`;
   state.len=free<=4?4:free<=8?8:24; syncChips(); renderIdeas();
 }
 
@@ -4557,7 +4556,7 @@ $("trDest").addEventListener("input",renderCheck);
 /* ---------- guided tour ---------- */
 const TOUR=[
   {sel:".pass",tab:"today",t:"Your destination",b:"Local time, home time and what your body clock is telling you. Tap Change at the top right to pick where you are."},
-  {sel:".when",tab:"today",t:"Your free time",b:"Enter your arrival and pickup. Rest is blocked out first, and the green part is your free time."},
+  {sel:"#layCard",tab:"today",t:"This layover",b:"Your landing and pickup come from your roster (tap Change to edit them). Rest is blocked out first, then you see your free time and the fatigue check."},
   {sel:"#fgCheck",tab:"today",t:"Fatigue check",b:"The app compares the time difference with your home base and your time on the ground, scores the fatigue, and checks your rest against flight time rules. Save it to keep your history."},
   {sel:'.tabbar [data-tab="explore"]',tab:"today",t:"Explore",b:"Find food, groceries, pharmacies and sights near your hotel, plus ideas that fit your free time."},
   {sel:'.tabbar [data-tab="crew"]',tab:"today",t:"Crew feed",b:"Photos, videos, places and ratings shared by crew of every airline, in every city. It is private to crew: you join with an invite code from a colleague."},
