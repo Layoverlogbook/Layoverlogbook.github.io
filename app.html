@@ -5279,7 +5279,9 @@ function rosterChecks(){
   return out;
 }
 function drawRosterChecks(){
-  const el2=$("mrWarn"); if(!el2) return; const w=rosterChecks();
+  /* the list of days to check is not shown: it crowded the roster */
+  const el2=$("mrWarn"); if(!el2) return; el2.hidden=true; el2.innerHTML=""; return;
+  const w=rosterChecks();
   el2.hidden=!w.length;
   el2.innerHTML=w.length?`<b>Check ${w.length===1?"this day":"these days"} against your crew app</b><ul>${w.map(x=>`<li><button class="linkbtn" type="button" data-mrjump="${x.k}">${esc(x.t)}</button></li>`).join("")}</ul><span class="hint">Tap a day, then use Day before / Day after or fix the flight number.</span>`:"";
 }
