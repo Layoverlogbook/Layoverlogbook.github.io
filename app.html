@@ -371,6 +371,13 @@ body.touring{overflow:hidden}
 .rulebox b::before{content:"";width:8px;height:8px;border-radius:2px;background:currentColor}
 .rulebox span:last-child{color:var(--muted)}
 #fgCheck{display:grid;gap:12px}
+.fgnow.fgone{display:grid;gap:6px}
+.fgnow.fgone .hint{margin:0}
+.fgrule{margin:2px 0 0;font-weight:700;font-size:.9375rem}
+.fgrule.ok{color:var(--good)}.fgrule.mod{color:var(--mod)}.fgrule.bad{color:var(--bad)}
+.fgweek{font-size:.8125rem}
+.fgmore summary{cursor:pointer;font-size:.8125rem;color:var(--muted)}
+.fgmore p{margin:6px 0 0;font-size:.8125rem}
 .rulebox.ok b{color:var(--good)}.rulebox.mod b{color:var(--mod)}.rulebox.bad b{color:var(--bad)}
 .arealink{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .arealink:hover{text-decoration-color:var(--muted)}
@@ -4532,9 +4539,19 @@ function renderCheck(){
   const wk=scored.filter(s=>s.tr.arrUTC>arrUTC-7*864e5&&s.tr.arrUTC<=arrUTC).reduce((a,s)=>a+s.s,0), wl=weekLvl(wk);
   const why=x.f.length?x.f.join(" · "):"No big time change and plenty of time on the ground";
   const tip={low:"Your body clock should cope well with this one.",mod:"Plan your sleep around home time and keep caffeine early.",high:"Make rest your priority on this layover. If you feel unfit to fly, use your company's fatigue reporting process."}[x.lvl];
-  el.innerHTML=`<div class="fgnow ${x.lvl}"><div><span class="label">${esc(d.name)}, ${fmtShift(x.tr.diff)} vs ${esc(Home.short)}</span><div class="big">${x.s} points<span class="lvl ${x.lvl}">${LVL[x.lvl]}</span></div></div><p class="hint" style="flex:1 1 200px">${esc(why)}. ${tip}</p></div>
-    <div class="rulebox ${rc.v}"><span class="label">Flight time rules (EASA reference)</span><b>${esc(rc.label)}</b><span>${esc(rc.lines.join(" · "))}</span></div>
-    <p class="hint">With the layovers you saved in the 7 days before it: <b>${Math.round(wk*10)/10} points, ${LVL[wl].toLowerCase()} week</b>.${state.trips.length?"":" Save your layovers to include them."}</p>`;
+  /* One card: the score, one line on the rules, one tip and the week. The full rule check folds away. */
+  const rule=rc.v==="ok"?"Within the flight time rules"
+    :!rc.restOk?`Rest ${fmtH(rc.restH)}, minimum is ${rc.minRest}h`
+    :rc.home&&!rc.home.ok?`Only ${rc.home.have} of ${rc.home.need} nights at home before your next trip`
+    :"Body clock unknown at pickup";
+  el.innerHTML=`<div class="fgnow fgone ${x.lvl}">
+    <span class="label">${esc(d.name)}, ${fmtShift(x.tr.diff)} vs ${esc(Home.short)}</span>
+    <div class="big">${x.s} points<span class="lvl ${x.lvl}">${LVL[x.lvl]}</span></div>
+    <p class="fgrule ${rc.v}">${rc.v==="ok"?"✓":"✗"} ${esc(rule)}</p>
+    <p class="hint">${tip}</p>
+    <p class="hint fgweek">${state.trips.length?`Last 7 days: <b>${Math.round(wk*10)/10} points, ${LVL[wl].toLowerCase()}</b>`:"Save your layovers to see your week."}</p>
+    <details class="fgmore"><summary>Rule details (EASA reference)</summary><p class="hint">${esc(rc.lines.join(" · "))}</p></details>
+  </div>`;
 }
 $("trDest").addEventListener("input",renderCheck);
 ["arr","pick","trDuty"].forEach(id=>$(id).addEventListener("input",renderCheck));
