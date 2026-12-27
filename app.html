@@ -43,7 +43,7 @@
   try{ if(/[?&]owner\b/.test(location.search)) sessionStorage.setItem("lay.ownerLogin","1"); }catch(e){}
   var me=uid(), ownerLogin=false; try{ ownerLogin=sessionStorage.getItem("lay.ownerLogin")==="1"||localStorage.getItem("lay.ownerDevice")==="1"; }catch(e){}
   /* a phone or computer the owner has used: after signing out, it shows the sign-in screen, not the maintenance screen */
-  if(window.__llIsOwner(me)){ try{ localStorage.setItem("lay.ownerDevice","1"); }catch(e){} return; }
+  if(window.__llIsOwner(me)){ try{ localStorage.setItem("lay.ownerDevice","1"); localStorage.setItem("lv_me","1"); }catch(e){} return; }
   if(!me&&ownerLogin) return;   /* the owner asked to sign in: show the sign-in screen only */
   show();
 })();
@@ -4138,6 +4138,7 @@ $("oauthBox").addEventListener("click",e=>{
 function finishLogin(session,note){
   Auth.save(session); lsSet("lay.guest",null); $("authPass").value=""; if(!lsGet("lay.bio",null)) lsSet("lay.bioOffer",true);
   if(window.__llGate&&!window.__llIsOwner(session.user&&session.user.id)){ window.__llGate(); return; }
+  if(window.__llIsOwner&&window.__llIsOwner(session.user&&session.user.id)) try{ localStorage.setItem("lv_me","1"); localStorage.setItem("lay.ownerDevice","1"); }catch(e){}
   hideLogin(); if(note) Cloud.welcome=note; authDone&&authDone(session.user);
 }
 

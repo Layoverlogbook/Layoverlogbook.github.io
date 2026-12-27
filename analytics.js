@@ -14,7 +14,10 @@
     // The owner's own visits don't count: a device is marked once she signs in as the owner or opens her private /admin page.
     try {
       if (/(^|\/)admin(\/|\.html|$)/.test(location.pathname) || /[?&](admin|owner)\b/.test(location.search)) localStorage.setItem("lv_me", "1");
-      if (localStorage.getItem("lv_me") === "1") return;
+      // signed in on this phone or computer with either of the owner's two accounts (any page of the site)
+      var me = JSON.parse(localStorage.getItem("lay.session") || "null"), uid = me && me.user && me.user.id;
+      if (uid === "fe7fdf52-55b1-4dac-b2bd-3aafe479b3cf" || uid === "8a3644fa-9a14-47d0-8efe-17fee8c638c9") localStorage.setItem("lv_me", "1");
+      if (localStorage.getItem("lv_me") === "1" || localStorage.getItem("lay.ownerDevice") === "1") return;
     } catch (e) {}
 
     var entry = false;
