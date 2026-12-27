@@ -13,7 +13,7 @@
     if (/bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent)) return;
     // The owner's own visits don't count: a device is marked once she signs in as the owner or opens her private /admin page.
     try {
-      if (/^\/admin(\/|$)/.test(location.pathname)) localStorage.setItem("lv_me", "1");
+      if (/(^|\/)admin(\/|\.html|$)/.test(location.pathname) || /[?&](admin|owner)\b/.test(location.search)) localStorage.setItem("lv_me", "1");
       if (localStorage.getItem("lv_me") === "1") return;
     } catch (e) {}
 
