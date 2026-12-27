@@ -1942,9 +1942,9 @@ body.touring .chat-root{display:none}
     <div class="row"><button class="btn" type="button" id="swapGo" aria-expanded="false" aria-controls="swapWhere">Post</button><button class="btn ghost" type="button" id="swapClose">Cancel</button>
       <button type="button" id="swapPost" hidden>Post</button><button type="button" id="swapShare" hidden>Share</button></div>
     <div class="swap-where" id="swapWhere" hidden>
-      <p class="label">Where do you want to post it?</p>
-      <button type="button" class="swap-opt" id="swapToGroup"><span class="ic" aria-hidden="true">✈️</span><span><b>Crew swap group</b><small>In Layover Logbook, seen only by crew with an invite code</small></span></button>
-      <button type="button" class="swap-opt" id="swapToApps"><span class="ic" aria-hidden="true">💬</span><span><b>WhatsApp, Facebook, Instagram…</b><small>Any other app or group, with your words printed on the picture</small></span></button>
+      <p class="label">Your swap always goes in the swap lounge. Share it anywhere else too?</p>
+      <button type="button" class="swap-opt" id="swapToGroup"><span class="ic" aria-hidden="true">✈️</span><span><b>Swap lounge only</b><small>In Layover Logbook, seen only by crew with an invite code</small></span></button>
+      <button type="button" class="swap-opt" id="swapToApps"><span class="ic" aria-hidden="true">💬</span><span><b>Swap lounge + WhatsApp, Instagram…</b><small>Posted in the swap lounge too, and shared to any other app or group</small></span></button>
     </div>
     <p class="hint" style="font-size:.8125rem">Always agree swaps through your airline's official process.</p>
   </div>
@@ -5954,7 +5954,14 @@ on("swapShare","click",e=>{
 /* one Post button: it asks where — the crew swap group, or WhatsApp, Facebook and any other app */
 on("swapGo","click",()=>{ const w=$("swapWhere"), open=w.hidden; w.hidden=!open; $("swapGo").setAttribute("aria-expanded",String(open)); if(open) w.scrollIntoView({behavior:"smooth",block:"nearest"}); });
 on("swapToGroup","click",()=>{ $("swapWhere").hidden=true; $("swapGo").setAttribute("aria-expanded","false"); $("swapPost").click(); });
-on("swapToApps","click",()=>{ $("swapWhere").hidden=true; $("swapGo").setAttribute("aria-expanded","false"); $("swapShare").click(); });
+/* other apps: the share sheet opens first (it needs the tap), and the swap is posted in the swap lounge at the same time */
+on("swapToApps","click",()=>{
+  $("swapWhere").hidden=true; $("swapGo").setAttribute("aria-expanded","false");
+  const t=$("swapText").value.trim();
+  if(DB.cloud&&t.length<3&&$("swapWhat").value==="all"){ $("swapPost").click(); return; }   /* shows what's missing */
+  $("swapShare").click();
+  if(DB.cloud) $("swapPost").click(); else toast("Sign in to have it posted in the swap lounge too.");
+});
 on("swapPost","click",async()=>{
   { const c2=swapCanvas($("swapText").value); if(c2) swapBlob=dataBlob(c2.toDataURL("image/jpeg",.9)); }
   if(!DB.cloud){ closeSwap(); toast("Sign in first to post in the swap group."); openAccountScreen("signin"); return; }
@@ -5968,7 +5975,7 @@ on("swapPost","click",async()=>{
     if(!r.ok) throw new Error("The upload didn't finish. Check your connection and try again.");
     try{ await rpc("crew_post_add",{p_dest:swapKey(),p_name:swapName(),p_cat:"Swap",p_body:t,p_place:null,p_rating:null,p_photo:path}); }
     catch(err){ sbStore("DELETE","crew-photos/"+path).catch(()=>{}); throw err; }
-    $("swapText").value=""; closeSwap(); toast("Posted to the swap group.");
+    $("swapText").value=""; closeSwap(); toast("Posted in the swap lounge.");
     Crew.swapsAll=false; Crew.key=null; showTab("crew"); crewScopeTo("swaps");
   }catch(err){ $("swapMsg").textContent=err.message; }
   finally{ b.disabled=false; b.textContent="Post"; $("swapGo").disabled=false; $("swapGo").textContent="Post"; }
