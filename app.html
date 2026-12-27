@@ -1636,11 +1636,16 @@ body:not(.locked) .pro-plan .pro-off-txt{display:none}
 .tg-fields input::-webkit-date-and-time-value{text-align:left;margin:0}
 .tg-calwrap{display:grid;gap:12px;min-width:0}
 .tg-calwrap[hidden]{display:none!important}
-#tgPanel{display:grid}
+#tgPanel{display:grid;padding:0;gap:inherit}
+#tgPanel[hidden]{display:none}
 #tgPanel.setup #tgRosterCard{order:-1}
 #tgPanel.setup .tg-hero{order:-2}
 #tgPanel .rc-calhead .label:first-child{flex:1 1 140px}
 #tgPanel .rc-calhead{flex-wrap:wrap;row-gap:8px}
+#tgMatchCard .tg-sub{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+#tgMatchCard .tg-sub h3{margin:0;font-size:1.05rem}
+#tgMatchCard .field input{width:100%;box-sizing:border-box;min-width:0}
+#tgMatchCard .cform input{min-width:0;flex:1 1 auto}
 
 /* ---- crew chat (chat.js) ---- */
 .chat-root{--kb:0px}
@@ -1941,11 +1946,83 @@ body.touring .chat-root{display:none}
   </div>
   <div class="backdrop" id="swapBg" hidden></div>
 
-  <button type="button" class="tg-today" id="tgToday">
-    <span class="tg-today-ico" aria-hidden="true"><i></i><i></i></span>
-    <span class="tg-today-txt"><small>Off together</small><b id="tgTodayT">Off together</b><span id="tgTodayL">Share rosters with crew friends and see which days you're all off.</span></span>
-    <span class="tg-today-go" id="tgTodayGo" aria-hidden="true">›</span>
-  </button>
+  <div class="panel" id="tgPanel">
+    <div class="tg-hero" id="tgHero">
+      <div class="tg-scene" aria-hidden="true">
+        <div class="tg-orbit">
+          <span class="tg-page p1"><b>FRI</b><i>27</i></span>
+          <span class="tg-page p2"><b>SAT</b><i>28</i></span>
+          <span class="tg-page p3"><b>SUN</b><i>29</i></span>
+        </div>
+        <svg class="tg-plane a" viewBox="0 0 24 24"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></svg>
+        <svg class="tg-plane b" viewBox="0 0 24 24"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></svg>
+      </div>
+      <div class="tg-copy">
+        <span class="tg-kick" id="tgKick">Next day off together</span>
+        <div class="flapboard" id="tgFlap" role="img" aria-label=""></div>
+        <p id="tgHeroLine"></p>
+      </div>
+    </div>
+
+    <div class="card" id="tgMatchCard">
+      <div class="cardhead"><h2>Off together</h2><span class="hint" id="tgMonthSum"></span></div>
+      <div class="chips" id="tgPicks" aria-label="Match with" hidden></div>
+      <div class="tg-calwrap" id="tgMatchWrap">
+      <div class="rc-calhead"><span class="label">Everyone free <b class="tg-key full">✦</b> · part of the day <b class="tg-key part"></b></span><div class="row"><button class="btn ghost rc-sm tgPrev" type="button" aria-label="Previous month">‹</button><span class="label tgMonthLbl" style="min-width:104px;text-align:center"></span><button class="btn ghost rc-sm tgNext" type="button" aria-label="Next month">›</button></div></div>
+      <div class="tg-cal" id="tgMatchCal" role="grid"></div>
+      <div class="legend" id="tgLegend"></div>
+      </div>
+      <ul class="list tg-hits" id="tgList"></ul>
+      <div class="tg-sub"><h3>Crew friends</h3><span class="hint" id="tgSync"></span></div>
+      <div class="tg-sign" id="tgSignIn" hidden>
+        <p class="hint">Sign in to share your roster privately with crew friends.</p>
+        <button class="btn" type="button" id="tgSignBtn" style="justify-self:start">Sign in</button>
+      </div>
+      <p class="hint" id="tgNoRoster" hidden>Upload your roster above, and your days off are shared with the crew friends you connect with.</p>
+      <label class="field"><span class="label">Your name, as crew friends know you</span><input id="tgName" maxlength="24" placeholder="e.g. Sam" autocomplete="nickname"></label>
+      <div class="tg-codebox" id="tgCodeBox" hidden>
+        <span class="label">Your private code</span>
+        <div class="tg-code" id="tgCode"></div>
+        <p class="hint">Send it only to crew you want to plan with. When they connect, you both see each other's days.</p>
+        <div class="row"><button class="btn" type="button" id="tgSend">Send my code</button><button class="btn ghost rc-sm" type="button" id="tgNewCode">New code</button><button class="btn ghost rc-sm" type="button" id="tgStop">Stop sharing</button></div>
+      </div>
+      <ul class="list" id="tgCrewList"></ul>
+      <form class="row cform" id="tgAddForm"><input id="tgPaste" placeholder="Friend's code, e.g. K7QM2XPD4A" aria-label="Friend's private code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="200"><button class="btn" type="submit">Connect</button></form>
+      <p class="hint" id="tgAddMsg" role="status"></p>
+      <button class="btn ghost" type="button" id="tgExample" style="justify-self:start">See an example friend</button>
+      <details class="more" style="border:0;padding:0">
+        <summary>How Off together works</summary>
+        <ul class="insights">
+          <li><b>Upload your roster</b> pictures once. The app reads them and works out each day: days with no duty are off, a short duty that ends by 16:00 or starts from 17:00 at home is a part day, nights at an outstation are away.</li>
+          <li><b>Only day types are shared</b>, privately, never flights, routes, times or hotels.</li>
+          <li><b>Send your private code</b> to a crew friend. When they connect, you both see each other's days. Nobody else can.</li>
+          <li><b>✦ days</b> are days everyone picked is off or on leave. Part days mean everyone is free for at least part of the day.</li>
+          <li>Upload next month's roster and your friends see it straight away. Disconnect, change your code or stop sharing at any time.</li>
+        </ul>
+      </details>
+    </div>
+
+    <div class="card" id="tgRosterCard" hidden>
+      <div class="cardhead"><h2>Your roster</h2><span class="hint" id="tgMeSrc"></span></div>
+      <p class="tg-fromtoday" id="tgFromToday" hidden>Using the roster you uploaded on Today. When you upload a new one, your crew friends see the new days straight away. <button class="linkbtn" type="button" id="tgGoToday">Upload a new roster on Today</button></p>
+      <div id="tgUpload">
+      <button type="button" class="rc-drop" id="tgDrop"><b>Upload your roster</b>Screenshots of your monthly roster, up to 4 pictures<div class="rc-thumbs" id="tgThumbs"></div></button>
+      <input type="file" id="tgFile" accept="image/*" multiple hidden>
+      </div>
+      <div class="tg-fields">
+        <label class="field" id="tgMonthField"><span class="label">Roster month</span><input type="month" id="tgMonth"></label>
+      </div>
+      <div class="row" id="tgReadRow"><button class="btn" type="button" id="tgRead" disabled>Read and share my roster</button></div>
+      <p class="hint" id="tgMsg" role="status"></p>
+      <div class="tg-calwrap" id="tgMeWrap">
+      <div class="rc-calhead"><span class="label" id="tgMeOff"></span><div class="row"><button class="btn ghost rc-sm tgPrev" type="button" aria-label="Previous month">‹</button><span class="label tgMonthLbl" style="min-width:104px;text-align:center"></span><button class="btn ghost rc-sm tgNext" type="button" aria-label="Next month">›</button></div></div>
+      <div class="tg-cal" id="tgMeCal"></div>
+      <p class="hint">Read from your roster. To fix a day, edit that duty in Roster check.</p>
+      </div>
+      <p class="note">Only off, duty, away and leave are shared, and only with crew you connect with. No flights, routes, times or hotels.</p>
+    </div>
+
+  </div>
 
   <div class="card">
     <div class="cardhead"><h2>Your free time</h2><span class="hint">Rest comes first</span></div>
@@ -2191,7 +2268,6 @@ body.touring .chat-root{display:none}
     <div class="seg" role="tablist" aria-label="Rest">
       <button type="button" data-sub="layovers" aria-selected="true">Fatigue</button>
       <button type="button" data-sub="roster" aria-selected="false">Roster check</button>
-      <button type="button" data-sub="together" aria-selected="false">Off together</button>
     </div>
     <div class="chips" id="fgPeriod">
       <button class="chip" type="button" data-d="7" aria-pressed="false">Last 7 days</button>
@@ -2369,87 +2445,6 @@ body.touring .chat-root{display:none}
       </div>
       <p class="hint" id="rcEdMsg" role="alert" style="color:var(--bad)"></p>
       <div class="row" style="justify-content:space-between"><button class="btn ghost" type="button" id="rcEdDel">Delete</button><span class="row"><button class="btn ghost" type="button" id="rcEdCancel">Cancel</button><button class="btn" type="button" id="rcEdSave">Save</button></span></div>
-    </div>
-  </div>
-  <div data-panel="together" class="panel" id="tgPanel" hidden>
-    <div class="tg-hero" id="tgHero">
-      <div class="tg-scene" aria-hidden="true">
-        <div class="tg-orbit">
-          <span class="tg-page p1"><b>FRI</b><i>27</i></span>
-          <span class="tg-page p2"><b>SAT</b><i>28</i></span>
-          <span class="tg-page p3"><b>SUN</b><i>29</i></span>
-        </div>
-        <svg class="tg-plane a" viewBox="0 0 24 24"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></svg>
-        <svg class="tg-plane b" viewBox="0 0 24 24"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></svg>
-      </div>
-      <div class="tg-copy">
-        <span class="tg-kick" id="tgKick">Next day off together</span>
-        <div class="flapboard" id="tgFlap" role="img" aria-label=""></div>
-        <p id="tgHeroLine"></p>
-      </div>
-    </div>
-
-    <div class="card" id="tgMatchCard">
-      <div class="cardhead"><h2>Off together</h2><span class="hint" id="tgMonthSum"></span></div>
-      <div class="chips" id="tgPicks" aria-label="Match with" hidden></div>
-      <div class="tg-calwrap" id="tgMatchWrap">
-      <div class="rc-calhead"><span class="label">Everyone free <b class="tg-key full">✦</b> · part of the day <b class="tg-key part"></b></span><div class="row"><button class="btn ghost rc-sm tgPrev" type="button" aria-label="Previous month">‹</button><span class="label tgMonthLbl" style="min-width:104px;text-align:center"></span><button class="btn ghost rc-sm tgNext" type="button" aria-label="Next month">›</button></div></div>
-      <div class="tg-cal" id="tgMatchCal" role="grid"></div>
-      <div class="legend" id="tgLegend"></div>
-      </div>
-      <ul class="list tg-hits" id="tgList"></ul>
-    </div>
-
-    <div class="card" id="tgRosterCard">
-      <div class="cardhead"><h2>Your roster</h2><span class="hint" id="tgMeSrc"></span></div>
-      <div class="tg-sign" id="tgSignIn" hidden>
-        <p class="hint">Sign in to share your roster privately with crew friends.</p>
-        <button class="btn" type="button" id="tgSignBtn" style="justify-self:start">Sign in</button>
-      </div>
-      <p class="tg-fromtoday" id="tgFromToday" hidden>Using the roster you uploaded on Today. When you upload a new one, your crew friends see the new days straight away. <button class="linkbtn" type="button" id="tgGoToday">Upload a new roster on Today</button></p>
-      <div id="tgUpload">
-      <button type="button" class="rc-drop" id="tgDrop"><b>Upload your roster</b>Screenshots of your monthly roster, up to 4 pictures<div class="rc-thumbs" id="tgThumbs"></div></button>
-      <input type="file" id="tgFile" accept="image/*" multiple hidden>
-      </div>
-      <div class="tg-fields">
-        <label class="field"><span class="label">Your name, as crew friends know you</span><input id="tgName" maxlength="24" placeholder="e.g. Sam" autocomplete="nickname"></label>
-        <label class="field" id="tgMonthField"><span class="label">Roster month</span><input type="month" id="tgMonth"></label>
-      </div>
-      <div class="row" id="tgReadRow"><button class="btn" type="button" id="tgRead" disabled>Read and share my roster</button></div>
-      <p class="hint" id="tgMsg" role="status"></p>
-      <div class="tg-calwrap" id="tgMeWrap">
-      <div class="rc-calhead"><span class="label" id="tgMeOff"></span><div class="row"><button class="btn ghost rc-sm tgPrev" type="button" aria-label="Previous month">‹</button><span class="label tgMonthLbl" style="min-width:104px;text-align:center"></span><button class="btn ghost rc-sm tgNext" type="button" aria-label="Next month">›</button></div></div>
-      <div class="tg-cal" id="tgMeCal"></div>
-      <p class="hint">Read from your roster. To fix a day, edit that duty in Roster check.</p>
-      </div>
-      <p class="note">Only off, duty, away and leave are shared, and only with crew you connect with. No flights, routes, times or hotels.</p>
-    </div>
-
-    <div class="card">
-      <div class="cardhead"><h2>Crew friends</h2><span class="hint" id="tgSync"></span></div>
-      <div class="tg-codebox" id="tgCodeBox" hidden>
-        <span class="label">Your private code</span>
-        <div class="tg-code" id="tgCode"></div>
-        <p class="hint">Send it only to crew you want to plan with. When they connect, you both see each other's days.</p>
-        <div class="row"><button class="btn" type="button" id="tgSend">Send my code</button><button class="btn ghost rc-sm" type="button" id="tgNewCode">New code</button><button class="btn ghost rc-sm" type="button" id="tgStop">Stop sharing</button></div>
-      </div>
-      <ul class="list" id="tgCrewList"></ul>
-      <form class="row cform" id="tgAddForm"><input id="tgPaste" placeholder="Friend's code, e.g. K7QM2XPD4A" aria-label="Friend's private code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="200"><button class="btn" type="submit">Connect</button></form>
-      <p class="hint" id="tgAddMsg" role="status"></p>
-      <button class="btn ghost" type="button" id="tgExample" style="justify-self:start">See an example friend</button>
-    </div>
-
-    <div class="card">
-      <details class="more" style="border:0;padding:0">
-        <summary>How Off together works</summary>
-        <ul class="insights">
-          <li><b>Upload your roster</b> pictures once. The app reads them and works out each day: days with no duty are off, a short duty that ends by 16:00 or starts from 17:00 at home is a part day, nights at an outstation are away.</li>
-          <li><b>Only day types are shared</b>, privately, never flights, routes, times or hotels.</li>
-          <li><b>Send your private code</b> to a crew friend. When they connect, you both see each other's days. Nobody else can.</li>
-          <li><b>✦ days</b> are days everyone picked is off or on leave. Part days mean everyone is free for at least part of the day.</li>
-          <li>Upload next month's roster and your friends see it straight away. Disconnect, change your code or stop sharing at any time.</li>
-        </ul>
-      </details>
     </div>
   </div>
 </section>
@@ -2910,7 +2905,7 @@ function setDest(d,auto){
 /* ---------- tabs ---------- */
 /* Five sections in the bottom bar; some have sub-pages chosen with a segmented control */
 const TAB_ALIAS={plan:["today"],near:["explore","nearby"],ideas:["explore","ideas"],pack:["explore","nearby"],
-  tips:["notebook","notes"],lists:["notebook","notes"],journal:["notebook","journal"],fatigue:["rest","layovers"],layovers:["rest","layovers"],roster:["rest","roster"],together:["rest","together"],pro:["pro","add"],
+  tips:["notebook","notes"],lists:["notebook","notes"],journal:["notebook","journal"],fatigue:["rest","layovers"],layovers:["rest","layovers"],roster:["rest","roster"],together:["today"],pro:["pro","add"],
   spending:["pro","summary"],allowance:["pro","summary"],money:["pro","add"]};
 const on=(id,ev,fn)=>{ const el=$(id); if(el) el.addEventListener(ev,fn); };
 function showSub(tab,sub){
@@ -2923,7 +2918,10 @@ function showSub(tab,sub){
   if(sub==="nearby"&&nb.map) setTimeout(()=>nb.map.invalidateSize(),50);
 }
 function showTab(name,sub){
+  const toTg=name==="together";
   if(TAB_ALIAS[name]) [name,sub]=TAB_ALIAS[name];
+  if(name==="today"&&window.LayoverTogether){ LayoverTogether.render(); LayoverTogether.refresh(); }
+  if(toTg) setTimeout(()=>{ const t=$("tgPanel"); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); },150);
   document.querySelectorAll(".tabbar button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===name));
   document.querySelectorAll("section.panel[id^='tab-']").forEach(p=>p.hidden=p.id!=="tab-"+name);
   if(sub) showSub(name,sub);
@@ -4564,7 +4562,7 @@ const TOUR=[
   {sel:'.tabbar [data-tab="explore"]',tab:"today",t:"Explore",b:"Find food, groceries, pharmacies and sights near your hotel, plus ideas that fit your free time."},
   {sel:'.tabbar [data-tab="crew"]',tab:"today",t:"Crew feed",b:"Photos, videos, places and ratings shared by crew of every airline, in every city. It is private to crew: you join with an invite code from a colleague."},
   {sel:'.tabbar [data-tab="news"]',tab:"today",t:"News",b:"Airline news for every airline, filtered to yours, and crew talk about it."},
-  {sel:'.tabbar [data-tab="rest"]',tab:"today",t:"Rest",b:"Your fatigue trip by trip, Roster check to read your roster and check it against flight time rules, and Off together to find days off with crew friends. Notebook holds your journal, notes and account, and can replay this tour."},
+  {sel:'.tabbar [data-tab="rest"]',tab:"today",t:"Rest",b:"Your fatigue trip by trip, Roster check to read your roster and check it against flight time rules. Off together, on Today, finds days off with crew friends. Notebook holds your journal, notes and account, and can replay this tour."},
   {sel:'.tabbar [data-tab="pro"]',tab:"today",t:"Pro",b:"Money lives here: record spending in any currency and see how much of each allowance you keep. Pro also unlocks the full crew feed and Connect your AI."}
 ];
 let tourI=-1;
