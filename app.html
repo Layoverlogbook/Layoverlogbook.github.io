@@ -2073,7 +2073,7 @@ body.touring .chat-root{display:none}
 <section class="panel" id="tab-crew" hidden>
   <div class="pagehead">
     <h1>Crew feed</h1>
-    <div class="seg" id="crewScope" role="tablist" aria-label="Which posts" hidden>
+    <div class="seg" id="crewScope" role="tablist" aria-label="Which posts" hidden style="display:none">
       <button type="button" data-scope="here" aria-selected="true"><span class="dn">London</span></button>
       <button type="button" data-scope="all" aria-selected="false">Everywhere</button>
       <button type="button" data-scope="following" aria-selected="false">Following</button>
@@ -4715,16 +4715,24 @@ on("proSheet","click",async e=>{
 });
 
 /* ---------- crew feed (Crew tab): posts, photos, likes, comments ---------- */
-const Crew={meAv:lsGet("lay.meAv",null),dealsAll:false,scope:"here",key:null,posts:null,full:true,total:0,me:null,member:null,photo:null,photoUrl:"",video:null,rating:0,busy:false};
+const Crew={meAv:lsGet("lay.meAv",null),dealsAll:false,scope:"mix",key:null,posts:null,full:true,total:0,me:null,member:null,photo:null,photoUrl:"",video:null,rating:0,busy:false};
 const VIDEO_MAX=25*1024*1024, VIDEO_SECS=60;
 const isVideo=p=>/\.(mp4|mov)$/i.test(p||"");
 const posterOf=p=>String(p).replace(/\.(mp4|mov)$/i,".jpg");
 const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.200A4.3 4.3 0 0 1 12 7.600a4.3 4.3 0 0 1 7.5 2.700c0 5.600-7.5 10.200-7.5 10.200z"/></svg>';
 const BUBBLE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5a2 2 0 0 1-2-2z"/></svg>';
 function crewVisible(){ const s=$("tab-crew"); return !!s&&!s.hidden; }
-const crewKey=()=>Crew.scope==="swaps"?"~swaps:"+(Crew.swapsAll?"*":swapKey()):Crew.scope==="all"?"*":Crew.scope==="following"?"@following":Crew.scope==="news"?"#news":Crew.scope==="deals"?"$deals:"+(Crew.dealsAll?"*":destKey()):destKey();
+const crewKey=()=>Crew.scope==="mix"?"*mix":Crew.scope==="swaps"?"~swaps:"+(Crew.swapsAll?"*":swapKey()):Crew.scope==="all"?"*":Crew.scope==="following"?"@following":Crew.scope==="news"?"#news":Crew.scope==="deals"?"$deals:"+(Crew.dealsAll?"*":destKey()):destKey();
 /* Which posts to load for the chosen tab: this city, everywhere, people I follow, or deals */
 function crewFetch(before){
+  /* One feed with everything: posts from every city (tips, photos, deals, people you follow) and roster swaps */
+  if(Crew.scope==="mix") return Promise.all([rpc("crew_feed",{p_dest:null,p_before:before}),rpc("crew_feed_view",{p_mode:"swaps",p_dest:null,p_before:before}).catch(()=>null)]).then(([a,w])=>{
+    if(!a||a.member===false||!w) return a;
+    /* a list that may have more after its last post sets where this page stops, so "Show older posts" never skips any */
+    let cut=0; [a.posts||[],w.posts||[]].forEach(l=>{ if(l.length>=10) cut=Math.max(cut,l[l.length-1].id); });
+    const seen=new Set(), posts=[...(a.posts||[]),...(w.posts||[])].filter(x=>x.id>=cut&&!seen.has(x.id)&&seen.add(x.id)).sort((x,y)=>y.id-x.id);
+    return {...a,posts,total:(a.total||0)+(w.total||0)};
+  });
   if(Crew.scope==="following") return rpc("crew_feed_view",{p_mode:"following",p_dest:null,p_before:before});
   if(Crew.scope==="swaps") return rpc("crew_feed_view",{p_mode:"swaps",p_dest:Crew.swapsAll?null:swapKey(),p_before:before});
   if(Crew.scope==="deals") return rpc("crew_feed_view",{p_mode:"deals",p_dest:Crew.dealsAll?null:destKey(),p_before:before});
@@ -4895,10 +4903,10 @@ const PICKS=[
 ];
 const pickDay=()=>Math.floor(Date.now()/864e5);
 function picksFor(){
-  if(Crew.scope!=="here"&&Crew.scope!=="all") return [];
+  if(Crew.scope!=="here"&&Crew.scope!=="all"&&Crew.scope!=="mix") return [];
   const code=state.dest.code, d=pickDay();
   const others=PICKS.filter(x=>x.c!==code).map(x=>[hue(x.c+d),x]).sort((a,b)=>a[0]-b[0]).map(y=>y[1]);
-  return Crew.scope==="here"?[...PICKS.filter(x=>x.c===code),...others.slice(0,4)]:others.slice(0,10);
+  return Crew.scope==="here"||Crew.scope==="mix"?[...PICKS.filter(x=>x.c===code),...others.slice(0,4)]:others.slice(0,10);
 }
 function pickHTML(x){
   return `<article class="post pick" aria-label="Layover Logbook pick: ${esc(x.p)}, ${esc(x.n)}">
@@ -4933,12 +4941,13 @@ function mixPicks(html){
 function drawCrew(){
   const f=$("crewFeed");
   if(!Crew.posts){ f.innerHTML='<div class="post skel"></div><div class="post skel"></div>'; $("crewMore").hidden=true; $("crewLoad").hidden=true; return; }
-  const bar=Crew.scope==="swaps"?`<div class="dealbar"><span class="hint">${Crew.swapsAll?"Swaps from every airline and base":"Swaps for "+esc(swapName())}</span><span class="row"><button class="btn ghost" type="button" data-swapsall>${Crew.swapsAll?"Only "+esc(swapName()):"Every airline"}</button><button class="btn" type="button" data-swapgo>Post my roster</button></span></div>`
-    :Crew.scope!=="deals"?"":`<div class="dealbar"><span class="hint">${Crew.dealsAll?"Deals in every city":"Deals in "+esc(state.dest.name)}</span><span class="row"><button class="btn ghost" type="button" data-dealsall>${Crew.dealsAll?"Only "+esc(state.dest.name):"Every city"}</button><button class="btn" type="button" data-sharedeal>Share a deal</button></span></div>`;
+  const bar=Crew.scope==="swaps"?`<div class="dealbar"><span class="hint">${Crew.swapsAll?"Swaps from every airline and base":"Swaps for "+esc(swapName())}</span><span class="row"><button class="btn ghost" type="button" data-backall>All posts</button><button class="btn ghost" type="button" data-swapsall>${Crew.swapsAll?"Only "+esc(swapName()):"Every airline"}</button><button class="btn" type="button" data-swapgo>Post my roster</button></span></div>`
+    :Crew.scope!=="deals"?"":`<div class="dealbar"><span class="hint">${Crew.dealsAll?"Deals in every city":"Deals in "+esc(state.dest.name)}</span><span class="row"><button class="btn ghost" type="button" data-backall>All posts</button><button class="btn ghost" type="button" data-dealsall>${Crew.dealsAll?"Only "+esc(state.dest.name):"Every city"}</button><button class="btn" type="button" data-sharedeal>Share a deal</button></span></div>`;
   const empty=Crew.scope==="swaps"?`<div class="card"><h2>No swaps ${Crew.swapsAll?"yet":"for "+esc(swapName())+" yet"}</h2><p class="hint">Upload your roster on Today, then post its picture here with the trips you'd like to swap.</p></div>`
     :Crew.scope==="news"?`<div class="card"><h2>No crew talk yet</h2><p class="hint">Tap Discuss on a headline, or share airline news you heard about.</p></div>`
     :Crew.scope==="following"?`<div class="card"><h2>Follow crew you like</h2><p class="hint">Tap a name or photo on any post to see their profile and follow them. Their posts from every city show up here.</p></div>`
     :Crew.scope==="deals"?`<div class="card"><h2>No crew deals ${Crew.dealsAll?"yet":"in "+esc(state.dest.name)+" yet"}</h2><p class="hint">Know a place that gives crew a discount? Share it, and help the next crew save.</p></div>`
+    :Crew.scope==="mix"?`<div class="card"><h2>Nothing shared yet</h2><p class="hint">Be the first to share a tip, a photo or a deal from ${esc(state.dest.name)}.</p></div>`
     :`<div class="card"><h2>Nothing ${Crew.scope==="all"?"shared":"from "+esc(state.dest.name)} yet</h2><p class="hint">Be the first to share a tip or a photo from here.</p></div>`;
   const real=Crew.posts.map(postHTML).filter(Boolean);
   f.innerHTML=bar+(real.length?"":empty)+mixPicks(real);
@@ -4963,7 +4972,7 @@ async function drawStories(){
 on("crewStories","click",e=>{
   const p=e.target.closest("[data-prof]"); if(p){ openProfile(p.dataset.prof); return; }
   if(e.target.closest("[data-compose]")){ openComposer(); return; }
-  if(e.target.closest("[data-deals]")){ const b=$("crewScope").querySelector('[data-scope="deals"]'); if(b) b.click(); }
+  if(e.target.closest("[data-deals]")){ Crew.scope="deals"; renderCrew(); }
 });
 function openComposer(){ Crew.compose=true; crewChrome(); setTimeout(()=>{ $("crewForm").scrollIntoView({behavior:"smooth",block:"start"}); $("crewText").focus(); },60); }
 on("crewOpen","click",openComposer);
@@ -5937,8 +5946,7 @@ on("swapPost","click",async()=>{
     try{ await rpc("crew_post_add",{p_dest:swapKey(),p_name:swapName(),p_cat:"Swap",p_body:t,p_place:null,p_rating:null,p_photo:path}); }
     catch(err){ sbStore("DELETE","crew-photos/"+path).catch(()=>{}); throw err; }
     $("swapText").value=""; closeSwap(); toast("Posted to the swap group.");
-    Crew.scope="swaps"; Crew.swapsAll=false; Crew.key=null;
-    showTab("crew"); $("crewScope").querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",x.dataset.scope==="swaps"));
+    Crew.scope="mix"; Crew.key=null; showTab("crew");
   }catch(err){ $("swapMsg").textContent=err.message; }
   finally{ b.disabled=false; b.textContent="Post"; $("swapGo").disabled=false; $("swapGo").textContent="Post"; }
 });
@@ -6081,6 +6089,7 @@ async function sharePost(x){
 }
 on("crewFeed","click",async e=>{
   if(e.target.closest("#crewRetry")){ renderCrew(true); return; }
+  if(e.target.closest("[data-backall]")){ Crew.scope="mix"; renderCrew(); return; }
   if(e.target.closest("[data-dealsall]")){ Crew.dealsAll=!Crew.dealsAll; renderCrew(); return; }
   if(e.target.closest("[data-swapsall]")){ Crew.swapsAll=!Crew.swapsAll; renderCrew(); return; }
   if(e.target.closest("[data-swapgo]")){ openSwap(); return; }
