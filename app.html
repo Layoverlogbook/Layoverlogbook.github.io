@@ -677,6 +677,8 @@ a.btn{text-decoration:none}
 .story .me i{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:#E2589F;color:#fff;font-style:normal;font-weight:800;display:grid;place-items:center;border:3px solid var(--bg);line-height:1}
 .story.dealstory .ring{background:linear-gradient(45deg,#F28C38,#FFC56B)}
 .story.dealstory .pav{background:#BF3F0A}
+.story.swapstory .ring{background:linear-gradient(45deg,#2E6BD9,#7FB2FF)}
+.story.swapstory .pav{background:#1F3F86;font-size:1.25em}
 .cpill{display:flex;align-items:center;gap:10px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 6px;color:var(--muted);font:inherit;text-align:left;box-shadow:var(--shadow);cursor:pointer}
 .prolock.allowlock{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;background:var(--accent-soft)}
 .mr-now{display:grid;gap:4px;padding:12px 14px;border-radius:14px;background:var(--accent-soft)}
@@ -2073,12 +2075,9 @@ body.touring .chat-root{display:none}
 <section class="panel" id="tab-crew" hidden>
   <div class="pagehead">
     <h1>Crew feed</h1>
-    <div class="seg" id="crewScope" role="tablist" aria-label="Which posts" hidden style="display:none">
+    <div class="seg" id="crewScope" role="tablist" aria-label="Which posts" hidden>
       <button type="button" data-scope="here" aria-selected="true"><span class="dn">London</span></button>
       <button type="button" data-scope="all" aria-selected="false">Everywhere</button>
-      <button type="button" data-scope="following" aria-selected="false">Following</button>
-      <button type="button" data-scope="deals" aria-selected="false">Deals</button>
-      <button type="button" data-scope="swaps" aria-selected="false">Swaps</button>
     </div>
   </div>
   <div class="card guesthero" id="crewGuest" hidden>
@@ -4715,7 +4714,7 @@ on("proSheet","click",async e=>{
 });
 
 /* ---------- crew feed (Crew tab): posts, photos, likes, comments ---------- */
-const Crew={meAv:lsGet("lay.meAv",null),dealsAll:false,scope:"mix",key:null,posts:null,full:true,total:0,me:null,member:null,photo:null,photoUrl:"",video:null,rating:0,busy:false};
+const Crew={meAv:lsGet("lay.meAv",null),dealsAll:false,scope:"here",base:"here",key:null,posts:null,full:true,total:0,me:null,member:null,photo:null,photoUrl:"",video:null,rating:0,busy:false};
 const VIDEO_MAX=25*1024*1024, VIDEO_SECS=60;
 const isVideo=p=>/\.(mp4|mov)$/i.test(p||"");
 const posterOf=p=>String(p).replace(/\.(mp4|mov)$/i,".jpg");
@@ -4941,8 +4940,8 @@ function mixPicks(html){
 function drawCrew(){
   const f=$("crewFeed");
   if(!Crew.posts){ f.innerHTML='<div class="post skel"></div><div class="post skel"></div>'; $("crewMore").hidden=true; $("crewLoad").hidden=true; return; }
-  const bar=Crew.scope==="swaps"?`<div class="dealbar"><span class="hint">${Crew.swapsAll?"Swaps from every airline and base":"Swaps for "+esc(swapName())}</span><span class="row"><button class="btn ghost" type="button" data-backall>All posts</button><button class="btn ghost" type="button" data-swapsall>${Crew.swapsAll?"Only "+esc(swapName()):"Every airline"}</button><button class="btn" type="button" data-swapgo>Post my roster</button></span></div>`
-    :Crew.scope!=="deals"?"":`<div class="dealbar"><span class="hint">${Crew.dealsAll?"Deals in every city":"Deals in "+esc(state.dest.name)}</span><span class="row"><button class="btn ghost" type="button" data-backall>All posts</button><button class="btn ghost" type="button" data-dealsall>${Crew.dealsAll?"Only "+esc(state.dest.name):"Every city"}</button><button class="btn" type="button" data-sharedeal>Share a deal</button></span></div>`;
+  const bar=Crew.scope==="swaps"?`<div class="dealbar"><span class="hint"><b>Swap lounge</b> · ${Crew.swapsAll?"swaps from every airline and base":"swaps for "+esc(swapName())}</span><span class="row"><button class="btn ghost" type="button" data-backall>Back to feed</button><button class="btn ghost" type="button" data-swapsall>${Crew.swapsAll?"Only "+esc(swapName()):"Every airline"}</button><button class="btn" type="button" data-swapgo>Post my roster</button></span></div>`
+    :Crew.scope!=="deals"?"":`<div class="dealbar"><span class="hint">${Crew.dealsAll?"Deals in every city":"Deals in "+esc(state.dest.name)}</span><span class="row"><button class="btn ghost" type="button" data-backall>Back to feed</button><button class="btn ghost" type="button" data-dealsall>${Crew.dealsAll?"Only "+esc(state.dest.name):"Every city"}</button><button class="btn" type="button" data-sharedeal>Share a deal</button></span></div>`;
   const empty=Crew.scope==="swaps"?`<div class="card"><h2>No swaps ${Crew.swapsAll?"yet":"for "+esc(swapName())+" yet"}</h2><p class="hint">Upload your roster on Today, then post its picture here with the trips you'd like to swap.</p></div>`
     :Crew.scope==="news"?`<div class="card"><h2>No crew talk yet</h2><p class="hint">Tap Discuss on a headline, or share airline news you heard about.</p></div>`
     :Crew.scope==="following"?`<div class="card"><h2>Follow crew you like</h2><p class="hint">Tap a name or photo on any post to see their profile and follow them. Their posts from every city show up here.</p></div>`
@@ -4965,6 +4964,7 @@ async function drawStories(){
   (Crew.follows||[]).forEach(f=>{ if(!seen.has(f.name.toLowerCase())){ seen.add(f.name.toLowerCase()); names.push([f.name,true,f.av]); } });
   (Crew.posts||[]).forEach(p=>{ if(names.length<20&&p.name&&p.name!=="Crew member"&&!seen.has(p.name.toLowerCase())){ seen.add(p.name.toLowerCase()); names.push([p.name,false,p.av]); } });
   box.innerHTML=`<button type="button" class="story" data-compose><span class="ring seen"><span class="me">${pav(Crew.me,Crew.meAv)}<i>+</i></span></span><span class="nm">Your post</span></button>`
+    +`<button type="button" class="story swapstory" data-swaps><span class="ring"><span class="pav">⇄</span></span><span class="nm">Swap lounge</span></button>`
     +`<button type="button" class="story dealstory" data-deals><span class="ring"><span class="pav" style="--h:20">%</span></span><span class="nm">Crew deals</span></button>`
     +names.map(([n,f,av])=>`<button type="button" class="story" data-prof="${esc(n)}"><span class="ring${f?"":" seen"}">${pav(n,av)}</span><span class="nm">${esc(n)}</span></button>`).join("");
   box.hidden=false; loadImgs(box);
@@ -4972,7 +4972,8 @@ async function drawStories(){
 on("crewStories","click",e=>{
   const p=e.target.closest("[data-prof]"); if(p){ openProfile(p.dataset.prof); return; }
   if(e.target.closest("[data-compose]")){ openComposer(); return; }
-  if(e.target.closest("[data-deals]")){ Crew.scope="deals"; renderCrew(); }
+  if(e.target.closest("[data-deals]")){ crewScopeTo("deals"); return; }
+  if(e.target.closest("[data-swaps]")){ crewScopeTo("swaps"); }
 });
 function openComposer(){ Crew.compose=true; crewChrome(); setTimeout(()=>{ $("crewForm").scrollIntoView({behavior:"smooth",block:"start"}); $("crewText").focus(); },60); }
 on("crewOpen","click",openComposer);
@@ -5012,8 +5013,14 @@ async function renderCrew(force){
 }
 on("crewScope","click",e=>{
   const b=e.target.closest("[data-scope]"); if(!b) return;
-  Crew.scope=b.dataset.scope; $("crewScope").querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",x===b)); renderCrew();
+  crewScopeTo(b.dataset.scope);
 });
+/* The feed shows this city or everywhere (no swaps); deals and the swap lounge open from the circles at the top */
+function crewScopeTo(sc){
+  Crew.scope=sc; if(sc==="here"||sc==="all") Crew.base=sc;
+  $("crewScope").querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",x.dataset.scope===sc));
+  renderCrew();
+}
 on("crewJoin","click",()=>openAccountScreen("signup"));
 /* ---------- airline news: headlines from aviation news sites (server function airline-news), plus crew talk ---------- */
 const NEWS_AIRLINES=[["","All airlines"],["QR","Qatar Airways"],["EK","Emirates"],["EY","Etihad"],["SV","Saudia"],["FZ","flydubai"],["G9","Air Arabia"],
@@ -5946,7 +5953,7 @@ on("swapPost","click",async()=>{
     try{ await rpc("crew_post_add",{p_dest:swapKey(),p_name:swapName(),p_cat:"Swap",p_body:t,p_place:null,p_rating:null,p_photo:path}); }
     catch(err){ sbStore("DELETE","crew-photos/"+path).catch(()=>{}); throw err; }
     $("swapText").value=""; closeSwap(); toast("Posted to the swap group.");
-    Crew.scope="mix"; Crew.key=null; showTab("crew");
+    Crew.swapsAll=false; Crew.key=null; showTab("crew"); crewScopeTo("swaps");
   }catch(err){ $("swapMsg").textContent=err.message; }
   finally{ b.disabled=false; b.textContent="Post"; $("swapGo").disabled=false; $("swapGo").textContent="Post"; }
 });
@@ -6089,7 +6096,7 @@ async function sharePost(x){
 }
 on("crewFeed","click",async e=>{
   if(e.target.closest("#crewRetry")){ renderCrew(true); return; }
-  if(e.target.closest("[data-backall]")){ Crew.scope="mix"; renderCrew(); return; }
+  if(e.target.closest("[data-backall]")){ crewScopeTo(Crew.base); return; }
   if(e.target.closest("[data-dealsall]")){ Crew.dealsAll=!Crew.dealsAll; renderCrew(); return; }
   if(e.target.closest("[data-swapsall]")){ Crew.swapsAll=!Crew.swapsAll; renderCrew(); return; }
   if(e.target.closest("[data-swapgo]")){ openSwap(); return; }
