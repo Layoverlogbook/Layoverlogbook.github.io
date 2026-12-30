@@ -603,6 +603,8 @@ body.locked [data-pro]:not([hidden])::after{content:"PRO";position:absolute;top:
 body.locked [data-pro] [data-pro]::after{content:none}
 body.locked [data-pro] :is(input,select,textarea){cursor:pointer;caret-color:transparent}
 body:not(.locked) .prolock{display:none!important}
+/* everything is free: no PRO labels, no plan box */
+.probadge,#planBox,#proSheet,#proBackdrop{display:none!important}
 .prolock{border-style:dashed;background:var(--accent-soft)}
 .probadge{font-family:var(--mono);font-size:.6875rem;font-weight:600;letter-spacing:.06em;background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:2px 6px;vertical-align:middle}
 a.btn{text-decoration:none}
@@ -1615,7 +1617,7 @@ main .guesthero h2{color:#fff}
 main .guesthero .hint{color:#D9E2EE}
 
 /* ---- Pro tab ---- */
-.tabbar .tab-pro svg{stroke:#C98A00}
+
 .tabbar .tab-pro[aria-selected="true"] svg{background:linear-gradient(160deg,#F0B429,#C98A00);stroke:#13233F;box-shadow:0 8px 16px -8px #C98A00}
 .tabbar .tab-pro{color:color-mix(in srgb,#C98A00 70%,var(--ink))}
 @media (max-width:430px){.tabbar button{font-size:.6875rem;padding-inline:0}.tabbar svg{width:42px;padding-inline:9px}}
@@ -2439,11 +2441,10 @@ body.touring .chat-root{display:none}
 <!-- ===================== PRO ===================== -->
 <section class="panel" id="tab-pro" hidden>
   <div class="pagehead">
-    <h1>Pro <span class="probadge">PRO</span></h1>
-    <div class="seg" role="tablist" aria-label="Pro">
+    <h1>Money</h1>
+    <div class="seg" role="tablist" aria-label="Money">
       <button type="button" data-sub="add" aria-selected="true">Spending</button>
       <button type="button" data-sub="summary" aria-selected="false">Summary</button>
-      <button type="button" data-sub="all" aria-selected="false">Your plan</button>
     </div>
     <div class="chips" id="spPeriod" data-pro hidden>
       <button class="chip" type="button" data-p="week" aria-pressed="false">This week</button>
@@ -2531,18 +2532,6 @@ body.touring .chat-root{display:none}
       <ul class="list" id="spList"></ul>
       <div class="row" data-pro><button class="btn ghost" type="button" id="spExport">Export to Excel (CSV)</button></div>
       <p class="hint" id="spNote"></p>
-    </div>
-  </div>
-  <div data-panel="all" class="panel" hidden>
-    <div class="card pro-plan" id="proPlanCard">
-      <div class="cardhead"><h2>Your plan</h2><span class="probadge">PRO</span></div>
-      <p class="hint pro-on-txt">Everything below is unlocked. Thank you for supporting Layover Logbook.</p>
-      <p class="hint pro-off-txt">One subscription unlocks all of this. Core features stay free.</p>
-      <button class="btn proGo pro-off-txt" type="button" style="justify-self:start">Unlock with Pro</button>
-    </div>
-    <div class="pro-grid">
-      <button type="button" class="pro-tile" data-pro-go="pro|summary" style="--tc:#C98A00"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10h17"/><circle cx="16.5" cy="14.5" r="1.2"/></svg><b>Money</b><span>Spending, allowance kept, Excel export</span></button>
-      <button type="button" class="pro-tile" data-pro-go="crew" style="--tc:#8A4FD8"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.4-3 2.6-4.8 5.5-4.8s5.1 1.8 5.5 4.8"/><circle cx="16.8" cy="9.8" r="2.5"/><path d="M16.5 14.3c2.2.1 3.7 1.6 4 4.2"/></svg><b>Full crew feed</b><span>Every post, every city</span></button>
     </div>
   </div>
 </section>
@@ -2685,7 +2674,7 @@ body.touring .chat-root{display:none}
     <button type="button" data-tab="crew" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.4-3 2.6-4.8 5.5-4.8s5.100 1.800 5.500 4.800"/><circle cx="16.800" cy="9.800" r="2.500"/><path d="M16.500 14.300c2.200.1 3.700 1.600 4 4.200"/></svg>Crew</button>
     <button type="button" data-tab="news" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11.5v15H6.5A1.5 1.5 0 0 1 5 18z"/><path d="M16.5 8.5H19v9.5a1.5 1.5 0 0 1-3 0"/><path d="M8 8h5.5M8 11.5h5.5M8 15h3.5"/></svg>News</button>
     <button type="button" data-tab="rest" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/></svg>Rest</button>
-    <button type="button" data-tab="pro" aria-selected="false" class="tab-pro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.5L3 7.5l5 4 4-6.5 4 6.5 5-4-1 10z"/><path d="M5 20.5h14"/></svg>Pro</button>
+    <button type="button" data-tab="pro" aria-selected="false" class="tab-pro"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10h17"/><circle cx="16.5" cy="14.5" r="1.2"/></svg>Money</button>
     <button type="button" data-tab="notebook" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M9.5 8h5.5M9.5 11.5h5.5"/></svg>Notebook</button>
   </div>
 </nav>
@@ -4564,7 +4553,7 @@ const TOUR=[
   {sel:'.tabbar [data-tab="crew"]',tab:"today",t:"Crew feed",b:"Photos, videos, places and ratings shared by crew of every airline, in every city. It is private to crew: you join with an invite code from a colleague."},
   {sel:'.tabbar [data-tab="news"]',tab:"today",t:"News",b:"Airline news for every airline, filtered to yours, and crew talk about it."},
   {sel:'.tabbar [data-tab="rest"]',tab:"today",t:"Rest",b:"Your fatigue trip by trip, Roster check to read your roster and check it against flight time rules. Off together, on Today, finds days off with crew friends. Notebook holds your journal, notes and account, and can replay this tour."},
-  {sel:'.tabbar [data-tab="pro"]',tab:"today",t:"Pro",b:"Money lives here: record spending in any currency and see how much of each allowance you keep. Pro also unlocks the full crew feed and Connect your AI."}
+  {sel:'.tabbar [data-tab="pro"]',tab:"today",t:"Money",b:"Record spending in any currency, save your layovers with their allowance, and see how much of each allowance you keep."}
 ];
 let tourI=-1;
 function tourEls(){
@@ -4629,8 +4618,9 @@ const PAY_ON=!ANDROID_APP&&!!(PRO_CFG.paddleToken&&(PRO_CFG.paddleMonthlyId||PRO
 /* The paywall switch lives in the database (app_config.paywall). While it's off, everything is free. */
 const Plan={
   info:lsGet("lay.plan",null), last:0,
-  get paywall(){ return CLOUD_ON&&!!(this.info&&this.info.paywall); },
-  get pro(){ return !this.paywall||(!!DB.cloud&&this.info.uid===DB.cloud.uid&&!!this.info.pro); },
+  /* Everything is free: no paywall, every feature unlocked for everyone */
+  get paywall(){ return false; },
+  get pro(){ return true; },
   async refresh(){
     if(!CLOUD_ON) return;
     this.last=Date.now();
@@ -4679,7 +4669,7 @@ function applyPlan(){
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&Date.now()-Plan.last>60000) Plan.refresh(); });
 
 /* ---------- upgrade screen + checkout ---------- */
-function openPro(){
+function openPro(){ return;   /* no paid plan any more */
   if(!DB.cloud&&!ANDROID_APP){ toast("Create a free account first. Then you can upgrade to Pro."); openAccountScreen("signup"); return; }
   $("proYear").textContent=PRO_CFG.yearlyPrice||""; $("proMonth").textContent=PRO_CFG.monthlyPrice||"";
   document.querySelectorAll("#proSheet .planbtn").forEach(b=>{ const id=b.dataset.plan==="yearly"?PRO_CFG.paddleYearlyId:PRO_CFG.paddleMonthlyId; b.disabled=!PAY_ON||!id; });
@@ -7219,7 +7209,7 @@ function handleRead(status,j){
   {
     const r={status,ok:status>=200&&status<300};
     if(r.status===429){
-      if(typeof Plan!=="undefined"&&Plan.paywall&&!Plan.pro){ msg("You've used your free AI reading. AI reading, for a more accurate roster, is part of Pro. Normal reading stays free."); if(window.rosterFreeUsed) window.rosterFreeUsed(); if(typeof openPro==="function") setTimeout(openPro,600); return; }
+      if(typeof Plan!=="undefined"&&Plan.paywall&&!Plan.pro){ msg("You've used this month's AI readings. Normal reading still works, and AI reading comes back next month."); if(window.rosterFreeUsed) window.rosterFreeUsed(); if(typeof openPro==="function") setTimeout(openPro,600); return; }
       msg("You've used your 10 AI readings this month. Normal reading is still free, or type duties in."); return; }
     if(r.status===401){ msg("Sign in again to continue."); return; }
     if(r.status===503){ msg("Reading roster pictures isn't switched on yet. You can type duties in for now."); return; }

@@ -483,7 +483,7 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
       <li><a href="#tour">The app</a></li>
       <li><a href="#fatigue">Roster &amp; rest</a></li>
       <li><a href="#crew">Crew</a></li>
-      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#pricing">Free</a></li>
     </ul>
     <span class="btn btn-ink soon">Coming soon</span>
   </div>
@@ -552,7 +552,7 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
         <li><img class="i3d" src="img3d/crew.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Crew</b><span>Crew-only feed, deals and <mark>trip swaps</mark></span></div></li>
         <li><img class="i3d" src="img3d/news.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>News</b><span><mark>Airline headlines</mark> every day</span></div></li>
         <li><img class="i3d" src="img3d/moon.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Rest</b><span><mark>Fatigue</mark>, flight limits, days off together</span></div></li>
-        <li><img class="i3d" src="img3d/crown.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Pro <i class="pro-badge">PRO</i></b><span><mark>Allowance</mark> and spending tracker</span></div></li>
+        <li><img class="i3d" src="img3d/crown.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Money</b><span><mark>Allowance</mark> and spending tracker</span></div></li>
         <li><img class="i3d" src="img3d/notebook.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Notebook</b><span>Notes, wishlist, <mark>your AI</mark></span></div></li>
       </ul>
     </div>
@@ -643,7 +643,6 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
 <section class="feature" id="money">
   <div class="wrap">
     <div class="text">
-      <span class="pro-badge">PRO</span>
       <h3>Know what you kept from every allowance</h3>
       <p>Log spending in any currency. It's converted to your home currency at live rates, so you see what each layover really cost.</p>
       <ul class="ticks">
@@ -744,7 +743,7 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
 <section class="feature" id="ai">
   <div class="wrap">
     <div class="text">
-      <span class="new-badge">New</span> <span class="pro-badge">PRO</span>
+      <span class="new-badge">New</span>
       <h3>Ask your AI about your next layover</h3>
       <p>Connect Layover Logbook to Claude, ChatGPT or another AI assistant. Ask how much free time you'll have in London, what you spent in Bangkok this month, or just say "add £18 for dinner" and it's in your Money tab on every phone.</p>
       <ul class="ticks">
@@ -754,7 +753,7 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Private: one key per assistant, only your own data, remove a key any time</li>
       </ul>
       <div class="ai-works" aria-label="Works with"><span>Claude</span><span>ChatGPT</span><span>Cursor</span><span>Any MCP app</span></div>
-      <p class="small-print">Part of Pro. In the app: Notebook, then Connect your AI. Built on the open Model Context Protocol (MCP).</p>
+      <p class="small-print">In the app: Notebook, then Connect your AI. Built on the open Model Context Protocol (MCP).</p>
     </div>
     <div class="phone" aria-hidden="true">
       <div class="screen">
@@ -775,17 +774,13 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
 <section class="pricing" id="pricing">
   <div class="wrap">
     <div class="sec-head">
-      <h2>Free to use. Pro when you want the full picture.</h2>
-      <div class="toggle" role="group" aria-label="Billing period">
-        <button type="button" aria-pressed="true" data-bill="year">Yearly</button>
-        <button type="button" aria-pressed="false" data-bill="month">Monthly</button>
-      </div>
+      <h2>Free. Every feature, for every crew member.</h2>
     </div>
-    <div class="plans">
-      <div class="plan tilt">
-        <h3>Free</h3>
+    <div class="plans" style="grid-template-columns:minmax(0,560px);justify-content:center">
+      <div class="plan pro tilt">
+        <h3>Everything included</h3>
         <div class="price">$0</div>
-        <p class="note">Everything you need on a layover. No card needed.</p>
+        <p class="note">No card, no subscription, nothing locked.</p>
         <ul>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Free-time planner, <span class="bc">body clock</span> and fatigue check</span></li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Nearby places, weather and city essentials</li>
@@ -795,25 +790,14 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Off together: find days off with crew friends</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Fatigue dashboard with trip-by-trip charts</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Notes, wishlist and journal, synced to your account</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Crew feed: the 10 newest posts, swap group and crew chat (invite only)</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>The full crew feed in every city, swap lounge and crew chat (invite only)</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Ask the app: help chat with answers about every feature</li>
-        </ul>
-        <span class="btn btn-ghost soon">Coming soon</span>
-      </div>
-      <div class="plan pro tilt">
-        <h3>Pro</h3>
-        <div class="price"><span id="proPrice">$14.99</span> <small id="proPer">per year</small></div>
-        <p class="note" id="proNote">About $1.25 a month, billed once a year.</p>
-        <ul>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Everything in Free</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>The full crew feed in every city</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Money and allowance tracking: spending in any currency, what you kept, Excel export</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Money and allowance tracking: spending in any currency, what you kept, Excel export</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Connect your AI: ask Claude or ChatGPT about your layovers and log expenses by chat</li>
         </ul>
         <span class="btn soon">Coming soon</span>
       </div>
     </div>
-    <p class="price-foot">Cancel any time. Full refund within 14 days. <a href="pricing.html">Full pricing and questions</a></p>
   </div>
 </section>
 
@@ -825,17 +809,16 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
     <div class="faq-list">
       <details><summary>Is Layover Logbook made by my airline?</summary><p>No. It&#x27;s an independent app made by cabin crew, for crew of any airline. It isn&#x27;t affiliated with any airline, and your airline doesn&#x27;t see anything you save.</p></details>
       <details><summary>Who can see my data?</summary><p>Only you. Your layovers, money and notes are private to your account. In the crew feed, only crew who joined with an invite code see posts, and location data is removed from photos before upload. In Off together, friends you connect with see only your day types (off, duty, away), never flights, routes or times.</p></details>
-      <details><summary>Do I need an account?</summary><p>No. You can use the app as a guest and everything stays on your phone. A free account keeps your data safe and in step across your devices, and is needed for the crew feed and Pro.</p></details>
+      <details><summary>Do I need an account?</summary><p>No. You can use the app as a guest and everything stays on your phone. A free account keeps your data safe and in step across your devices, and is needed for the crew feed.</p></details>
       <details><summary>How does Roster check read my roster?</summary><p>You upload a screenshot of your roster. It is read once to build your calendar and check flight time limits and fatigue, then the picture isn&#x27;t kept. Always check the result against your roster: it&#x27;s a planning guide, and your company&#x27;s scheme comes first.</p></details>
       <details><summary>My roster shows only flight numbers. Where do the times come from?</summary><p>Many crew apps show a calendar with flight numbers and no times. Layover Logbook looks up each flight's published schedule online, places it on the right day (a late-evening or midnight flight can sit on the next day's box) and works out report and release from it. If a time still can't be confirmed, the duty says it's a guess and any rest problem shows as "Check the times". Tap Edit to enter your real times.</p></details>
-      <details><summary>Is the roster check free?</summary><p>Yes. Roster upload, the rest and fatigue check, and Off together are free for everyone. Pro adds Money and allowance tracking, the full crew feed and Connect your AI.</p></details>
+      <details><summary>Is it free?</summary><p>Yes, all of it: roster upload and check, rest and fatigue, Off together, the crew feed, Money and allowance tracking, and Connect your AI. No subscription and nothing locked.</p></details>
       <details><summary>Are the fatigue scores official?</summary><p>No. They are a planning guide worked out with fixed, published flight time rules and how many time zones and night flights you&#x27;ve had. No AI is involved and nothing is decided or reported about you: only you see them. They are not medical advice and don&#x27;t replace your airline&#x27;s rules or your own judgement.</p></details>
-      <details><summary>What does Connect your AI do?</summary><p>It lets an AI assistant like Claude or ChatGPT read your own layovers and spending, and add expenses or wishlist items when you ask. You create a private key in the app (Notebook, then Connect your AI) and can remove it at any time. The assistant never sees the crew feed or your friends. Part of Pro.</p></details>
+      <details><summary>What does Connect your AI do?</summary><p>It lets an AI assistant like Claude or ChatGPT read your own layovers and spending, and add expenses or wishlist items when you ask. You create a private key in the app (Notebook, then Connect your AI) and can remove it at any time. The assistant never sees the crew feed or your friends.</p></details>
       <details><summary>Do I need to download anything?</summary><p>Not when it launches. Layover Logbook will open in Safari or Chrome and work like a normal app on your home screen, even offline. iPhone and Android store apps are on the way too.</p></details>
-      <details><summary>Can I cancel Pro?</summary><p>Yes, any time, and you keep Pro until the end of the period you paid for. If you change your mind within 14 days, you get a full refund. Payments are handled by Paddle.</p></details>
     </div>
   </div>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Layover Logbook made by my airline?", "acceptedAnswer": {"@type": "Answer", "text": "No. It's an independent app made by cabin crew, for crew of any airline. It isn't affiliated with any airline, and your airline doesn't see anything you save."}}, {"@type": "Question", "name": "Who can see my data?", "acceptedAnswer": {"@type": "Answer", "text": "Only you. Your layovers, money and notes are private to your account. In the crew feed, only crew who joined with an invite code see posts, and location data is removed from photos before upload. In Off together, friends you connect with see only your day types (off, duty, away), never flights, routes or times."}}, {"@type": "Question", "name": "Do I need an account?", "acceptedAnswer": {"@type": "Answer", "text": "No. You can use the app as a guest and everything stays on your phone. A free account keeps your data safe and in step across your devices, and is needed for the crew feed and Pro."}}, {"@type": "Question", "name": "Is the roster check free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Roster upload, the rest and fatigue check, and Off together are free for everyone. Pro adds Money and allowance tracking, the full crew feed and Connect your AI."}}, {"@type": "Question", "name": "My roster shows only flight numbers. Where do the times come from?", "acceptedAnswer": {"@type": "Answer", "text": "Layover Logbook looks up each flight's published schedule online, places it on the right day and works out report and release from it. If a time can't be confirmed, the duty says it's a guess and you can tap Edit to enter your real times."}}, {"@type": "Question", "name": "How does Roster check read my roster?", "acceptedAnswer": {"@type": "Answer", "text": "You upload a screenshot of your roster. It is read once to build your calendar and check flight time limits and fatigue, then the picture isn't kept. Always check the result against your roster: it's a planning guide, and your company's scheme comes first."}}, {"@type": "Question", "name": "Are the fatigue scores official?", "acceptedAnswer": {"@type": "Answer", "text": "No. They are a planning guide based on public flight time rules and how many time zones and night flights you've had. They are not medical advice and don't replace your airline's rules or your own judgement."}}, {"@type": "Question", "name": "What does Connect your AI do?", "acceptedAnswer": {"@type": "Answer", "text": "It lets an AI assistant like Claude or ChatGPT read your own layovers and spending, and add expenses or wishlist items when you ask. You create a private key in the app (Notebook, then Connect your AI) and can remove it at any time. The assistant never sees the crew feed or your friends. Part of Pro."}}, {"@type": "Question", "name": "Do I need to download anything?", "acceptedAnswer": {"@type": "Answer", "text": "Not when it launches. Layover Logbook will open in Safari or Chrome and work like a normal app on your home screen, even offline. iPhone and Android store apps are on the way too."}}, {"@type": "Question", "name": "Can I cancel Pro?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, any time, and you keep Pro until the end of the period you paid for. If you change your mind within 14 days, you get a full refund. Payments are handled by Paddle."}}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Layover Logbook made by my airline?", "acceptedAnswer": {"@type": "Answer", "text": "No. It's an independent app made by cabin crew, for crew of any airline. It isn't affiliated with any airline, and your airline doesn't see anything you save."}}, {"@type": "Question", "name": "Who can see my data?", "acceptedAnswer": {"@type": "Answer", "text": "Only you. Your layovers, money and notes are private to your account. In the crew feed, only crew who joined with an invite code see posts, and location data is removed from photos before upload. In Off together, friends you connect with see only your day types (off, duty, away), never flights, routes or times."}}, {"@type": "Question", "name": "Do I need an account?", "acceptedAnswer": {"@type": "Answer", "text": "No. You can use the app as a guest and everything stays on your phone. A free account keeps your data safe and in step across your devices, and is needed for the crew feed."}}, {"@type": "Question", "name": "Is it free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, all of it: roster upload and check, rest and fatigue, Off together, the crew feed, Money and allowance tracking, and Connect your AI. No subscription and nothing locked."}}, {"@type": "Question", "name": "My roster shows only flight numbers. Where do the times come from?", "acceptedAnswer": {"@type": "Answer", "text": "Layover Logbook looks up each flight's published schedule online, places it on the right day and works out report and release from it. If a time can't be confirmed, the duty says it's a guess and you can tap Edit to enter your real times."}}, {"@type": "Question", "name": "How does Roster check read my roster?", "acceptedAnswer": {"@type": "Answer", "text": "You upload a screenshot of your roster. It is read once to build your calendar and check flight time limits and fatigue, then the picture isn't kept. Always check the result against your roster: it's a planning guide, and your company's scheme comes first."}}, {"@type": "Question", "name": "Are the fatigue scores official?", "acceptedAnswer": {"@type": "Answer", "text": "No. They are a planning guide based on public flight time rules and how many time zones and night flights you've had. They are not medical advice and don't replace your airline's rules or your own judgement."}}, {"@type": "Question", "name": "What does Connect your AI do?", "acceptedAnswer": {"@type": "Answer", "text": "It lets an AI assistant like Claude or ChatGPT read your own layovers and spending, and add expenses or wishlist items when you ask. You create a private key in the app (Notebook, then Connect your AI) and can remove it at any time. The assistant never sees the crew feed or your friends."}}, {"@type": "Question", "name": "Do I need to download anything?", "acceptedAnswer": {"@type": "Answer", "text": "Not when it launches. Layover Logbook will open in Safari or Chrome and work like a normal app on your home screen, even offline. iPhone and Android store apps are on the way too."}}]}</script>
 </section>
 
 <section class="last">
@@ -850,9 +833,8 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
 
 <footer>
   <div class="wrap">
-    <nav aria-label="Footer"><a href="pricing.html">Pricing</a><a href="terms.html">Terms of service</a><a href="terms.html#refunds">Refund policy</a><a href="conditions-generales.html" lang="fr">Conditions (FR)</a><a href="privacy-policy.html">Privacy policy</a><a href="politique-de-confidentialite.html" lang="fr">Confidentialité (FR)</a><a href="mailto:karawen.ben.cheikh@gmail.com">Contact</a></nav>
+    <nav aria-label="Footer"><a href="terms.html">Terms of service</a><a href="conditions-generales.html" lang="fr">Conditions (FR)</a><a href="privacy-policy.html">Privacy policy</a><a href="politique-de-confidentialite.html" lang="fr">Confidentialité (FR)</a><a href="mailto:karawen.ben.cheikh@gmail.com">Contact</a></nav>
     <p>Layover Logbook is an independent app made by airline crew. It is not affiliated with any airline. Fatigue scores are worked out with fixed, published rules (not AI) as a personal planning guide. They are not medical advice, make no decisions about anyone, and don't replace your company's rules.</p>
-    <p>Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders.</p>
   </div>
 </footer>
 
@@ -1010,15 +992,6 @@ addEventListener("resize",function(){ layout(); drawRing(); });
 layout(); drawRing();
 if("IntersectionObserver" in window) new IntersectionObserver(function(en){ ringOn=en[0].isIntersecting; if(ringOn) ringLoop(); }).observe(stage); else { ringOn=true; ringLoop(); }
 document.addEventListener("visibilitychange",function(){ if(!document.hidden&&ringOn) ringLoop(); });
-
-/* pricing: prices come from config.js so they always match the app */
-var cfg=(window.LAYOVER_CONFIG&&window.LAYOVER_CONFIG.pro)||{}, Y=cfg.yearlyPrice||"$14.99", M=cfg.monthlyPrice||"$1.99";
-var per=(function(){ var n=parseFloat(String(Y).replace(/[^0-9.]/g,"")); return isFinite(n)&&n>0?String(Y).replace(/[0-9.,]+/,(n/12).toFixed(2)):""; })();
-var P={year:[Y,"per year",per?"About "+per+" a month, billed once a year.":"Billed once a year."],month:[M,"per month","Billed every month. Cancel any time."]};
-function bill(k){ document.getElementById("proPrice").textContent=P[k][0]; document.getElementById("proPer").textContent=P[k][1]; document.getElementById("proNote").textContent=P[k][2]; }
-bill("year");
-document.querySelectorAll("[data-bill]").forEach(function(b){ b.addEventListener("click",function(){
-  document.querySelectorAll("[data-bill]").forEach(function(x){ x.setAttribute("aria-pressed",x===b); }); bill(b.dataset.bill); }); });
 
 /* ---------- 3D globe ---------- */
 var canvas=document.getElementById("globe"), tag=document.getElementById("cityTag");
