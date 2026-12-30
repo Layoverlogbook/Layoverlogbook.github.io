@@ -690,6 +690,55 @@ a.btn{text-decoration:none}
 .story .me i{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:#E2589F;color:#fff;font-style:normal;font-weight:800;display:grid;place-items:center;border:3px solid var(--bg);line-height:1}
 .story.dealstory .ring{background:linear-gradient(45deg,#F28C38,#FFC56B)}
 .story.dealstory .pav{background:#BF3F0A}
+/* ---- swipe swaps (swipe.js) ---- */
+.swap-pick{display:grid;gap:8px;max-height:260px;overflow:auto}
+.swap-ck{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.swap-ck input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.swap-ck span{display:grid}.swap-ck small{color:var(--muted)}
+.swap-ck:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.sw{display:grid;gap:14px}
+.sw-tabs{justify-self:start}
+.sw-n{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:#fff;font-size:.6875rem;font-weight:800;margin-left:4px}
+.sw-stack{position:relative;height:390px;touch-action:none}
+.sw-card{position:absolute;inset:0;background:var(--card,#fff);border:1px solid var(--line);border-radius:22px;padding:20px;display:grid;align-content:start;gap:14px;
+  box-shadow:0 10px 30px rgba(19,33,58,.12);transform:translateY(calc(var(--i)*10px)) scale(calc(1 - var(--i)*.04));transition:transform .25s,opacity .25s;user-select:none;overflow:hidden}
+.sw-card.top{cursor:grab}.sw-card.drag{transition:none;cursor:grabbing}
+.sw-stamp{position:absolute;top:84px;font:800 1.1rem/1 var(--display,inherit);letter-spacing:.08em;padding:6px 12px;border:3px solid;border-radius:10px;opacity:0}
+.sw-stamp.yes{left:18px;color:#1E8E5A;transform:rotate(-12deg);opacity:var(--yes,0)}
+.sw-stamp.no{right:18px;color:#C0392B;transform:rotate(12deg);opacity:var(--no,0)}
+.sw-who{display:flex;gap:10px;align-items:center}.sw-who>span:not(.sw-av){display:grid}.sw-who small{color:var(--muted)}
+.sw-av{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none}
+.sw-av0{display:grid;place-items:center;background:#1F3F86;color:#fff;font-weight:800}
+.sw-trip{display:grid;gap:6px}
+.sw-city{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sw-city b{font:900 2.6rem/1 var(--display,inherit)}.sw-city span{font-weight:700;color:var(--muted)}
+.sw-trip.small .sw-city b{font-size:1.6rem}
+.sw-trip.give{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#1E8E5A 8%,transparent)}
+.sw-when{font-weight:700}.sw-kind{color:var(--muted);font-size:.875rem}
+.sw-legs{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:4px;font:600 .8125rem/1.3 ui-monospace,Menlo,monospace}
+.sw-note{margin:4px 0 0;font-size:.875rem}.sw-note b{display:block;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sw-btns{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sw-btns .hint{text-align:center;font-size:.8125rem}
+.sw-b{width:64px;height:64px;border-radius:50%;border:0;font-size:1.6rem;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(19,33,58,.18)}
+.sw-b.no{background:#fff;color:#C0392B}.sw-b.yes{background:#1E8E5A;color:#fff}
+.sw-req{display:grid;gap:10px}.sw-gives{margin:4px 0 0}
+.sw-h3{margin:0 0 8px;font-size:1.05rem}
+.sw-list li{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sw-st{font-size:.75rem;font-weight:800}.sw-st.pending{color:var(--muted)}.sw-st.declined{color:#C0392B}
+.btn.sm{padding:6px 12px;font-size:.8125rem}
+.sw-matches{display:grid;gap:4px}
+.sw-match{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:8px 0;cursor:pointer;color:inherit;font:inherit}
+.sw-match>span:not(.sw-av){display:grid;min-width:0}.sw-match small{color:var(--muted)}.sw-last{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw-pick .sheet,.sw-chat .sheet{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:1001;max-height:85vh}
+.sw-pick .backdrop,.sw-chat .backdrop{position:fixed;inset:0;z-index:1000;background:rgba(10,18,32,.45)}
+.sw-opts{display:grid;gap:8px}
+.sw-chathead{display:flex;gap:10px;align-items:center}.sw-chathead>span:not(.sw-av){display:grid;flex:1;min-width:0}.sw-chathead small{color:var(--muted)}
+.sw-msgs{display:grid;gap:8px;align-content:start;min-height:220px;max-height:50vh;overflow:auto;padding:4px}
+.sw-msg{justify-self:start;max-width:80%;display:grid;gap:2px;background:color-mix(in srgb,var(--line) 60%,transparent);padding:8px 12px;border-radius:14px 14px 14px 4px}
+.sw-msg.me{justify-self:end;background:var(--accent);color:#fff;border-radius:14px 14px 4px 14px}
+.sw-msg small{font-size:.6875rem;opacity:.7}
+.sw-say{display:flex;gap:8px}.sw-say input{flex:1;min-width:0}
+.swapstory .ring{position:relative}
+.sw-dot{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#E5405E;color:#fff;font:800 .6875rem/20px system-ui,sans-serif;text-align:center;border:2px solid #fff}
 .story.swapstory .ring{background:linear-gradient(45deg,#2E6BD9,#7FB2FF)}
 .story.swapstory .pav{background:#1F3F86;font-size:1.25em}
 .cpill{display:flex;align-items:center;gap:10px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 6px;color:var(--muted);font:inherit;text-align:left;box-shadow:var(--shadow);cursor:pointer}
@@ -1935,17 +1984,18 @@ body.touring .chat-root{display:none}
   </div>
 
   <div class="sheet" id="swapSheet" hidden role="dialog" aria-modal="true" aria-labelledby="swapTitle">
-    <h2 id="swapTitle">Post to the swap group</h2>
+    <h2 id="swapTitle">Offer trips to swap</h2>
     <p class="hint" id="swapWho"></p>
-    <label class="field"><span class="label">What do you want to swap?</span><select id="swapWhat"></select></label>
+    <div class="field"><span class="label">Which trips do you want to swap?</span><div class="swap-pick" id="swapPick"></div></div>
+    <select id="swapWhat" hidden></select>
     <img id="swapImg" alt="Your swap picture" class="swapimg">
     <label class="field"><span class="label">What are you looking for? (optional)</span><textarea id="swapText" rows="3" maxlength="400" placeholder="e.g. Any layover 15–20 Dec, or a day off"></textarea></label>
     <p class="hint" id="swapMsg" aria-live="polite"></p>
     <div class="row"><button class="btn" type="button" id="swapGo" aria-expanded="false" aria-controls="swapWhere">Post</button><button class="btn ghost" type="button" id="swapClose">Cancel</button>
       <button type="button" id="swapPost" hidden>Post</button><button type="button" id="swapShare" hidden>Share</button></div>
     <div class="swap-where" id="swapWhere" hidden>
-      <p class="label">Your swap always goes in the swap lounge. Share it anywhere else too?</p>
-      <button type="button" class="swap-opt" id="swapToGroup"><span class="ic" aria-hidden="true">✈️</span><span><b>Swap lounge only</b><small>In Layover Logbook, seen only by crew with an invite code</small></span></button>
+      <p class="label">Your trips always go in the swap lounge, where crew swipe on them. Share them anywhere else too?</p>
+      <button type="button" class="swap-opt" id="swapToGroup"><span class="ic" aria-hidden="true">✈️</span><span><b>Swap lounge only</b><small>Crew of your airline swipe right to ask for them</small></span></button>
       <button type="button" class="swap-opt" id="swapToApps"><span class="ic" aria-hidden="true">💬</span><span><b>Swap lounge + WhatsApp, Instagram…</b><small>Posted in the swap lounge too, and shared to any other app or group</small></span></button>
     </div>
     <p class="hint" style="font-size:.8125rem">Always agree swaps through your airline's official process.</p>
@@ -4994,7 +5044,7 @@ function crewChrome(){
   $("crewAvNudge").hidden=!known||!named||!!Crew.meAv;
   if(named&&!Crew.meAv) $("crewAvNudgeAv").innerHTML=pav(Crew.me,null);
   if(named){ $("crewAs").textContent="Posting as "+Crew.me; $("crewOpenAv").innerHTML=pav(Crew.me,Crew.meAv); loadImgs($("crewOpenAv")); headerAv(); $("crewOpenText").textContent=`Share a tip, photo or deal from ${state.dest.name}`; }
-  if(locked||!known) $("crewStories").hidden=true; else drawStories();
+  if(locked||!known) $("crewStories").hidden=true; else { drawStories(); if(window.SwapSwipe) SwapSwipe.badge(); }
   if(locked){ $("crewFeed").innerHTML=""; $("crewMore").hidden=true; $("crewLoad").hidden=true; }
 }
 async function renderCrew(force){
@@ -5008,6 +5058,8 @@ async function renderCrew(force){
   if(!crewVisible()) return;
   crewChrome();
   if(Crew.member===false&&!force) return;   /* not a member yet: the invite code card is showing */
+  /* the Swap lounge is a swipe deck, not a list of posts (swipe.js) */
+  if(Crew.scope==="swaps"&&window.SwapSwipe){ $("crewMore").hidden=true; $("crewLoad").hidden=true; $("crewScope").hidden=true; SwapSwipe.render($("crewFeed")); return; }
   drawCrew();
   if(Crew.posts&&!force) return;
   try{
@@ -5846,6 +5898,9 @@ async function openSwap(){
   const trips=swapTrips(), now=Date.now(), sel=$("swapWhat");
   const first=trips.findIndex(t=>t.end>=now);
   sel.innerHTML=trips.map((t,i)=>`<option value="${i}"${i===first?" selected":""}>${esc(t.label)}</option>`).join("")+`<option value="all"${first<0?" selected":""}>My whole roster</option>`;
+  /* checkboxes for the trips still to come; one picked = that trip's picture, several = the whole roster picture */
+  $("swapPick").innerHTML=trips.map((t,i)=>t.end<now?"":`<label class="swap-ck"><input type="checkbox" value="${i}"${i===first?" checked":""}><span><b>${esc(t.city)}${t.code?" ("+esc(t.code)+")":""}</b><small>${esc(t.when)} · ${esc(t.kind)}</small></span></label>`).join("")
+    ||`<p class="hint">No trips still to come on your roster. Upload next month's roster on Today.</p>`;
   swapPreview(); $("swapWho").textContent=DB.cloud?"Posting to "+swapName()+" swaps"+(Crew.me?" as "+Crew.me:""):"Share your swap anywhere, or sign in to post it in the crew swap group.";
   $("swapMsg").textContent=""; $("swapSheet").hidden=false; $("swapBg").hidden=false;
 }
@@ -5904,6 +5959,8 @@ function tripCanvas(t,text){
 }
 function swapPreview(){ const c=swapCanvas($("swapText").value); if(c) $("swapImg").src=c.toDataURL("image/jpeg",.85); }
 on("swapWhat","change",swapPreview);
+const swapPicked=()=>[...document.querySelectorAll("#swapPick input:checked")].map(x=>+x.value);
+on("swapPick","change",()=>{ const p=swapPicked(); $("swapWhat").value=p.length===1?String(p[0]):"all"; swapPreview(); });
 function swapCanvas(text){
   const w=$("swapWhat")&&$("swapWhat").value;
   if(w&&w!=="all"){ const t=swapTrips()[+w]; if(t) return tripCanvas(t,text); }
@@ -5950,27 +6007,23 @@ on("swapToGroup","click",()=>{ $("swapWhere").hidden=true; $("swapGo").setAttrib
 on("swapToApps","click",()=>{
   $("swapWhere").hidden=true; $("swapGo").setAttribute("aria-expanded","false");
   const t=$("swapText").value.trim();
-  if(DB.cloud&&t.length<3&&$("swapWhat").value==="all"){ $("swapPost").click(); return; }   /* shows what's missing */
+  if(DB.cloud&&!swapPicked().length){ $("swapPost").click(); return; }   /* shows what's missing */
   $("swapShare").click();
   if(DB.cloud) $("swapPost").click(); else toast("Sign in to have it posted in the swap lounge too.");
 });
 on("swapPost","click",async()=>{
-  { const c2=swapCanvas($("swapText").value); if(c2) swapBlob=dataBlob(c2.toDataURL("image/jpeg",.9)); }
-  if(!DB.cloud){ closeSwap(); toast("Sign in first to post in the swap group."); openAccountScreen("signin"); return; }
-  const t=$("swapText").value.trim(), b=$("swapPost");
-  if(t.length<3&&$("swapWhat").value==="all") return fieldError("swapText","Say which trips you'd like to swap.");
-  if((t.match(/(https?:\/\/|www\.)/gi)||[]).length) return fieldError("swapText","Leave links out of swap posts.");
-  b.disabled=true; b.textContent="Posting…"; $("swapGo").disabled=true; $("swapGo").textContent="Posting…"; $("swapMsg").textContent="";
-  const path=DB.cloud.uid+"/"+crypto.randomUUID()+".jpg";
+  if(!DB.cloud){ closeSwap(); toast("Sign in first to offer trips in the swap lounge."); openAccountScreen("signin"); return; }
+  const t=$("swapText").value.trim(), b=$("swapPost"), all=swapTrips(), picked=swapPicked().map(i=>all[i]).filter(Boolean);
+  if(!picked.length) return fieldError("swapText","Tick at least one trip to offer.");
+  if((t.match(/(https?:\/\/|www\.)/gi)||[]).length) return fieldError("swapText","Leave links out of swap notes.");
+  b.disabled=true; $("swapGo").disabled=true; $("swapGo").textContent="Posting…"; $("swapMsg").textContent="";
   try{
-    const r=await sbStore("POST","crew-photos/"+path,{headers:{"Content-Type":"image/jpeg"},body:swapBlob});
-    if(!r.ok) throw new Error("The upload didn't finish. Check your connection and try again.");
-    try{ await rpc("crew_post_add",{p_dest:swapKey(),p_name:swapName(),p_cat:"Swap",p_body:t,p_place:null,p_rating:null,p_photo:path}); }
-    catch(err){ sbStore("DELETE","crew-photos/"+path).catch(()=>{}); throw err; }
-    $("swapText").value=""; closeSwap(); toast("Posted in the swap lounge.");
-    Crew.swapsAll=false; Crew.key=null; showTab("crew"); crewScopeTo("swaps");
+    await rpc("swap_offer_add",{p_airline:myAirline()[0],p_base:myBase(),p_note:t||null,
+      p_trips:picked.map(x=>({key:x.label,code:x.code,city:x.city,when:x.when,kind:x.kind,nights:x.nights,lines:x.lines,ends:x.end}))});
+    $("swapText").value=""; closeSwap(); toast(picked.length===1?"Your trip is in the swap lounge.":picked.length+" trips are in the swap lounge.");
+    if(window.SwapSwipe) SwapSwipe.offered(); Crew.key=null; showTab("crew"); crewScopeTo("swaps");
   }catch(err){ $("swapMsg").textContent=err.message; }
-  finally{ b.disabled=false; b.textContent="Post"; $("swapGo").disabled=false; $("swapGo").textContent="Post"; }
+  finally{ b.disabled=false; $("swapGo").disabled=false; $("swapGo").textContent="Post"; }
 });
 
 /* ---------- crew only: join with an invite code, invite colleagues ---------- */
@@ -7614,6 +7667,7 @@ if(typeof DB!=="undefined"&&DB.cloud&&DB.data) setTimeout(()=>window.RosterCheck
 </script>
 <script src="together.js"></script>
 <script src="chat.js"></script>
+<script src="swipe.js"></script>
 <script src="fx3d.js"></script>
 <script>
 /* The website moved to layoverlogbook.com. On the old github.io address, point people there.
