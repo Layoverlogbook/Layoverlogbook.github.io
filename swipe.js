@@ -45,8 +45,8 @@ function frame(body){
 function swipeBody(){
   const d=S.deck||[];
   if(!d.length) return `<div class="card sw-empty"><h2>No trips to swipe right now</h2>
-    <p class="hint">When ${esc(myAirline()[1])} crew offer trips, they show up here. Offer yours so they can find them.</p>
-    <button class="btn" type="button" data-swapgo style="justify-self:start">Offer my trips</button></div>`;
+    <p class="hint">When other ${esc(myAirline()[1])} crew offer trips, they show up here as cards to swipe.${(S.mine||[]).length?" Your own trips look like this to them:":" Offer yours so they can find them."}</p>
+    ${(S.mine||[]).length?mineRow():`<button class="btn" type="button" data-swapgo style="justify-self:start">Offer my trips</button>`}</div>`;
   const cards=d.slice(0,3).map((o,i)=>`<article class="sw-card${i===0?" top":""}" data-swcard="${o.id}" style="--i:${i}">
       <div class="sw-who">${avHTML(o.name,o.av)}<span><b>${esc(o.name)}</b><small>offers this trip</small></span></div>
       ${tripHTML(o)}
@@ -58,18 +58,31 @@ function swipeBody(){
       <button type="button" class="sw-b yes" data-swdo="right" aria-label="Ask for this trip">✓</button></div>`;
 }
 
+function mineRow(){
+  const mine=S.mine||[];
+  return `<div class="sw-row">${mine.map(o=>`<article class="sw-card sw-mini">
+      <div class="sw-who">${avHTML(o.name,o.av)}<span><b>${esc(o.name)}</b><small>offers this trip</small></span></div>
+      ${tripHTML(o,"small")}
+      <button class="btn ghost sm" type="button" data-swremove="${o.id}" style="justify-self:start">Remove</button>
+    </article>`).join("")}</div>`;
+}
 function requestsBody(){
   const ib=S.inbox||{incoming:[],sent:[]}, mine=S.mine||[];
-  const inc=ib.incoming.length?ib.incoming.map(r=>`<article class="card sw-req" data-swreq="${r.id}">
-      <div class="sw-who">${avHTML(r.name,r.av)}<span><b>${esc(r.name)}</b><small>wants your trip</small></span></div>
-      ${tripHTML(r.mine,"small")}
-      ${r.give?`<p class="label sw-gives">Gives you in exchange</p>${tripHTML(r.give,"small give")}`:`<p class="hint">No trip offered in exchange yet. You can talk about it after you accept.</p>`}
-      <div class="row"><button class="btn ghost" type="button" data-swdecide="0">Decline</button><button class="btn" type="button" data-swdecide="1">Accept</button></div>
-    </article>`).join(""):`<div class="card"><p class="hint">No requests yet. When someone swipes right on one of your trips, it shows here.</p></div>`;
+  const inc=ib.incoming;
+  const stack=inc.length?`<div class="sw-stack">${inc.slice(0,3).map((r,i)=>`<article class="sw-card${i===0?" top":""}" data-swreq="${r.id}" style="--i:${i}">
+        <div class="sw-who">${avHTML(r.name,r.av)}<span><b>${esc(r.name)}</b><small>wants your ${esc(r.mine.code||r.mine.city)} trip</small></span></div>
+        ${r.give?`<p class="label sw-gives">Gives you</p>${tripHTML(r.give)}`:`<p class="sw-gives label">No trip offered in exchange</p><p class="hint">You can talk about it after you accept.</p>`}
+        <p class="label sw-gives">For your</p><div class="sw-for"><b>${esc(r.mine.code||r.mine.city)}</b> ${esc(r.mine.when)}</div>
+        <span class="sw-stamp yes" aria-hidden="true">ACCEPT</span><span class="sw-stamp no" aria-hidden="true">DECLINE</span>
+      </article>`).reverse().join("")}</div>
+    <div class="sw-btns"><button type="button" class="sw-b no" data-swreqdo="0" aria-label="Decline this request">✕</button>
+      <span class="hint">${inc.length} ${inc.length===1?"request":"requests"} · swipe right to accept</span>
+      <button type="button" class="sw-b yes" data-swreqdo="1" aria-label="Accept this request">✓</button></div>`
+    :`<div class="card"><p class="hint">No requests yet. When someone swipes right on one of your trips, it shows here as a card: swipe right to accept, left to decline.</p></div>`;
   const sent=ib.sent.length?`<div class="card"><h3 class="sw-h3">You asked for</h3><ul class="list sw-list">${ib.sent.map(s=>`<li><span><b>${esc(s.trip.code||s.trip.city)}</b> ${esc(s.trip.when)} · ${esc(s.trip.name)}</span><span class="sw-st ${s.status}">${s.status==="declined"?"Declined":"Waiting"}</span></li>`).join("")}</ul></div>`:"";
-  const off=`<div class="card"><h3 class="sw-h3">Trips you offer</h3>${mine.length?`<ul class="list sw-list">${mine.map(o=>`<li><span><b>${esc(o.code||o.city)}</b> ${esc(o.when)}</span><button class="btn ghost sm" type="button" data-swremove="${o.id}">Remove</button></li>`).join("")}</ul>`:`<p class="hint">You don't offer any trips yet.</p>`}
-    <button class="btn ghost" type="button" data-swapgo style="justify-self:start">Offer my trips</button></div>`;
-  return inc+sent+off;
+  const off=`<div class="card"><h3 class="sw-h3">Your trips, as crew see them</h3>${mine.length?mineRow():`<p class="hint">You don't offer any trips yet.</p>`}
+    <button class="btn ghost" type="button" data-swapgo style="justify-self:start">Offer more trips</button></div>`;
+  return stack+sent+off;
 }
 
 function matchesBody(){
@@ -98,7 +111,7 @@ function bindDrag(box){
   c.addEventListener("pointermove",e=>{ if(!down) return; dx=e.clientX-x0; const dy=e.clientY-y0;
     c.style.transform=`translate(${dx}px,${dy*.3}px) rotate(${dx/18}deg)`; c.style.setProperty("--yes",Math.max(0,Math.min(1,dx/110))); c.style.setProperty("--no",Math.max(0,Math.min(1,-dx/110))); });
   const end=()=>{ if(!down) return; down=false; c.classList.remove("drag");
-    if(dx>110) decide(c,true); else if(dx<-110) decide(c,false);
+    if(Math.abs(dx)>110) (c.dataset.swreq?answer(c,dx>0):decide(c,dx>0));
     else { c.style.transform=""; c.style.setProperty("--yes",0); c.style.setProperty("--no",0); } };
   c.addEventListener("pointerup",end); c.addEventListener("pointercancel",end);
 }
@@ -115,6 +128,16 @@ async function decide(card,right){
     if(right){ toast(`Request sent to ${o.name}. You'll see it in Matches if they accept.`); S.inbox=null; }
   }catch(e){ toast(e.message); }
   finally{ S.busy=false; setTimeout(()=>render(),right||!give?220:0); }
+}
+async function answer(card,yes){
+  if(S.busy) return; S.busy=true;
+  const id=+card.dataset.swreq;
+  card.style.transform=`translate(${yes?600:-600}px,40px) rotate(${yes?25:-25}deg)`; card.style.opacity="0";
+  try{ await rpc("swap_decide",{p_request:id,p_accept:yes}); S.inbox=null;
+    if(yes){ toast("It's a match! You can talk it through now."); S.view="matches"; S.busy=false; await render(); openChat(id); }
+    else { toast("Declined."); S.busy=false; render(); }
+    badge();
+  }catch(err){ S.busy=false; toast(err.message); card.style.transform=""; card.style.opacity=""; }
 }
 /* after a right swipe: which of my offered trips do I give in exchange? (resolves to an id, null for none, undefined if cancelled) */
 function pickGive(o){
@@ -184,6 +207,7 @@ document.addEventListener("click",async e=>{
   const v=e.target.closest("[data-swview]"); if(v){ S.view=v.dataset.swview; if(S.view!=="swipe") S.inbox=null; render(); return; }
   const d=e.target.closest("[data-swdo]"); if(d){ const c=document.querySelector(".sw-card.top"); if(c) decide(c,d.dataset.swdo==="right"); return; }
   if(e.target.closest("[data-swretry]")){ S.deck=S.inbox=S.mine=null; render(); return; }
+  const q=e.target.closest("[data-swreqdo]"); if(q){ const c=document.querySelector(".sw-card.top[data-swreq]"); if(c) answer(c,q.dataset.swreqdo==="1"); return; }
   const r=e.target.closest("[data-swdecide]");
   if(r){ const card=r.closest("[data-swreq]"), id=+card.dataset.swreq, yes=r.dataset.swdecide==="1";
     card.querySelectorAll("button").forEach(b=>b.disabled=true);
