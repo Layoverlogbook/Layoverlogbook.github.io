@@ -731,6 +731,14 @@ a.btn{text-decoration:none}
 .nact{cursor:pointer;border-radius:12px;padding:4px}.nact.isnew{background:color-mix(in srgb,var(--accent) 7%,transparent)}
 .nthumb{position:relative;width:44px;height:44px;flex:none;border-radius:8px;overflow:hidden;background:var(--line)}.nthumb img{border-radius:8px}
 .crewwhere{margin:0}
+.wherebtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:inherit;font:inherit;cursor:pointer}
+.wherebtn #crewWhereTxt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.wherebtn b{color:var(--accent);font-size:.875rem}
+#wherePick .sheet{max-height:80vh}
+#whereQ{width:100%;box-sizing:border-box}
+.wherelist{display:grid;gap:2px;max-height:52vh;overflow:auto}
+.whereopt{display:flex;gap:12px;align-items:center;text-align:left;padding:10px 6px;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;cursor:pointer}
+.whereopt b{width:46px;flex:none;font-family:ui-monospace,Menlo,monospace}.whereopt span{display:grid}.whereopt small{color:var(--muted)}
 #profSettings{overflow-x:hidden;box-sizing:border-box}
 #profSettings>*{min-width:0}
 #profNameForm{display:flex;gap:8px;flex-wrap:nowrap}#profNameForm input{flex:1 1 auto;min-width:0;width:auto}
@@ -2299,7 +2307,9 @@ body.touring .chat-root{display:none}
   <div class="card avnudge" id="crewAvNudge" hidden><span id="crewAvNudgeAv"></span><div><b>Add your profile picture</b><span class="hint">Crew will see it on your posts, comments and profile.</span></div><button class="btn" type="button" id="crewAvAdd">Add photo</button></div>
   <form class="card composer" id="crewForm" hidden>
     <div class="cardhead"><span class="hint" id="crewAs"></span><span><button class="linkbtn" type="button" id="crewMyProfile">Your profile</button> · <button class="linkbtn" type="button" id="crewRename">Change name</button></span></div>
-    <label class="field crewwhere"><span class="label">Where is this from?</span><input id="crewWhere" list="destList" autocomplete="off" placeholder="City or airport code" aria-label="Where this post is from"></label>
+    <div class="field crewwhere"><span class="label">Where is this from?</span>
+      <button type="button" class="wherebtn" id="crewWhereBtn"><span aria-hidden="true">📍</span><span id="crewWhereTxt"></span><b>Change</b></button>
+      <input type="hidden" id="crewWhere"></div>
     <textarea id="crewText" rows="2" maxlength="500" aria-label="New post"></textarea>
     <div class="photoprev" id="crewPrev" hidden><img id="crewPrevImg" alt="Your photo or video"><span class="vbadge" id="crewPrevBadge" hidden></span><button type="button" class="x" id="crewPhotoX" aria-label="Remove photo">×</button></div>
     <div class="row">
@@ -5106,7 +5116,26 @@ function postDest(){
   const d=DESTS.find(x=>x.code===code)||DESTS.find(x=>x.name.toLowerCase()===v.toLowerCase())||null;
   return d?{key:d.code,name:d.name}:{key:destKey(),name:state.dest.name};
 }
-function openComposer(){ Crew.compose=true; crewChrome(); if(!$("crewWhere").value) $("crewWhere").value=destLabel(state.dest); setTimeout(()=>{ $("crewForm").scrollIntoView({behavior:"smooth",block:"start"}); $("crewText").focus(); },60); }
+/* choosing the city: a list of every destination, searchable by city, country or airport code */
+function setWhere(d){ $("crewWhere").value=destLabel(d); $("crewWhereTxt").textContent=destLabel(d); $("crewText").placeholder="Share a place, a tip, a photo or a video from "+d.name; }
+function openWherePicker(){
+  const w=document.createElement("div"); w.className="sw-chat"; w.id="wherePick";
+  w.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="whereT">
+    <div class="sw-chathead"><span><b id="whereT">Where is this from?</b></span><button class="btn ghost sm" type="button" data-wclose>Close</button></div>
+    <input type="search" id="whereQ" placeholder="Search a city, country or airport code" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="lay-city-search" enterkeyhint="search">
+    <div class="wherelist" id="whereL"></div></div><div class="backdrop"></div>`;
+  document.body.appendChild(w);
+  const draw=()=>{ const q=$("whereQ").value.trim().toLowerCase();
+    const list=(q?DESTS.filter(d=>d.code.toLowerCase().startsWith(q)||d.name.toLowerCase().includes(q)||countryName(d.cc).toLowerCase().includes(q)):DESTS).slice(0,60);
+    $("whereL").innerHTML=list.length?list.map(d=>`<button type="button" class="whereopt" data-wcode="${esc(d.code)}"><b>${esc(d.code)}</b><span>${esc(d.name)}<small>${esc(countryName(d.cc))}</small></span></button>`).join(""):`<p class="hint">No destination matches "${esc(q)}".</p>`; };
+  draw(); $("whereQ").addEventListener("input",draw);
+  w.addEventListener("click",e=>{
+    if(e.target.closest("[data-wclose]")||e.target.classList.contains("backdrop")) return w.remove();
+    const o=e.target.closest("[data-wcode]"); if(o){ const d=DESTS.find(x=>x.code===o.dataset.wcode); if(d) setWhere(d); w.remove(); }
+  });
+}
+on("crewWhereBtn","click",openWherePicker);
+function openComposer(){ Crew.compose=true; crewChrome(); if(!$("crewWhere").value) setWhere(state.dest); setTimeout(()=>{ $("crewForm").scrollIntoView({behavior:"smooth",block:"start"}); $("crewText").focus(); },60); }
 on("crewOpen","click",openComposer);
 on("crewAvAdd","click",()=>$("avFile").click());
 on("crewMyProfile","click",()=>{ if(Crew.me) openProfile(Crew.me); });
