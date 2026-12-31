@@ -725,6 +725,8 @@ a.btn{text-decoration:none}
 .profsetwrap{position:fixed;inset:0;z-index:1000}.profsetwrap[hidden]{display:none}
 .profsec{justify-self:stretch;display:grid;grid-template-columns:1fr 1fr}
 .profswaps{display:grid;gap:12px}
+.profnew{justify-self:stretch}
+.crewwhere{margin:0}
 #profSettings{overflow-x:hidden;box-sizing:border-box}
 #profSettings>*{min-width:0}
 #profNameForm{display:flex;gap:8px;flex-wrap:nowrap}#profNameForm input{flex:1 1 auto;min-width:0;width:auto}
@@ -1931,6 +1933,7 @@ body.touring .chat-root{display:none}
     <button class="btn" type="button" id="profFollow" hidden>Follow</button>
     <div class="card profcard" id="profNotif" hidden></div>
     <div class="proflist" id="profList" hidden></div>
+    <button class="btn profnew" type="button" id="profNew" hidden><span aria-hidden="true">＋</span> New post</button>
     <div class="seg profsec" id="profSec" role="tablist" aria-label="Your page" hidden><button type="button" data-sec="posts" aria-selected="true">Posts</button><button type="button" data-sec="swaps" aria-selected="false">Swaps</button></div>
     <div class="viewtoggle" id="profView2" role="group" aria-label="Show posts as">
       <button type="button" data-view="grid" aria-pressed="true" aria-label="Grid"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg></button>
@@ -1944,6 +1947,7 @@ body.touring .chat-root{display:none}
 <div class="sw-chat profsetwrap" id="profSetSheet" hidden>
     <div class="sheet profcard" id="profSettings" role="dialog" aria-modal="true" aria-labelledby="profSetT">
     <div class="sw-chathead"><span><b id="profSetT">Settings</b></span><button class="btn ghost sm" type="button" data-setclose>Close</button></div>
+    <button class="btn ghost" type="button" data-account style="justify-self:start">Account, sign-in and data</button>
     <p class="label">Profile picture</p>
     <div class="profphoto" id="profPhoto"><button class="btn ghost" type="button" data-avpick>Change picture</button><button class="btn ghost" type="button" id="profAvRemove" hidden>Remove picture</button><input type="file" id="avFile" accept="image/*" hidden></div>
     <p class="label">Crew name</p>
@@ -2291,6 +2295,7 @@ body.touring .chat-root{display:none}
   <div class="card avnudge" id="crewAvNudge" hidden><span id="crewAvNudgeAv"></span><div><b>Add your profile picture</b><span class="hint">Crew will see it on your posts, comments and profile.</span></div><button class="btn" type="button" id="crewAvAdd">Add photo</button></div>
   <form class="card composer" id="crewForm" hidden>
     <div class="cardhead"><span class="hint" id="crewAs"></span><span><button class="linkbtn" type="button" id="crewMyProfile">Your profile</button> · <button class="linkbtn" type="button" id="crewRename">Change name</button></span></div>
+    <label class="field crewwhere"><span class="label">Where is this from?</span><input id="crewWhere" list="destList" autocomplete="off" placeholder="City or airport code" aria-label="Where this post is from"></label>
     <textarea id="crewText" rows="2" maxlength="500" aria-label="New post"></textarea>
     <div class="photoprev" id="crewPrev" hidden><img id="crewPrevImg" alt="Your photo or video"><span class="vbadge" id="crewPrevBadge" hidden></span><button type="button" class="x" id="crewPhotoX" aria-label="Remove photo">×</button></div>
     <div class="row">
@@ -4491,7 +4496,12 @@ function renderAccount(){
   const S={ok:["ok","Saved"],wait:["wait","Saving…"],off:["off","Offline, will save later"],bad:["bad","Not saved, sign in again"]}[Cloud.state];
   const el=$("syncState"); el.className="sync"+(S&&signed?" "+S[0]:""); el.textContent=S&&signed?S[1]:"";
 }
-$("acctBtn").addEventListener("click",()=>{ showTab("notebook"); $("dataCard").scrollIntoView({block:"start",behavior:"smooth"}); });
+const openAccount=()=>{ showTab("notebook"); $("dataCard").scrollIntoView({block:"start",behavior:"smooth"}); };
+$("acctBtn").addEventListener("click",()=>{
+  const me=(typeof Crew!=="undefined"&&Crew.me)||lsGet("lay.meName",null);
+  if(me&&!$("profView").hidden&&Prof.data&&Prof.data.is_me) return;
+  if(me) openProfile(me); else openAccount();
+});
 function openAccountScreen(view){
   authDone=user=>{ if(user) location.reload(); };   /* signed in: reload into the account. Guest: just close */
   showLogin(view);
@@ -5086,11 +5096,17 @@ on("crewStories","click",e=>{
   if(e.target.closest("[data-deals]")){ crewScopeTo("deals"); return; }
   if(e.target.closest("[data-swaps]")){ crewScopeTo("swaps"); }
 });
-function openComposer(){ Crew.compose=true; crewChrome(); setTimeout(()=>{ $("crewForm").scrollIntoView({behavior:"smooth",block:"start"}); $("crewText").focus(); },60); }
+/* the city a post belongs to: what's typed in "Where is this from?", or the city you're in */
+function postDest(){
+  const v=($("crewWhere").value||"").trim(), code=v.split(/[\s·,]/)[0].toUpperCase();
+  const d=DESTS.find(x=>x.code===code)||DESTS.find(x=>x.name.toLowerCase()===v.toLowerCase())||null;
+  return d?{key:d.code,name:d.name}:{key:destKey(),name:state.dest.name};
+}
+function openComposer(){ Crew.compose=true; crewChrome(); if(!$("crewWhere").value) $("crewWhere").value=destLabel(state.dest); setTimeout(()=>{ $("crewForm").scrollIntoView({behavior:"smooth",block:"start"}); $("crewText").focus(); },60); }
 on("crewOpen","click",openComposer);
 on("crewAvAdd","click",()=>$("avFile").click());
 on("crewMyProfile","click",()=>{ if(Crew.me) openProfile(Crew.me); });
-on("crewClose","click",()=>{ Crew.compose=false; $("crewCat").value="Food"; dealMode(); crewChrome(); });
+on("crewClose","click",()=>{ Crew.compose=false; $("crewWhere").value=""; $("crewCat").value="Food"; dealMode(); crewChrome(); });
 function crewChrome(){
   const locked=Crew.member===false, known=Crew.posts!==null&&!locked, named=!!Crew.me;
   $("crewJoinCard").hidden=!locked; $("crewScope").hidden=locked; $("crewInviteCard").hidden=Crew.member!==true;
@@ -6174,9 +6190,10 @@ on("crewForm","submit",async e=>{
   try{
     if(Crew.video){ path=base+"."+Crew.video.ext; await put(path,Crew.video.blob,Crew.video.type); if(Crew.photo) await put(base+".jpg",Crew.photo,"image/jpeg"); }
     else if(Crew.photo){ path=base+".jpg"; await put(path,Crew.photo,"image/jpeg"); }
-    if(isDeal) await rpc("crew_deal_add",{p_dest:destKey(),p_name:state.dest.name,p_body:t||null,p_place:$("crewPlace").value.trim(),p_deal:deal,p_until:$("crewUntil").value||null,p_photo:path});
-    else await rpc("crew_post_add",{p_dest:destKey(),p_name:state.dest.name,p_cat:$("crewCat").value,p_body:t,p_place:$("crewPlace").value.trim()||null,p_rating:Crew.rating||null,p_photo:path});
-    saved=true; $("crewText").value=""; $("crewPlace").value=""; $("crewDeal").value=""; $("crewUntil").value=""; setStars(0); clearPhoto();
+    const pd=postDest();
+    if(isDeal) await rpc("crew_deal_add",{p_dest:pd.key,p_name:pd.name,p_body:t||null,p_place:$("crewPlace").value.trim(),p_deal:deal,p_until:$("crewUntil").value||null,p_photo:path});
+    else await rpc("crew_post_add",{p_dest:pd.key,p_name:pd.name,p_cat:$("crewCat").value,p_body:t,p_place:$("crewPlace").value.trim()||null,p_rating:Crew.rating||null,p_photo:path});
+    saved=true; $("crewText").value=""; $("crewWhere").value=""; $("crewPlace").value=""; $("crewDeal").value=""; $("crewUntil").value=""; setStars(0); clearPhoto();
     Crew.compose=false;
     if(isDeal){ $("crewCat").value="Food"; dealMode(); toast("Deal shared. Thank you for helping crew save."); }
     else toast("Posted to the crew feed.");
@@ -6305,7 +6322,7 @@ function drawProfile(){
   const since=d.since?new Date(d.since).toLocaleDateString(undefined,{month:"long",year:"numeric"}):"";
   $("profSub").textContent=(d.is_me?"This is you. ":"")+(d.follows_me&&!d.is_me?"Follows you. ":"")+(since?"Crew member since "+since+".":"");
   const fb=$("profFollow"); fb.hidden=!!d.is_me; fb.textContent=followLabel(d); fb.classList.toggle("ghost",!!(d.i_follow||d.requested));
-  $("profSetBtn").hidden=!d.is_me; $("profSec").hidden=!d.is_me; if(!d.is_me) Prof.sec="posts";
+  $("profSetBtn").hidden=!d.is_me; $("profSec").hidden=!d.is_me; $("profNew").hidden=!d.is_me; if(!d.is_me) Prof.sec="posts";
   $("profSec").querySelectorAll("[data-sec]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.sec===(Prof.sec||"posts"))));
   if(d.is_me) $("profSettings").querySelectorAll("[data-priv]").forEach(b=>b.setAttribute("aria-checked",String((b.dataset.priv==="1")===!!d.is_private)));
   if(!d.is_me) $("profNotif").hidden=true;
@@ -6488,7 +6505,9 @@ on("profNotif","click",async e=>{
   if(f){ f.disabled=true; try{ const r=await setFollow(f.dataset.fol,true); f.outerHTML=`<span class="hint">${r.requested?"Requested":"Following"}</span>`; Prof.data.following+=r.i_follow?1:0; $("profFollowing").textContent=Prof.data.following; }catch(err){ toast(err.message); f.disabled=false; } }
 });
 on("profSetBtn","click",()=>{ $("profSetSheet").hidden=false; });
-on("profSetSheet","click",e=>{ if(e.target.closest("[data-avpick]")){ $("avFile").click(); } });
+on("profSetSheet","click",e=>{ if(e.target.closest("[data-avpick]")){ $("avFile").click(); }
+  if(e.target.closest("[data-account]")){ $("profSetSheet").hidden=true; closeProfile(); openAccount(); } });
+on("profNew","click",()=>{ closeProfile(); showTab("crew"); if(Crew.scope!=="here"&&Crew.scope!=="all") crewScopeTo(Crew.base||"here"); setTimeout(openComposer,120); });
 on("profNameForm","submit",async e=>{
   e.preventDefault(); const v=$("profNameIn").value.trim(); if(!v||!Prof.data||v===Prof.data.name) return;
   try{ const n=await rpc("crew_set_name",{p_name:v}); Crew.me=n; lsSet("lay.meName",n); window.LayoverTogether&&LayoverTogether.render();
