@@ -726,6 +726,8 @@ a.btn{text-decoration:none}
 .profsec{justify-self:stretch;display:grid;grid-template-columns:1fr 1fr}
 .profswaps{display:grid;gap:12px}
 .profnew{justify-self:stretch}
+.nswipe{touch-action:pan-y;transition:transform .2s,opacity .2s}.nswipe.drag{transition:none}.nswipe.gone{opacity:0;transform:translateX(-400px)}
+.nx{flex:none;width:32px;height:32px;border-radius:50%;border:0;background:none;color:var(--muted);font-size:1.4rem;line-height:1;cursor:pointer}
 .nact{cursor:pointer;border-radius:12px;padding:4px}.nact.isnew{background:color-mix(in srgb,var(--accent) 7%,transparent)}
 .nthumb{position:relative;width:44px;height:44px;flex:none;border-radius:8px;overflow:hidden;background:var(--line)}.nthumb img{border-radius:8px}
 .crewwhere{margin:0}
@@ -6221,7 +6223,21 @@ async function loadComments(art,x){
   const box=art.querySelector(".pcomments"); const list=await rpc("crew_comments_for",{p_id:x.id});
   x.comments=list.length; const vc=art.querySelector(".pviewc"); if(vc) vc.textContent=x.comments?"Hide comments":"Add a comment"; drawComments(box,list); loadImgs(box);
 }
-let lastTap={id:0,at:0}, lightT=0;
+let lastTap={id:0,at:0}, lightT=0, tapPrev={art:null,at:0}, noClickUntil=0;
+/* double-tap a photo or video to like it (works on phones before the single tap opens the photo) */
+function heartBurst(art){ const h=art.querySelector(".burst"); if(!h) return; h.classList.remove("show"); void h.offsetWidth; h.classList.add("show"); }
+function dblTapLike(feedId,list){
+  const f=$(feedId); if(!f) return;
+  f.addEventListener("touchend",e=>{
+    const ph=e.target.closest(".pphoto,.pvideo"); if(!ph||e.touches.length) return;
+    const art=ph.closest(".post"); if(!art||art.classList.contains("pick")) return;
+    const now=Date.now();
+    if(tapPrev.art===art&&now-tapPrev.at<380){
+      e.preventDefault(); tapPrev={art:null,at:0}; clearTimeout(lightT); noClickUntil=now+600; heartBurst(art);
+      const x=(list()||[]).find(p=>p.id===+art.dataset.id); if(x&&!x.liked) likePost(art,x).catch(err=>toast(err.message));
+    } else tapPrev={art,at:now};
+  },{passive:false});
+}
 function openLight(img,x){
   if(!img||!img.src||!img.classList.contains("in")) return;
   $("lightImg").src=img.src; $("lightImg").alt=img.alt; $("lightCap").textContent=x.place?x.place+" · "+x.dest_name:x.dest_name;
@@ -6247,8 +6263,10 @@ on("crewFeed","click",async e=>{
   if(e.target.closest(".post.pick")) return;
   await postClick(e,()=>Crew.posts,id=>{ Crew.posts=Crew.posts.filter(p=>p.id!==id); Crew.total=Math.max(0,Crew.total-1); drawCrew(); });
 });
+dblTapLike("crewFeed",()=>Crew.posts); dblTapLike("profFeed",()=>Prof.posts);
 on("profFeed","click",e=>postClick(e,()=>Prof.posts,id=>{ Prof.posts=Prof.posts.filter(p=>p.id!==id); if(Prof.data) Prof.data.post_count=Math.max(0,Prof.data.post_count-1); drawProfile(); Crew.key=null; }));
 async function postClick(e,list,removed){
+  if(Date.now()<noClickUntil&&e.target.closest(".pphoto,.pvideo")) return;   /* that was a double-tap like */
   const pb=e.target.closest("[data-prof]");
   if(pb){ if(!(Prof.name&&!$("profView").hidden&&Prof.name.toLowerCase()===pb.dataset.prof.toLowerCase())) openProfile(pb.dataset.prof); return; }
   const art=e.target.closest(".post"), posts=list(); if(!art||!posts) return;
@@ -6259,10 +6277,10 @@ async function postClick(e,list,removed){
     if(e.target.closest("[data-like]")) await likePost(art,x);
     else if(e.target.closest(".pvideo")){ const box=e.target.closest(".pvideo"); if(!box.classList.contains("playing")) await playVideo(box); }
     else if(e.target.closest(".pphoto")){   /* double-tap the photo to like it */
-      const now=Date.now(), dbl=lastTap.id===id&&now-lastTap.at<350; lastTap={id,at:dbl?0:now};
+      const now=Date.now(), dbl=lastTap.id===id&&now-lastTap.at<380; lastTap={id,at:dbl?0:now};
       clearTimeout(lightT);
-      if(dbl){ const h=art.querySelector(".burst"); h.classList.remove("show"); void h.offsetWidth; h.classList.add("show"); if(!x.liked) await likePost(art,x); }
-      else { const img=art.querySelector(".pphoto img"); lightT=setTimeout(()=>openLight(img,x),330); }
+      if(dbl){ heartBurst(art); if(!x.liked) await likePost(art,x); }
+      else { const img=art.querySelector(".pphoto img"); lightT=setTimeout(()=>{ if(Date.now()>=noClickUntil) openLight(img,x); },400); }
     }
     else if(e.target.closest("[data-comments]")){
       const box=art.querySelector(".pcomments");
@@ -6486,19 +6504,40 @@ async function loadNotifs(){
     const n=await rpc("crew_notifications"); if(!Prof.data||!Prof.data.is_me) return;
     Prof.data.is_private=!!n.is_private; drawProfile();
     const row=(x,body,btns)=>`<div class="prow">${pav(x.name,x.av)}<span class="ntxt"><button type="button" class="pname" data-prof="${esc(x.name)}">${esc(x.name)}</button> ${body}</span>${btns}</div>`;
+    const hidden=new Set(lsGet("lay.notifHide",[])||[]), key=(k,x)=>k+"|"+x.name+"|"+x.at;
+    const xb=k=>`<button type="button" class="nx" data-nhide="${esc(k)}" aria-label="Remove this notification">×</button>`;
     const back=x=>x.i_follow?"":x.i_requested?`<span class="hint">Requested</span>`:`<button type="button" class="btn" data-fol="${esc(x.name)}" data-on="0">Follow back</button>`;
     const req=n.requests.map(x=>row(x,"wants to follow you",`<span class="row"><button type="button" class="btn ghost sm" data-ans="${esc(x.name)}" data-yes="0">Decline</button><button type="button" class="btn sm" data-ans="${esc(x.name)}" data-yes="1">Accept</button></span>`)).join("");
-    const fol=n.followers.filter(x=>x.new).map(x=>row(x,"started following you",back(x))).join("");
+    const fol=n.followers.filter(x=>x.new&&!hidden.has(key("f",x))).map(x=>row(x,"started following you",back(x)).replace('<div class="prow">',`<div class="prow nswipe" data-nkey="${esc(key("f",x))}">`).replace(/<\/div>$/,xb(key("f",x))+"</div>")).join("");
     /* likes and comments on your posts */
     const ago=t=>{ const m=Math.max(1,Math.round((Date.now()-new Date(t))/60000)); return m<60?m+" min":m<1440?Math.round(m/60)+" h":Math.round(m/1440)+" d"; };
     const thumb=x=>x.photo?`<span class="avatar nthumb"><img alt="" data-photo="${esc(isVideo(x.photo)?posterOf(x.photo):x.photo)}"></span>`:"";
-    const act=(n.activity||[]).map(x=>`<div class="prow nact${x.new?" isnew":""}" data-npost="${+x.post}">${pav(x.name,x.av)}<span class="ntxt"><button type="button" class="pname" data-prof="${esc(x.name)}">${esc(x.name)}</button> ${x.kind==="like"?"liked your post":`commented: “${esc(x.text||"")}”`}${x.post_text?` <span class="hint">· ${esc(x.post_text)}</span>`:""} <span class="hint">${ago(x.at)}</span></span>${thumb(x)}</div>`).join("");
+    const act=(n.activity||[]).filter(x=>!hidden.has(key(x.kind,x))).map(x=>`<div class="prow nact nswipe${x.new?" isnew":""}" data-npost="${+x.post}" data-nkey="${esc(key(x.kind,x))}">${pav(x.name,x.av)}<span class="ntxt"><button type="button" class="pname" data-prof="${esc(x.name)}">${esc(x.name)}</button> ${x.kind==="like"?"liked your post":`commented: “${esc(x.text||"")}”`}${x.post_text?` <span class="hint">· ${esc(x.post_text)}</span>`:""} <span class="hint">${ago(x.at)}</span></span>${thumb(x)}${xb(key(x.kind,x))}</div>`).join("");
     box.innerHTML=`<h3 class="sw-h3">Notifications</h3>${req?`<p class="label">Follow requests</p>${req}`:""}${fol?`<p class="label">New followers</p>${fol}`:""}${act?`<p class="label">Likes and comments</p>${act}`:""}`;
-    box.hidden=!(req||fol||act); loadImgs(box);
+    box.hidden=!(req||fol||act); loadImgs(box); swipeAway(box);
     if(n.followers.some(x=>x.new)||(n.activity||[]).some(x=>x.new)) rpc("crew_notif_seen").then(bellCount).catch(()=>{});
   }catch(e){ box.hidden=true; }
 }
+function hideNotif(row){
+  const k=row.dataset.nkey; const a=lsGet("lay.notifHide",[])||[]; if(!a.includes(k)){ a.push(k); lsSet("lay.notifHide",a.slice(-500)); }
+  row.classList.add("gone"); setTimeout(()=>{ row.remove(); const box=$("profNotif"); if(!box.querySelector(".prow")) box.hidden=true; },220);
+}
+/* slide a notification left or right to remove it */
+function swipeAway(box){
+  box.querySelectorAll(".nswipe").forEach(r=>{
+    let x0=0,y0=0,dx=0,on=false;
+    r.addEventListener("pointerdown",e=>{ if(e.target.closest("button")) return; on=true; x0=e.clientX; y0=e.clientY; dx=0; });
+    r.addEventListener("pointermove",e=>{ if(!on) return; dx=e.clientX-x0; if(Math.abs(e.clientY-y0)>Math.abs(dx)&&Math.abs(dx)<12){ on=false; r.style.transform=""; return; }
+      if(Math.abs(dx)>8){ r.setPointerCapture(e.pointerId); r.classList.add("drag"); r.style.transform=`translateX(${dx}px)`; r.style.opacity=String(1-Math.min(.8,Math.abs(dx)/260)); } });
+    const end=()=>{ if(!on) return; on=false; r.classList.remove("drag");
+      if(Math.abs(dx)>90){ r.dataset.swiped="1"; r.style.transform=`translateX(${dx>0?400:-400}px)`; hideNotif(r); setTimeout(()=>delete r.dataset.swiped,400); }
+      else { r.style.transform=""; r.style.opacity=""; if(Math.abs(dx)>8){ r.dataset.swiped="1"; setTimeout(()=>delete r.dataset.swiped,50); } } };
+    r.addEventListener("pointerup",end); r.addEventListener("pointercancel",end);
+  });
+}
 on("profNotif","click",async e=>{
+  const hx=e.target.closest("[data-nhide]"); if(hx){ hideNotif(hx.closest(".prow")); return; }
+  if(e.target.closest("[data-swiped]")) return;
   const p=e.target.closest("[data-prof]"); if(p){ openProfile(p.dataset.prof); return; }
   const np=e.target.closest("[data-npost]");
   if(np){ Prof.sec="posts"; Prof.list="posts"; Prof.view="list"; drawProfile();
