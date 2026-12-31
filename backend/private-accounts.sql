@@ -194,3 +194,6 @@ end $$;
 
 revoke all on function public.crew_set_private(boolean), public.crew_notifications(), public.crew_notif_count(), public.crew_notif_seen(), public.crew_follow_answer(text, boolean) from public, anon;
 grant execute on function public.crew_set_private(boolean), public.crew_notifications(), public.crew_notif_count(), public.crew_notif_seen(), public.crew_follow_answer(text, boolean) to authenticated;
+
+-- Later: crew_post_likes got created_at; crew_notifications() returns 'activity' (likes and comments
+-- on your posts, last 30 days) and crew_notif_count() counts new ones. See migration notifications_likes_comments.
