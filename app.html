@@ -741,6 +741,20 @@ a.btn{text-decoration:none}
 .sw-msg small{font-size:.6875rem;opacity:.7}
 .sw-say{display:flex;gap:8px}.sw-say input{flex:1;min-width:0}
 .swapstory .ring{position:relative}
+.crewtitle{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.crewbell{position:relative;width:48px;height:48px;border-radius:50%;flex:none}
+.crewbell svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.crewbell .sw-dot{top:2px;right:2px}
+.profcard{display:grid;gap:10px}
+.profcard .prow{display:flex;align-items:center;gap:10px}
+.profcard .ntxt{flex:1;min-width:0}
+.profcard .label{margin:6px 0 0}
+.privopts{display:grid;gap:8px}
+.privopt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:none;color:inherit;font:inherit;cursor:pointer}
+.privopt>span:first-child{font-size:1.4rem;line-height:1}
+.privopt span:last-child{display:grid;gap:2px}.privopt small{color:var(--muted)}
+.privopt[aria-checked="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.privlock{text-align:center;justify-items:center;display:grid;gap:6px}.privlock>span{font-size:2rem}
 .avadj .sheet{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:1001;justify-items:stretch}
 .avadj .backdrop{position:fixed;inset:0;z-index:1000;background:rgba(10,18,32,.55)}
 .avadj-box{position:relative;justify-self:center;width:min(280px,72vw);aspect-ratio:1;border-radius:18px;overflow:hidden;background:#111}
@@ -1899,6 +1913,15 @@ body.touring .chat-root{display:none}
     <div><h2 id="profName"></h2><p class="hint" id="profSub"></p></div>
     <div class="profphoto" id="profPhoto" hidden><button class="btn ghost" type="button" data-avpick>Change profile picture</button><button class="btn ghost" type="button" id="profAvRemove" hidden>Remove picture</button><input type="file" id="avFile" accept="image/*" hidden></div>
     <button class="btn" type="button" id="profFollow" hidden>Follow</button>
+    <div class="card profcard" id="profNotif" hidden></div>
+    <div class="card profcard" id="profSettings" hidden>
+      <h3 class="sw-h3">Settings</h3>
+      <p class="label">Account privacy</p>
+      <div class="privopts" role="radiogroup" aria-label="Account privacy">
+        <button type="button" class="privopt" role="radio" data-priv="0" aria-checked="true"><span aria-hidden="true">🌍</span><span><b>Public</b><small>Everyone in the crew feed sees your posts. When someone follows you, it shows in your notifications.</small></span></button>
+        <button type="button" class="privopt" role="radio" data-priv="1" aria-checked="false"><span aria-hidden="true">🔒</span><span><b>Private</b><small>Only you and the crew you accept see your posts. Someone who adds you sends a request: you accept it or not.</small></span></button>
+      </div>
+    </div>
     <div class="proflist" id="profList" hidden></div>
     <div class="viewtoggle" id="profView2" role="group" aria-label="Show posts as">
       <button type="button" data-view="grid" aria-pressed="true" aria-label="Grid"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg></button>
@@ -2208,7 +2231,7 @@ body.touring .chat-root{display:none}
 <!-- ===================== CREW ===================== -->
 <section class="panel" id="tab-crew" hidden>
   <div class="pagehead">
-    <h1>Crew feed</h1>
+    <div class="crewtitle"><h1>Crew feed</h1><button class="iconbtn crewbell" type="button" id="crewBell" hidden aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="sw-dot" id="crewBellN" hidden></span></button></div>
     <div class="seg" id="crewScope" role="tablist" aria-label="Which posts" hidden>
       <button type="button" data-scope="here" aria-selected="true"><span class="dn">London</span></button>
       <button type="button" data-scope="all" aria-selected="false">Everywhere</button>
@@ -5051,7 +5074,7 @@ function crewChrome(){
   $("crewAvNudge").hidden=!known||!named||!!Crew.meAv;
   if(named&&!Crew.meAv) $("crewAvNudgeAv").innerHTML=pav(Crew.me,null);
   if(named){ $("crewAs").textContent="Posting as "+Crew.me; $("crewOpenAv").innerHTML=pav(Crew.me,Crew.meAv); loadImgs($("crewOpenAv")); headerAv(); $("crewOpenText").textContent=`Share a tip, photo or deal from ${state.dest.name}`; }
-  if(locked||!known) $("crewStories").hidden=true; else { drawStories(); if(window.SwapSwipe) SwapSwipe.badge(); }
+  if(locked||!known) $("crewStories").hidden=true; else { drawStories(); if(window.SwapSwipe) SwapSwipe.badge(); bellCount(); }
   if(locked){ $("crewFeed").innerHTML=""; $("crewMore").hidden=true; $("crewLoad").hidden=true; }
 }
 async function renderCrew(force){
@@ -6242,11 +6265,12 @@ async function openProfile(name){
   ["profPosts","profFollowers","profFollowing"].forEach(i=>$(i).textContent="…"); $("profFollow").hidden=true; $("profList").hidden=true; $("profMore").hidden=true;
   $("profStats").querySelectorAll("[data-plist]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.plist==="posts"));
   $("profFeed").hidden=false; $("profFeed").innerHTML='<div class="post skel"></div>';
-  try{ const d=await rpc("crew_profile",{p_name:name}); if(Prof.name!==name) return; Prof.data=d; Prof.name=d.name; Prof.posts=d.posts||[]; drawProfile(); }
+  $("profNotif").hidden=true; $("profSettings").hidden=true;
+  try{ const d=await rpc("crew_profile",{p_name:name}); if(Prof.name!==name) return; Prof.data=d; Prof.name=d.name; Prof.posts=d.posts||[]; drawProfile(); if(d.is_me) loadNotifs(); }
   catch(err){ if(Prof.name===name) $("profFeed").innerHTML=`<div class="card"><p class="hint">${esc(err.message)}</p></div>`; }
 }
 function closeProfile(){ $("profView").hidden=true; document.body.style.overflow=""; Prof.name=null; }
-function followLabel(d){ return d.i_follow?"Following":d.follows_me?"Follow back":"Follow"; }
+function followLabel(d){ return d.i_follow?"Following":d.requested?"Requested":d.follows_me?"Follow back":"Follow"; }
 function drawProfile(){
   const d=Prof.data; if(!d) return;
   $("profBarName").textContent=d.name; $("profName").textContent=d.name;
@@ -6255,7 +6279,10 @@ function drawProfile(){
   $("profPosts").textContent=d.post_count; $("profFollowers").textContent=d.followers; $("profFollowing").textContent=d.following;
   const since=d.since?new Date(d.since).toLocaleDateString(undefined,{month:"long",year:"numeric"}):"";
   $("profSub").textContent=(d.is_me?"This is you. ":"")+(d.follows_me&&!d.is_me?"Follows you. ":"")+(since?"Crew member since "+since+".":"");
-  const fb=$("profFollow"); fb.hidden=!!d.is_me; fb.textContent=followLabel(d); fb.classList.toggle("ghost",!!d.i_follow);
+  const fb=$("profFollow"); fb.hidden=!!d.is_me; fb.textContent=followLabel(d); fb.classList.toggle("ghost",!!(d.i_follow||d.requested));
+  $("profSettings").hidden=!d.is_me;
+  if(d.is_me) $("profSettings").querySelectorAll("[data-priv]").forEach(b=>b.setAttribute("aria-checked",String((b.dataset.priv==="1")===!!d.is_private)));
+  if(!d.is_me) $("profNotif").hidden=true;
   $("profStats").querySelectorAll("[data-plist]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.plist===Prof.list));
   const showPosts=Prof.list==="posts";
   $("profFeed").hidden=!showPosts; $("profList").hidden=showPosts; $("profView2").hidden=!showPosts||!Prof.posts.length;
@@ -6265,7 +6292,8 @@ function drawProfile(){
     return `<button type="button" class="gtile${x.c==="Deal"?" deal":""}" data-open="${+x.id}" aria-label="Open post">${ph?`<img alt="" data-photo="${esc(ph)}">${isVideo(x.photo)?'<span class="gv">▶</span>':""}`
       :`<span class="gt">${x.c==="Deal"&&x.deal?`<b>CREW DEAL</b>${esc(x.deal)}`:esc(x.t||x.place||"")}</span>`}</button>`;
   };
-  $("profFeed").innerHTML=!Prof.posts.length?`<div class="card"><p class="hint">${d.is_me?"You haven't posted yet. Your posts and deals will show here.":"No posts yet."}</p></div>`
+  $("profFeed").innerHTML=d.locked?`<div class="card privlock"><span aria-hidden="true">🔒</span><h3 class="sw-h3">This account is private</h3><p class="hint">${d.requested?"You asked to follow "+esc(d.name)+". You'll see their posts once they accept.":"Follow "+esc(d.name)+" to ask to see their posts."}</p></div>`
+    :!Prof.posts.length?`<div class="card"><p class="hint">${d.is_me?"You haven't posted yet. Your posts and deals will show here.":"No posts yet."}</p></div>`
     :Prof.view==="grid"?`<div class="pgrid">${Prof.posts.map(tile).join("")}</div>`:Prof.posts.map(postHTML).join("");
   loadImgs($("profFeed"));
   $("profMore").hidden=!showPosts||Prof.posts.length>=(d.total||0);
@@ -6373,9 +6401,13 @@ on("profFeed","click",e=>{ const t=e.target.closest("[data-open]"); if(!t) retur
 addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("profView").hidden) closeProfile(); });
 on("profFollow","click",async()=>{
   const d=Prof.data; if(!d||Prof.busy) return; Prof.busy=true;
-  const was={i_follow:d.i_follow,followers:d.followers};
-  d.i_follow=!d.i_follow; d.followers=Math.max(0,d.followers+(d.i_follow?1:-1)); drawProfile();
-  try{ const r=await setFollow(d.name,d.i_follow); d.followers=r.followers; drawProfile(); if(d.i_follow) toast("Following "+d.name+". Their posts show in your Following tab."); }
+  const was={i_follow:d.i_follow,followers:d.followers,requested:d.requested};
+  const on=!(d.i_follow||d.requested);
+  try{ const r=await setFollow(d.name,on); d.followers=r.followers; d.i_follow=!!r.i_follow; d.requested=!!r.requested;
+    if(r.i_follow&&d.locked){ openProfile(d.name); return; }
+    drawProfile();
+    if(r.requested) toast("Request sent. "+d.name+" will choose to accept it or not.");
+    else if(r.i_follow) toast("Following "+d.name+". You'll see their posts in the feed."); }
   catch(err){ Object.assign(d,was); drawProfile(); toast(err.message); }
   finally{ Prof.busy=false; }
 });
@@ -6394,11 +6426,56 @@ on("profList","click",async e=>{
   const p=e.target.closest("[data-prof]"); if(p){ openProfile(p.dataset.prof); return; }
   const b=e.target.closest("[data-fol]"); if(!b) return;
   const on=b.dataset.on!=="1"; b.disabled=true;
-  try{ await setFollow(b.dataset.fol,on); b.dataset.on=on?"1":"0"; b.textContent=on?"Following":"Follow"; b.classList.toggle("ghost",on);
+  try{ const r=await setFollow(b.dataset.fol,on); const now=!!(r.i_follow||r.requested); b.dataset.on=now?"1":"0"; b.textContent=r.requested?"Requested":r.i_follow?"Following":"Follow"; b.classList.toggle("ghost",now);
     if(Prof.data&&Prof.data.is_me&&Prof.list==="following"){ Prof.data.following=Math.max(0,Prof.data.following+(on?1:-1)); $("profFollowing").textContent=Prof.data.following; } }
   catch(err){ toast(err.message); }
   finally{ b.disabled=false; }
 });
+/* ---- notifications (follow requests, new followers) and the privacy setting ---- */
+async function loadNotifs(){
+  const box=$("profNotif");
+  try{
+    const n=await rpc("crew_notifications"); if(!Prof.data||!Prof.data.is_me) return;
+    Prof.data.is_private=!!n.is_private; drawProfile();
+    const row=(x,body,btns)=>`<div class="prow">${pav(x.name,x.av)}<span class="ntxt"><button type="button" class="pname" data-prof="${esc(x.name)}">${esc(x.name)}</button> ${body}</span>${btns}</div>`;
+    const back=x=>x.i_follow?"":x.i_requested?`<span class="hint">Requested</span>`:`<button type="button" class="btn" data-fol="${esc(x.name)}" data-on="0">Follow back</button>`;
+    const req=n.requests.map(x=>row(x,"wants to follow you",`<span class="row"><button type="button" class="btn ghost sm" data-ans="${esc(x.name)}" data-yes="0">Decline</button><button type="button" class="btn sm" data-ans="${esc(x.name)}" data-yes="1">Accept</button></span>`)).join("");
+    const fol=n.followers.filter(x=>x.new).map(x=>row(x,"started following you",back(x))).join("");
+    box.innerHTML=`<h3 class="sw-h3">Notifications</h3>`+(req||fol?`${req?`<p class="label">Follow requests</p>${req}`:""}${fol?`<p class="label">New followers</p>${fol}`:""}`
+      :`<p class="hint">Nothing new. When someone adds you, it shows here.</p>`);
+    box.hidden=false; loadImgs(box);
+    if(n.followers.some(x=>x.new)) rpc("crew_notif_seen").then(bellCount).catch(()=>{});
+  }catch(e){ box.hidden=true; }
+}
+on("profNotif","click",async e=>{
+  const p=e.target.closest("[data-prof]"); if(p){ openProfile(p.dataset.prof); return; }
+  const a=e.target.closest("[data-ans]");
+  if(a){ const row=a.closest(".prow"), yes=a.dataset.yes==="1"; row.querySelectorAll("button").forEach(b=>b.disabled=true);
+    try{ await rpc("crew_follow_answer",{p_name:a.dataset.ans,p_accept:yes});
+      if(yes){ Prof.data.followers++; $("profFollowers").textContent=Prof.data.followers; toast(a.dataset.ans+" can now see your posts."); }
+      loadNotifs(); bellCount();
+    }catch(err){ toast(err.message); row.querySelectorAll("button").forEach(b=>b.disabled=false); }
+    return; }
+  const f=e.target.closest("[data-fol]");
+  if(f){ f.disabled=true; try{ const r=await setFollow(f.dataset.fol,true); f.outerHTML=`<span class="hint">${r.requested?"Requested":"Following"}</span>`; Prof.data.following+=r.i_follow?1:0; $("profFollowing").textContent=Prof.data.following; }catch(err){ toast(err.message); f.disabled=false; } }
+});
+on("profSettings","click",async e=>{
+  const b=e.target.closest("[data-priv]"); if(!b||!Prof.data||!Prof.data.is_me) return;
+  const on=b.dataset.priv==="1"; if(on===!!Prof.data.is_private) return;
+  if(!on&&!confirm("Make your account public? Everyone in the crew feed will see your posts, and anyone waiting will be accepted.")) return;
+  try{ await rpc("crew_set_private",{p_on:on}); Prof.data.is_private=on; drawProfile(); loadNotifs();
+    toast(on?"Your account is private. Only crew you accept see your posts.":"Your account is public. Everyone in the crew feed sees your posts.");
+    Crew.key=null; Crew.posts=null;
+  }catch(err){ toast(err.message); }
+});
+async function bellCount(){
+  const b=$("crewBell"); if(!b) return;
+  b.hidden=!(DB.cloud&&Crew.member===true&&Crew.me); if(b.hidden) return;
+  try{ const n=+await rpc("crew_notif_count")||0; const d=$("crewBellN"); d.hidden=!n; d.textContent=n>9?"9+":n; }catch(e){}
+}
+on("crewBell","click",async()=>{ if(!Crew.me) return; await openProfile(Crew.me); setTimeout(()=>{ const n=$("profNotif"); if(n&&!n.hidden) n.scrollIntoView({behavior:"smooth",block:"start"}); },500); });
+setInterval(()=>{ if(!document.hidden&&!$("tab-crew").hidden) bellCount(); },120000);
+
 on("profMore","click",async()=>{
   if(!Prof.data||!Prof.posts.length) return; const name=Prof.name, b=$("profMore"); b.disabled=true;
   try{ const d=await rpc("crew_profile",{p_name:name,p_before:Prof.posts[Prof.posts.length-1].id}); if(Prof.name===name){ Prof.posts=Prof.posts.concat(d.posts||[]); if(!(d.posts||[]).length) Prof.data.total=Prof.posts.length; drawProfile(); } }
