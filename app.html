@@ -726,6 +726,8 @@ a.btn{text-decoration:none}
 .profsec{justify-self:stretch;display:grid;grid-template-columns:1fr 1fr}
 .profswaps{display:grid;gap:12px}
 .profnew{justify-self:stretch}
+.nact{cursor:pointer;border-radius:12px;padding:4px}.nact.isnew{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.nthumb{position:relative;width:44px;height:44px;flex:none;border-radius:8px;overflow:hidden;background:var(--line)}.nthumb img{border-radius:8px}
 .crewwhere{margin:0}
 #profSettings{overflow-x:hidden;box-sizing:border-box}
 #profSettings>*{min-width:0}
@@ -6487,13 +6489,20 @@ async function loadNotifs(){
     const back=x=>x.i_follow?"":x.i_requested?`<span class="hint">Requested</span>`:`<button type="button" class="btn" data-fol="${esc(x.name)}" data-on="0">Follow back</button>`;
     const req=n.requests.map(x=>row(x,"wants to follow you",`<span class="row"><button type="button" class="btn ghost sm" data-ans="${esc(x.name)}" data-yes="0">Decline</button><button type="button" class="btn sm" data-ans="${esc(x.name)}" data-yes="1">Accept</button></span>`)).join("");
     const fol=n.followers.filter(x=>x.new).map(x=>row(x,"started following you",back(x))).join("");
-    box.innerHTML=`<h3 class="sw-h3">Notifications</h3>${req?`<p class="label">Follow requests</p>${req}`:""}${fol?`<p class="label">New followers</p>${fol}`:""}`;
-    box.hidden=!(req||fol); loadImgs(box);
-    if(n.followers.some(x=>x.new)) rpc("crew_notif_seen").then(bellCount).catch(()=>{});
+    /* likes and comments on your posts */
+    const ago=t=>{ const m=Math.max(1,Math.round((Date.now()-new Date(t))/60000)); return m<60?m+" min":m<1440?Math.round(m/60)+" h":Math.round(m/1440)+" d"; };
+    const thumb=x=>x.photo?`<span class="avatar nthumb"><img alt="" data-photo="${esc(isVideo(x.photo)?posterOf(x.photo):x.photo)}"></span>`:"";
+    const act=(n.activity||[]).map(x=>`<div class="prow nact${x.new?" isnew":""}" data-npost="${+x.post}">${pav(x.name,x.av)}<span class="ntxt"><button type="button" class="pname" data-prof="${esc(x.name)}">${esc(x.name)}</button> ${x.kind==="like"?"liked your post":`commented: “${esc(x.text||"")}”`}${x.post_text?` <span class="hint">· ${esc(x.post_text)}</span>`:""} <span class="hint">${ago(x.at)}</span></span>${thumb(x)}</div>`).join("");
+    box.innerHTML=`<h3 class="sw-h3">Notifications</h3>${req?`<p class="label">Follow requests</p>${req}`:""}${fol?`<p class="label">New followers</p>${fol}`:""}${act?`<p class="label">Likes and comments</p>${act}`:""}`;
+    box.hidden=!(req||fol||act); loadImgs(box);
+    if(n.followers.some(x=>x.new)||(n.activity||[]).some(x=>x.new)) rpc("crew_notif_seen").then(bellCount).catch(()=>{});
   }catch(e){ box.hidden=true; }
 }
 on("profNotif","click",async e=>{
   const p=e.target.closest("[data-prof]"); if(p){ openProfile(p.dataset.prof); return; }
+  const np=e.target.closest("[data-npost]");
+  if(np){ Prof.sec="posts"; Prof.list="posts"; Prof.view="list"; drawProfile();
+    const a=$("profFeed").querySelector(`.post[data-id="${+np.dataset.npost}"]`); if(a) a.scrollIntoView({behavior:"smooth",block:"start"}); return; }
   const a=e.target.closest("[data-ans]");
   if(a){ const row=a.closest(".prow"), yes=a.dataset.yes==="1"; row.querySelectorAll("button").forEach(b=>b.disabled=true);
     try{ await rpc("crew_follow_answer",{p_name:a.dataset.ans,p_accept:yes});
