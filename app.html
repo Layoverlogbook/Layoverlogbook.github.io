@@ -5024,16 +5024,12 @@ function drawCrew(){
   loadPicks(f);
 }
 /* Round avatars across the top: you, crew you follow (or crew active here), and deals */
-async function drawStories(){
+/* The row at the top: your post, the Swap lounge and Crew deals only (no people) */
+function drawStories(){
   const box=$("crewStories"); if(!box||Crew.member!==true||!Crew.me){ if(box) box.hidden=true; return; }
-  if(Crew.follows===undefined){ Crew.follows=null; try{ Crew.follows=await rpc("crew_follow_list",{p_name:Crew.me,p_kind:"following"}); }catch(e){ Crew.follows=[]; } }
-  const seen=new Set([Crew.me.toLowerCase()]), names=[];
-  (Crew.follows||[]).forEach(f=>{ if(!seen.has(f.name.toLowerCase())){ seen.add(f.name.toLowerCase()); names.push([f.name,true,f.av]); } });
-  (Crew.posts||[]).forEach(p=>{ if(names.length<20&&p.name&&p.name!=="Crew member"&&!seen.has(p.name.toLowerCase())){ seen.add(p.name.toLowerCase()); names.push([p.name,false,p.av]); } });
   box.innerHTML=`<button type="button" class="story" data-compose><span class="ring seen"><span class="me">${pav(Crew.me,Crew.meAv)}<i>+</i></span></span><span class="nm">Your post</span></button>`
     +`<button type="button" class="story swapstory" data-swaps><span class="ring"><span class="pav">⇄</span></span><span class="nm">Swap lounge</span></button>`
-    +`<button type="button" class="story dealstory" data-deals><span class="ring"><span class="pav" style="--h:20">%</span></span><span class="nm">Crew deals</span></button>`
-    +names.map(([n,f,av])=>`<button type="button" class="story" data-prof="${esc(n)}"><span class="ring${f?"":" seen"}">${pav(n,av)}</span><span class="nm">${esc(n)}</span></button>`).join("");
+    +`<button type="button" class="story dealstory" data-deals><span class="ring"><span class="pav" style="--h:20">%</span></span><span class="nm">Crew deals</span></button>`;
   box.hidden=false; loadImgs(box);
 }
 on("crewStories","click",e=>{
