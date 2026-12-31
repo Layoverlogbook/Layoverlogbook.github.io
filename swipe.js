@@ -252,32 +252,38 @@ document.addEventListener("click",async e=>{
     }catch(err){ toast(err.message); card.querySelectorAll("button").forEach(b=>b.disabled=false); }
     return; }
   const rm=e.target.closest("[data-swremove]");
-  if(rm){ rm.disabled=true; try{ await rpc("swap_offer_remove",{p_id:+rm.dataset.swremove}); S.mine=null; toast("Trip removed from the swap lounge."); render(); }catch(err){ toast(err.message); rm.disabled=false; } return; }
+  if(rm){ rm.disabled=true; try{ await rpc("swap_offer_remove",{p_id:+rm.dataset.swremove}); S.mine=null; toast("Trip removed from the swap lounge."); redraw(); }catch(err){ toast(err.message); rm.disabled=false; } return; }
   const ch=e.target.closest("[data-swchat]"); if(ch){ openChat(+ch.dataset.swchat); return; }
 });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.chat) closeChat(); });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) badge(); });
 setTimeout(badge,2500); setInterval(()=>{ if(!document.hidden) badge(); },120000);
 
-async function history(){
-  const w=document.createElement("div"); w.className="sw-chat"; w.id="swHist";
-  w.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="swHistT">
-    <div class="sw-chathead"><span><b id="swHistT">Swap history</b><small>Every swap you asked for or were asked for</small></span><button class="btn ghost sm" type="button" data-swclose>Close</button></div>
-    <div class="sw-hist" id="swHistL"><p class="hint">Loading…</p></div></div><div class="backdrop"></div>`;
-  document.body.appendChild(w);
-  w.addEventListener("click",e=>{ if(e.target.closest("[data-swclose]")||e.target.classList.contains("backdrop")) w.remove(); });
-  try{
-    const list=await rpc("swap_history")||[];
-    const st={accepted:["Accepted","ok"],declined:["Declined","no"],pending:["Waiting","wait"]};
-    const t=o=>o?`<b>${esc(o.code||o.city)}</b> ${esc(o.when)}`:"";
-    el("swHistL").innerHTML=list.length?list.map(h=>{ const [lab,c]=st[h.status]||[h.status,"wait"];
-      return `<div class="sw-hrow"><div class="sw-hhead"><span class="sw-pill ${c}">${lab}</span><small>${new Date(h.at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</small></div>
-        <p>${h.dir==="out"?`You asked for ${t(h.trip)}${h.give?`, giving ${t(h.give)}`:""}`:`A crew member asked for your ${t(h.trip)}${h.give?`, giving ${t(h.give)}`:""}`}</p>
-        ${h.name?`<small class="hint">Matched with ${esc(h.name)}</small>`:""}</div>`; }).join("")
-      :`<p class="hint">No swaps yet. When you ask for a trip, or someone asks for yours, it stays here with what happened.</p>`;
-  }catch(e){ el("swHistL").innerHTML=`<p class="hint">${esc(e.message)}</p>`; }
+function histHTML(list){
+  const st={accepted:["Accepted","ok"],declined:["Declined","no"],pending:["Waiting","wait"]};
+  const tr=o=>o?`<b>${esc(o.code||o.city)}</b> ${esc(o.when)}`:"";
+  return list.length?list.map(h=>{ const [lab,c]=st[h.status]||[h.status,"wait"];
+    return `<div class="sw-hrow"><div class="sw-hhead"><span class="sw-pill ${c}">${lab}</span><small>${new Date(h.at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</small></div>
+      <p>${h.dir==="out"?`You asked for ${tr(h.trip)}${h.give?`, giving ${tr(h.give)}`:""}`:`A crew member asked for your ${tr(h.trip)}${h.give?`, giving ${tr(h.give)}`:""}`}</p>
+      ${h.name?`<small class="hint">Matched with ${esc(h.name)}</small>`:""}</div>`; }).join("")
+    :`<p class="hint">No swaps yet. When you ask for a trip, or someone asks for yours, it stays here with what happened.</p>`;
 }
-window.SwapSwipe={render,badge,history,
+/* your profile, Swaps section: the trips you offer and your swap history */
+async function mine(box){
+  box.innerHTML=`<p class="hint">Loading…</p>`;
+  try{
+    const [offers,hist]=await Promise.all([rpc("swap_my_offers"),rpc("swap_history")]); S.mine=offers||[];
+    box.innerHTML=`<div class="card"><h3 class="sw-h3">Trips you offer</h3>${S.mine.length?mineRow():`<p class="hint">You don't offer any trips right now.</p>`}
+        <button class="btn ghost" type="button" data-swaplounge style="justify-self:start">Open the Swap lounge</button></div>
+      <div class="card"><h3 class="sw-h3">Swap history</h3><div class="sw-hist">${histHTML(hist||[])}</div></div>`;
+    pics(box);
+  }catch(e){ box.innerHTML=`<div class="card"><p class="hint">${esc(e.message)}</p></div>`; }
+}
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-swaplounge]")){ if(typeof closeProfile==="function") closeProfile(); showTab("crew"); crewScopeTo("swaps"); }
+  const rm=e.target.closest("#profSwaps [data-swremove]"); if(rm) setTimeout(()=>mine(el("profSwaps")),600);
+});
+window.SwapSwipe={render,badge,mine,
   /* called after trips were offered from the swap sheet */
   offered(){ S.mine=null; S.view="requests"; },
   reset(){ S.deck=S.inbox=S.mine=null; }};

@@ -720,6 +720,11 @@ a.btn{text-decoration:none}
 .sw-b{width:64px;height:64px;border-radius:50%;border:0;font-size:1.6rem;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(19,33,58,.18)}
 .sw-b.no{background:#fff;color:#C0392B}.sw-b.yes{background:#1E8E5A;color:#fff}
 .sw-req{display:grid;gap:10px}.sw-gives{margin:4px 0 0}
+.profbar{display:flex;align-items:center;gap:8px}
+.profsetbtn{margin-left:auto;background:none;border:0;color:var(--muted);font:600 .8125rem/1 inherit;padding:8px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.profsetwrap{position:fixed;inset:0;z-index:1000}.profsetwrap[hidden]{display:none}
+.profsec{justify-self:stretch;display:grid;grid-template-columns:1fr 1fr}
+.profswaps{display:grid;gap:12px}
 .sw-tag{margin:0;font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .sw-hist{display:grid;gap:10px;max-height:62vh;overflow:auto}
 .sw-hrow{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.sw-hrow p{margin:0}
@@ -1909,7 +1914,7 @@ body.touring .chat-root{display:none}
 </div>
 
 <div class="profview" id="profView" hidden role="dialog" aria-modal="true" aria-labelledby="profName">
-  <div class="profbar"><button class="iconbtn" type="button" id="profBack" aria-label="Back">‹</button><b id="profBarName"></b></div>
+  <div class="profbar"><button class="iconbtn" type="button" id="profBack" aria-label="Back">‹</button><b id="profBarName"></b><button type="button" class="profsetbtn" id="profSetBtn" hidden>Settings</button></div>
   <div class="profbody">
     <div class="profhead"><span id="profAv"></span>
       <div class="pstats" id="profStats">
@@ -1922,24 +1927,27 @@ body.touring .chat-root{display:none}
     <div class="profphoto" id="profPhoto" hidden><button class="btn ghost" type="button" data-avpick>Change profile picture</button><button class="btn ghost" type="button" id="profAvRemove" hidden>Remove picture</button><input type="file" id="avFile" accept="image/*" hidden></div>
     <button class="btn" type="button" id="profFollow" hidden>Follow</button>
     <div class="card profcard" id="profNotif" hidden></div>
-    <div class="card profcard" id="profSettings" hidden>
-      <h3 class="sw-h3">Settings</h3>
-      <p class="label">Account privacy</p>
-      <div class="privopts" role="radiogroup" aria-label="Account privacy">
-        <button type="button" class="privopt" role="radio" data-priv="0" aria-checked="true"><span aria-hidden="true">🌍</span><span><b>Public</b><small>Everyone in the crew feed sees your posts. When someone follows you, it shows in your notifications.</small></span></button>
-        <button type="button" class="privopt" role="radio" data-priv="1" aria-checked="false" data-last><span aria-hidden="true">🔒</span><span><b>Private</b><small>Only you and the crew you accept see your posts. Someone who adds you sends a request: you accept it or not.</small></span></button>
-      </div>
-      <p class="label">Swap lounge</p>
-      <button class="btn ghost" type="button" data-swhist style="justify-self:start">Swap history</button>
-    </div>
     <div class="proflist" id="profList" hidden></div>
+    <div class="seg profsec" id="profSec" role="tablist" aria-label="Your page" hidden><button type="button" data-sec="posts" aria-selected="true">Posts</button><button type="button" data-sec="swaps" aria-selected="false">Swaps</button></div>
     <div class="viewtoggle" id="profView2" role="group" aria-label="Show posts as">
       <button type="button" data-view="grid" aria-pressed="true" aria-label="Grid"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg></button>
       <button type="button" data-view="list" aria-pressed="false" aria-label="List"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="11" rx="2"/><path d="M3.5 18.5h17M3.5 21h11"/></svg></button>
     </div>
     <div class="feed" id="profFeed"></div>
+    <div class="profswaps" id="profSwaps" hidden></div>
     <button class="btn ghost" type="button" id="profMore" hidden>Show older posts</button>
   </div>
+</div>
+<div class="sw-chat profsetwrap" id="profSetSheet" hidden>
+    <div class="sheet profcard" id="profSettings" role="dialog" aria-modal="true" aria-labelledby="profSetT">
+    <div class="sw-chathead"><span><b id="profSetT">Settings</b></span><button class="btn ghost sm" type="button" data-setclose>Close</button></div>
+    <p class="label">Account privacy</p>
+    <div class="privopts" role="radiogroup" aria-label="Account privacy">
+      <button type="button" class="privopt" role="radio" data-priv="0" aria-checked="true"><span aria-hidden="true">🌍</span><span><b>Public</b><small>Everyone in the crew feed sees your posts. When someone follows you, it shows in your notifications.</small></span></button>
+      <button type="button" class="privopt" role="radio" data-priv="1" aria-checked="false" data-last><span aria-hidden="true">🔒</span><span><b>Private</b><small>Only you and the crew you accept see your posts. Someone who adds you sends a request: you accept it or not.</small></span></button>
+    </div>
+  </div>
+  <div class="backdrop"></div>
 </div>
 
 <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo"><img id="lightImg" alt=""><button type="button" id="lightClose" aria-label="Close">×</button><p id="lightCap"></p></div>
@@ -6269,13 +6277,13 @@ on("crewLoad","click",async()=>{
 /* ---------- crew profiles: posts, followers, following ---------- */
 const Prof={name:null,data:null,posts:[],list:"posts",view:"grid",busy:false};
 async function openProfile(name){
-  Prof.name=name; Prof.data=null; Prof.posts=[]; Prof.list="posts"; Prof.view="grid";
+  Prof.name=name; Prof.data=null; Prof.posts=[]; Prof.list="posts"; Prof.view="grid"; Prof.sec="posts"; $("profSwaps").hidden=true; $("profSetBtn").hidden=true; $("profSec").hidden=true;
   $("profView").hidden=false; document.body.style.overflow="hidden"; $("profView").scrollTop=0;
   $("profBarName").textContent=name; $("profName").textContent=name; $("profAv").innerHTML=pav(name); $("profSub").textContent="";
   ["profPosts","profFollowers","profFollowing"].forEach(i=>$(i).textContent="…"); $("profFollow").hidden=true; $("profList").hidden=true; $("profMore").hidden=true;
   $("profStats").querySelectorAll("[data-plist]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.plist==="posts"));
   $("profFeed").hidden=false; $("profFeed").innerHTML='<div class="post skel"></div>';
-  $("profNotif").hidden=true; $("profSettings").hidden=true;
+  $("profNotif").hidden=true;
   try{ const d=await rpc("crew_profile",{p_name:name}); if(Prof.name!==name) return; Prof.data=d; Prof.name=d.name; Prof.posts=d.posts||[]; drawProfile(); if(d.is_me) loadNotifs(); }
   catch(err){ if(Prof.name===name) $("profFeed").innerHTML=`<div class="card"><p class="hint">${esc(err.message)}</p></div>`; }
 }
@@ -6290,12 +6298,15 @@ function drawProfile(){
   const since=d.since?new Date(d.since).toLocaleDateString(undefined,{month:"long",year:"numeric"}):"";
   $("profSub").textContent=(d.is_me?"This is you. ":"")+(d.follows_me&&!d.is_me?"Follows you. ":"")+(since?"Crew member since "+since+".":"");
   const fb=$("profFollow"); fb.hidden=!!d.is_me; fb.textContent=followLabel(d); fb.classList.toggle("ghost",!!(d.i_follow||d.requested));
-  $("profSettings").hidden=!d.is_me;
+  $("profSetBtn").hidden=!d.is_me; $("profSec").hidden=!d.is_me; if(!d.is_me) Prof.sec="posts";
+  $("profSec").querySelectorAll("[data-sec]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.sec===(Prof.sec||"posts"))));
   if(d.is_me) $("profSettings").querySelectorAll("[data-priv]").forEach(b=>b.setAttribute("aria-checked",String((b.dataset.priv==="1")===!!d.is_private)));
   if(!d.is_me) $("profNotif").hidden=true;
   $("profStats").querySelectorAll("[data-plist]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.plist===Prof.list));
-  const showPosts=Prof.list==="posts";
-  $("profFeed").hidden=!showPosts; $("profList").hidden=showPosts; $("profView2").hidden=!showPosts||!Prof.posts.length;
+  const swapsSec=d.is_me&&Prof.sec==="swaps"&&Prof.list==="posts";
+  $("profSwaps").hidden=!swapsSec;
+  const showPosts=Prof.list==="posts"&&!swapsSec;
+  $("profFeed").hidden=!showPosts; $("profList").hidden=Prof.list==="posts"; $("profView2").hidden=!showPosts||!Prof.posts.length;
   $("profView2").querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===Prof.view));
   const tile=x=>{
     const ph=x.photo?(isVideo(x.photo)?posterOf(x.photo):x.photo):null;
@@ -6451,9 +6462,8 @@ async function loadNotifs(){
     const back=x=>x.i_follow?"":x.i_requested?`<span class="hint">Requested</span>`:`<button type="button" class="btn" data-fol="${esc(x.name)}" data-on="0">Follow back</button>`;
     const req=n.requests.map(x=>row(x,"wants to follow you",`<span class="row"><button type="button" class="btn ghost sm" data-ans="${esc(x.name)}" data-yes="0">Decline</button><button type="button" class="btn sm" data-ans="${esc(x.name)}" data-yes="1">Accept</button></span>`)).join("");
     const fol=n.followers.filter(x=>x.new).map(x=>row(x,"started following you",back(x))).join("");
-    box.innerHTML=`<h3 class="sw-h3">Notifications</h3>`+(req||fol?`${req?`<p class="label">Follow requests</p>${req}`:""}${fol?`<p class="label">New followers</p>${fol}`:""}`
-      :`<p class="hint">Nothing new. When someone adds you, it shows here.</p>`);
-    box.hidden=false; loadImgs(box);
+    box.innerHTML=`<h3 class="sw-h3">Notifications</h3>${req?`<p class="label">Follow requests</p>${req}`:""}${fol?`<p class="label">New followers</p>${fol}`:""}`;
+    box.hidden=!(req||fol); loadImgs(box);
     if(n.followers.some(x=>x.new)) rpc("crew_notif_seen").then(bellCount).catch(()=>{});
   }catch(e){ box.hidden=true; }
 }
@@ -6469,16 +6479,21 @@ on("profNotif","click",async e=>{
   const f=e.target.closest("[data-fol]");
   if(f){ f.disabled=true; try{ const r=await setFollow(f.dataset.fol,true); f.outerHTML=`<span class="hint">${r.requested?"Requested":"Following"}</span>`; Prof.data.following+=r.i_follow?1:0; $("profFollowing").textContent=Prof.data.following; }catch(err){ toast(err.message); f.disabled=false; } }
 });
-on("profSettings","click",async e=>{
-  if(e.target.closest("[data-swhist]")){ if(window.SwapSwipe) SwapSwipe.history(); return; }
+on("profSetBtn","click",()=>{ $("profSetSheet").hidden=false; });
+const closeSettings=()=>{ $("profSetSheet").hidden=true; };
+on("profSetSheet","click",async e=>{
+  if(e.target.closest("[data-setclose]")||e.target.classList.contains("backdrop")) return closeSettings();
   const b=e.target.closest("[data-priv]"); if(!b||!Prof.data||!Prof.data.is_me) return;
-  const on=b.dataset.priv==="1"; if(on===!!Prof.data.is_private) return;
-  if(!on&&!confirm("Make your account public? Everyone in the crew feed will see your posts, and anyone waiting will be accepted.")) return;
-  try{ await rpc("crew_set_private",{p_on:on}); Prof.data.is_private=on; drawProfile(); loadNotifs();
-    toast(on?"Your account is private. Only crew you accept see your posts.":"Your account is public. Everyone in the crew feed sees your posts.");
+  const on=b.dataset.priv==="1"; if(on===!!Prof.data.is_private) return closeSettings();
+  if(!confirm(on?"Are you sure you want to make your account private? Only crew you accept will see your posts.":"Are you sure you want to make your account public? Everyone in the crew feed will see your posts, and anyone waiting will be accepted.")) return;
+  try{ await rpc("crew_set_private",{p_on:on}); Prof.data.is_private=on; closeSettings(); drawProfile(); loadNotifs();
+    toast(on?"Your account is private.":"Your account is public.");
     Crew.key=null; Crew.posts=null;
   }catch(err){ toast(err.message); }
 });
+on("profSec","click",e=>{ const b=e.target.closest("[data-sec]"); if(!b||!Prof.data) return; Prof.sec=b.dataset.sec; Prof.list="posts";
+  $("profStats").querySelectorAll("[data-plist]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.plist==="posts"));
+  drawProfile(); if(Prof.sec==="swaps"&&window.SwapSwipe) SwapSwipe.mine($("profSwaps")); });
 async function bellCount(){
   const b=$("crewBell"); if(!b) return;
   b.hidden=!(DB.cloud&&Crew.member===true&&Crew.me); if(b.hidden) return;
@@ -7814,7 +7829,7 @@ if(typeof DB!=="undefined"&&DB.cloud&&DB.data) setTimeout(()=>window.RosterCheck
 </script>
 <script src="together.js"></script>
 <script src="chat.js"></script>
-<script src="swipe.js?v=4"></script>
+<script src="swipe.js?v=5"></script>
 <script src="fx3d.js"></script>
 <script>
 /* The website moved to layoverlogbook.com. On the old github.io address, point people there.
