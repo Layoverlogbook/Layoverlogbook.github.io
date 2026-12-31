@@ -8,7 +8,8 @@
 const S={view:"swipe",deck:null,inbox:null,mine:null,busy:false,chat:null,poll:0};
 const el=id=>document.getElementById(id);
 const airline=()=>myAirline()[0];
-const avHTML=(name,av)=>av?`<img class="sw-av" src="${esc(av)}" alt="">`:`<span class="sw-av sw-av0" aria-hidden="true">${esc((name||"C").trim().charAt(0).toUpperCase())}</span>`;
+/* profile pictures are stored files: loadImgs() fetches them, like in the crew feed */
+const avHTML=(name,av)=>av?`<img class="sw-av" data-photo="${esc(av)}" alt="">`:`<span class="sw-av sw-av0" aria-hidden="true">${esc((name||"C").trim().charAt(0).toUpperCase())}</span>`;
 const nightsTxt=n=>n>0?(n===1?"1 night":n+" nights"):"";
 
 function tripHTML(o,cls){
@@ -96,11 +97,12 @@ function matchesBody(){
 
 async function render(box){
   box=box||el("crewFeed"); if(!box) return;
-  const draw=()=>{ box.innerHTML=frame(S.view==="swipe"?swipeBody():S.view==="requests"?requestsBody():matchesBody()); bindDrag(box); };
+  const draw=()=>{ box.innerHTML=frame(S.view==="swipe"?swipeBody():S.view==="requests"?requestsBody():matchesBody()); bindDrag(box); pics(box); };
   if(S.deck&&S.inbox) draw(); else box.innerHTML=frame(`<div class="card"><p class="hint">Loading the swap lounge…</p></div>`);
   try{ await load(false); draw(); seenMatches(); }
   catch(e){ box.innerHTML=frame(`<div class="card"><p class="hint">${esc(e.message)}</p><button class="btn ghost" type="button" data-swretry style="justify-self:start">Try again</button></div>`); }
 }
+const pics=el=>{ try{ if(typeof loadImgs==="function") loadImgs(el); }catch(e){} };
 const redraw=()=>{ if(typeof Crew!=="undefined"&&Crew.scope==="swaps") render(); };
 
 /* ---- swiping: drag the top card, or the ✕ / ✓ buttons ---- */
@@ -168,7 +170,7 @@ function openChat(id){
     <div class="sw-msgs" id="swMsgs" aria-live="polite"><p class="hint">Loading…</p></div>
     <form class="sw-say" id="swSay"><input id="swSayT" maxlength="1000" placeholder="Write a message" autocomplete="off"><button class="btn" type="submit">Send</button></form>
     <p class="hint" style="font-size:.75rem;margin:0">Only the two of you see this chat. Agree the swap through your airline's official process.</p></div><div class="backdrop"></div>`;
-  document.body.appendChild(w);
+  document.body.appendChild(w); pics(w);
   S.chat={id,last:0,msgs:[]};
   w.addEventListener("click",e=>{ if(e.target.closest("[data-swclose]")||e.target.classList.contains("backdrop")) closeChat(); });
   el("swSay").addEventListener("submit",async e=>{
