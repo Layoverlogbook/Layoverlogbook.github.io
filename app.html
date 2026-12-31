@@ -2045,7 +2045,8 @@ body.touring .chat-root{display:none}
         <button class="btn" type="button" id="tgSignBtn" style="justify-self:start">Sign in</button>
       </div>
       <p class="hint" id="tgNoRoster" hidden>Upload your roster above, and your days off are shared with the crew friends you connect with.</p>
-      <label class="field"><span class="label">Your name, as crew friends know you</span><input id="tgName" maxlength="24" placeholder="e.g. Sam" autocomplete="nickname"></label>
+      <p class="hint" id="tgNameShow" hidden></p>
+      <label class="field" id="tgNameWrap"><span class="label">Your name, as crew friends know you</span><input id="tgName" maxlength="24" placeholder="e.g. Sam" autocomplete="off"></label>
       <div class="tg-codebox" id="tgCodeBox" hidden>
         <span class="label">Your private code</span>
         <div class="tg-code" id="tgCode"></div>
@@ -5076,7 +5077,7 @@ async function renderCrew(force){
     const d=await crewFetch(null);
     if(Crew.key!==k) return;
     if(d.member===false){ Crew.member=false; Crew.posts=null; crewChrome(); return; }
-    Crew.member=true; Crew.posts=d.posts||[]; Crew.full=!!d.full; Crew.total=d.total||0; Crew.me=d.me||null; Crew.meAv=d.me_av||null; lsSet("lay.meAv",Crew.meAv); crewChrome(); drawCrew();
+    Crew.member=true; Crew.posts=d.posts||[]; Crew.full=!!d.full; Crew.total=d.total||0; Crew.me=d.me||null; Crew.meAv=d.me_av||null; lsSet("lay.meAv",Crew.meAv); if(Crew.me){ lsSet("lay.meName",Crew.me); window.LayoverTogether&&LayoverTogether.render(); } crewChrome(); drawCrew();
   }catch(e){ if(Crew.key===k&&!Crew.posts) $("crewFeed").innerHTML=`<div class="card"><p class="hint">${esc(e.message)}</p><button class="btn ghost" type="button" id="crewRetry" style="justify-self:start">Try again</button></div>`; }
 }
 on("crewScope","click",e=>{
@@ -5175,7 +5176,7 @@ async function renderNews(){
   if(!NewsTalk.posts) $("newsFeed").innerHTML='<div class="xpost skel"></div><div class="xpost skel"></div>';
   try{
     const d=await rpc("crew_feed_view",{p_mode:"news",p_dest:null,p_before:null});
-    NewsTalk.posts=d.posts||[]; Crew.member=true; if(d.me){ Crew.me=d.me; Crew.meAv=d.me_av||Crew.meAv; }
+    NewsTalk.posts=d.posts||[]; Crew.member=true; if(d.me){ Crew.me=d.me; Crew.meAv=d.me_av||Crew.meAv; lsSet("lay.meName",Crew.me); }
     $("newsForm").hidden=!Crew.me; $("newsAs").textContent=Crew.me?"Posting as "+Crew.me:""; if(Crew.me){ $("newsMeAv").innerHTML=pav(Crew.me,Crew.meAv); loadImgs($("newsMeAv")); }
     if(!Crew.me) join("Choose your crew name in the Crew tab to post.","Go to Crew",()=>showTab("crew"));
     drawNewsTalk();
@@ -6073,7 +6074,7 @@ on("crewNameCard","submit",async e=>{
   if(nm.length<3||nm.length>20) return fieldError("crewName","Use 3 to 20 characters.");
   if(!/^[A-Za-z0-9][A-Za-z0-9 _.-]{1,18}[A-Za-z0-9]$/.test(nm)) return fieldError("crewName","Use letters, numbers, spaces, dots, dashes or underscores, starting and ending with a letter or number.");
   const b=e.target.querySelector("button[type=submit]"); b.disabled=true; $("crewNameMsg").textContent="";
-  try{ Crew.me=await rpc("crew_set_name",{p_name:$("crewName").value}); crewChrome(); toast("You're posting as "+Crew.me+"."); if(Crew.posts&&Crew.posts.some(p=>p.mine)) renderCrew(true); }
+  try{ Crew.me=await rpc("crew_set_name",{p_name:$("crewName").value}); lsSet("lay.meName",Crew.me); window.LayoverTogether&&LayoverTogether.render(); crewChrome(); toast("You're posting as "+Crew.me+"."); if(Crew.posts&&Crew.posts.some(p=>p.mine)) renderCrew(true); }
   catch(err){ $("crewNameMsg").textContent=err.message; }
   finally{ b.disabled=false; }
 });

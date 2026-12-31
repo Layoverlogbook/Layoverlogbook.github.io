@@ -220,6 +220,11 @@ function renderMe(){
   el("tgPanel").classList.toggle("setup",!has&&!example);       /* setup card first until there is a roster */
   el("tgMeSrc").textContent=has?(mine&&mine.code?"Shared privately":"From your roster"):example?"Example days":"No roster yet";
   el("tgMeOff").textContent=ahead.length?`${ahead.filter(k=>FREE(days[k])).length} days off ahead`:"";
+  /* the name is the crew name chosen at the start (crew feed), so it's the same everywhere */
+  const cn=crewName();
+  if(cn&&me.name!==cn){ me.name=cn; save(); publishSoon(); }
+  el("tgNameWrap").hidden=!!cn; el("tgNameShow").hidden=!cn;
+  if(cn) el("tgNameShow").innerHTML=`Crew friends see you as <b>${esc(cn)}</b>, your crew name.`;
   if(document.activeElement!==el("tgName")) el("tgName").value=me.name||"";
   el("tgSignIn").hidden=signedIn();
   if(!cloudOn()){ el("tgSignIn").querySelector("p").textContent="Sharing rosters needs the online app at layoverlogbook.com."; el("tgSignBtn").hidden=true; }
@@ -358,6 +363,7 @@ const arm=(b,ask,label,ms)=>{ if(b.classList.contains("armed")){ b.classList.rem
 document.querySelectorAll(".tgPrev").forEach(b=>b.addEventListener("click",()=>shift(-1)));
 document.querySelectorAll(".tgNext").forEach(b=>b.addEventListener("click",()=>shift(1)));
 (()=>{ const n=new Date(); el("tgMonth").value=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}`; })();
+function crewName(){ try{ return (typeof Crew!=="undefined"&&Crew.me)||JSON.parse(localStorage.getItem("lay.meName")||"null")||""; }catch(e){ return ""; } }
 el("tgName").addEventListener("input",e=>{ me.name=e.target.value.trim().slice(0,24); save(); publishSoon(); });
 el("tgDrop").addEventListener("click",()=>{ if(locked()) goPro(); else if(!signedIn()) signIn(); else el("tgFile").click(); });
 el("tgFile").addEventListener("change",e=>{
