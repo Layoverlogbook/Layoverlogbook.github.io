@@ -67,10 +67,8 @@ function mineRow(){
       <button class="btn ghost sm" type="button" data-swremove="${o.id}" style="justify-self:start">Remove</button>
     </article>`).join("")}</div>`;
 }
-function requestsBody(){
-  const ib=S.inbox||{incoming:[],sent:[]}, mine=S.mine||[];
-  const inc=ib.incoming;
-  const stack=inc.length?`<div class="sw-stack">${inc.slice(0,3).map((r,i)=>`<article class="sw-card${i===0?" top":""}" data-swreq="${r.id}" style="--i:${i}">
+function reqStack(inc){
+  return `<div class="sw-stack">${inc.slice(0,3).map((r,i)=>`<article class="sw-card${i===0?" top":""}" data-swreq="${r.id}" style="--i:${i}">
         <div class="sw-who">${avHTML(r.name,r.av)}<span><b>${esc(r.name)}</b><small>wants your ${esc(r.mine.code||r.mine.city)} trip</small></span></div>
         ${r.give?`<p class="label sw-gives">Gives you</p>${tripHTML(r.give)}`:`<p class="sw-gives label">No trip offered in exchange</p><p class="hint">You can talk about it after you accept.</p>`}
         <p class="label sw-gives">For your</p><div class="sw-for"><b>${esc(r.mine.code||r.mine.city)}</b> ${esc(r.mine.when)}</div>
@@ -78,7 +76,12 @@ function requestsBody(){
       </article>`).reverse().join("")}</div>
     <div class="sw-btns"><button type="button" class="sw-b no" data-swreqdo="0" aria-label="Decline this request">✕</button>
       <span class="hint">${inc.length} ${inc.length===1?"request":"requests"} · swipe right to accept</span>
-      <button type="button" class="sw-b yes" data-swreqdo="1" aria-label="Accept this request">✓</button></div>`
+      <button type="button" class="sw-b yes" data-swreqdo="1" aria-label="Accept this request">✓</button></div>`;
+}
+function requestsBody(){
+  const ib=S.inbox||{incoming:[],sent:[]}, mine=S.mine||[];
+  const inc=ib.incoming;
+  const stack=inc.length?reqStack(inc)
     :`<div class="card"><p class="hint">No requests yet. When someone swipes right on one of your trips, it shows here as a card: swipe right to accept, left to decline.</p></div>`;
   const sent=ib.sent.length?`<div class="card"><h3 class="sw-h3">You asked for</h3><ul class="list sw-list">${ib.sent.map(s=>`<li><span><b>${esc(s.trip.code||s.trip.city)}</b> ${esc(s.trip.when)} · ${esc(s.trip.name)}</span><span class="sw-st ${s.status}">${s.status==="declined"?"Declined":"Waiting"}</span></li>`).join("")}</ul></div>`:"";
   const off=`<div class="card"><h3 class="sw-h3">Your trips, as crew see them</h3>${mine.length?mineRow():`<p class="hint">You don't offer any trips yet.</p>`}
@@ -135,7 +138,11 @@ async function answer(card,yes){
   if(S.busy) return; S.busy=true;
   const id=+card.dataset.swreq;
   card.style.transform=`translate(${yes?600:-600}px,40px) rotate(${yes?25:-25}deg)`; card.style.opacity="0";
-  try{ await rpc("swap_decide",{p_request:id,p_accept:yes}); S.inbox=null;
+  try{ await rpc("swap_decide",{p_request:id,p_accept:yes}); S.inbox=null; seenPop(id);
+    if(S.pop){ S.pop.list=S.pop.list.filter(r=>r.id!==id); S.busy=false;
+      if(yes){ closePop(); toast("It's a match! You can talk it through now."); S.view="matches"; crewScopeTo("swaps"); setTimeout(()=>openChat(id),700); }
+      else { toast("Declined."); S.pop.list.length?drawPop():closePop(); }
+      badge(); return; }
     if(yes){ toast("It's a match! You can talk it through now."); S.view="matches"; S.busy=false; await render(); openChat(id); }
     else { toast("Declined."); S.busy=false; render(); }
     badge();
@@ -194,6 +201,30 @@ async function pull(){
 }
 function closeChat(){ clearInterval(S.poll); S.chat=null; const w=el("swChat"); if(w) w.remove(); if(S.view==="matches"){ S.inbox=null; redraw(); } }
 
+/* ---- a new swap request pops up over the crew feed: swipe right to accept, left to decline, or Later ---- */
+const seenPop=id=>{ const a=lsGet("lay.swapPopSeen",[])||[]; if(!a.includes(id)){ a.push(id); lsSet("lay.swapPopSeen",a.slice(-200)); } };
+async function popRequests(){
+  if(S.pop||S.chat||document.hidden) return;
+  const tab=el("tab-crew"); if(!tab||tab.hidden||typeof Crew==="undefined"||Crew.scope==="swaps"||Crew.member!==true) return;
+  let ib; try{ ib=await rpc("swap_inbox"); }catch(e){ return; }
+  const seen=new Set(lsGet("lay.swapPopSeen",[])||[]), list=(ib.incoming||[]).filter(r=>!seen.has(r.id));
+  if(!list.length||S.pop||tab.hidden||Crew.scope==="swaps") return;
+  S.inbox=ib; S.pop={list}; drawPop();
+}
+function drawPop(){
+  let w=el("swPop");
+  if(!w){ w=document.createElement("div"); w.id="swPop"; w.className="sw-pop"; document.body.appendChild(w);
+    w.addEventListener("click",e=>{ if(e.target.closest("[data-swlater]")||e.target.classList.contains("backdrop")){ S.pop.list.forEach(r=>seenPop(r.id)); closePop(); toast("It's waiting in the Swap lounge, under Requests."); } }); }
+  const n=S.pop.list.length;
+  w.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="swPopT">
+    <h2 id="swPopT">${n===1?"New swap request":n+" new swap requests"}</h2>
+    <p class="hint">Swipe right to accept and match, left to decline.</p>
+    ${reqStack(S.pop.list)}
+    <button class="btn ghost" type="button" data-swlater>Later</button></div><div class="backdrop"></div>`;
+  bindDrag(w); pics(w);
+}
+function closePop(){ const w=el("swPop"); if(w) w.remove(); S.pop=null; }
+
 /* ---- what's waiting: requests to answer and new messages, as a number on the Swap lounge circle ---- */
 function seenMatches(){ if(S.view==="matches") lsSet("lay.swapSeen",new Date().toISOString()); }
 async function badge(){
@@ -202,6 +233,7 @@ async function badge(){
     const n=+await rpc("swap_badge",{p_seen:lsGet("lay.swapSeen",null)})||0;
     document.querySelectorAll(".swapstory .ring").forEach(r=>{ let b=r.querySelector(".sw-dot"); if(!n){ if(b) b.remove(); return; }
       if(!b){ b=document.createElement("span"); b.className="sw-dot"; r.appendChild(b); } b.textContent=n>9?"9+":n; });
+    if(n) popRequests();
   }catch(e){}
 }
 

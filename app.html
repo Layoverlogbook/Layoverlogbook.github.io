@@ -731,6 +731,9 @@ a.btn{text-decoration:none}
 .sw-match{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:8px 0;cursor:pointer;color:inherit;font:inherit}
 .sw-match>span:not(.sw-av){display:grid;min-width:0}.sw-match small{color:var(--muted)}.sw-last{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sw-pick .sheet,.sw-chat .sheet{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:1001;max-height:85vh}
+.sw-pop .sheet{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:1001;max-height:92vh;overflow:visible}
+.sw-pop .sw-stack{height:360px}
+.sw-pop .backdrop{position:fixed;inset:0;z-index:1000;background:rgba(10,18,32,.55)}
 .sw-pick .backdrop,.sw-chat .backdrop{position:fixed;inset:0;z-index:1000;background:rgba(10,18,32,.45)}
 .sw-opts{display:grid;gap:8px}
 .sw-chathead{display:flex;gap:10px;align-items:center}.sw-chathead>span:not(.sw-av){display:grid;flex:1;min-width:0}.sw-chathead small{color:var(--muted)}
