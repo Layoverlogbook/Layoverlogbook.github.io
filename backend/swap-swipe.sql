@@ -185,3 +185,6 @@ revoke all on function public.swap_offer_add(text,text,jsonb,text), public.swap_
 grant execute on function public.swap_offer_add(text,text,jsonb,text), public.swap_offer_remove(bigint), public.swap_my_offers(), public.swap_deck(text),
   public.swap_swipe(bigint,boolean,bigint), public.swap_inbox(), public.swap_decide(bigint,boolean), public.swap_chat(bigint,bigint),
   public.swap_say(bigint,text), public.swap_badge(timestamptz) to authenticated;
+
+-- swap_history(): every request you sent or received, with its result (Settings > Swap history).
+-- See the migration "swap_history" for the function body.
