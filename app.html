@@ -725,6 +725,10 @@ a.btn{text-decoration:none}
 .profsetwrap{position:fixed;inset:0;z-index:1000}.profsetwrap[hidden]{display:none}
 .profsec{justify-self:stretch;display:grid;grid-template-columns:1fr 1fr}
 .profswaps{display:grid;gap:12px}
+#profSettings{overflow-x:hidden;box-sizing:border-box}
+#profSettings>*{min-width:0}
+#profNameForm{display:flex;gap:8px;flex-wrap:nowrap}#profNameForm input{flex:1 1 auto;min-width:0;width:auto}
+#profPhoto{display:flex;gap:8px;flex-wrap:wrap}
 .sw-tag{margin:0;font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .sw-hist{display:grid;gap:10px;max-height:62vh;overflow:auto}
 .sw-hrow{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.sw-hrow p{margin:0}
@@ -1924,7 +1928,6 @@ body.touring .chat-root{display:none}
       </div>
     </div>
     <div><h2 id="profName"></h2><p class="hint" id="profSub"></p></div>
-    <div class="profphoto" id="profPhoto" hidden><button class="btn ghost" type="button" data-avpick>Change profile picture</button><button class="btn ghost" type="button" id="profAvRemove" hidden>Remove picture</button><input type="file" id="avFile" accept="image/*" hidden></div>
     <button class="btn" type="button" id="profFollow" hidden>Follow</button>
     <div class="card profcard" id="profNotif" hidden></div>
     <div class="proflist" id="profList" hidden></div>
@@ -1941,6 +1944,10 @@ body.touring .chat-root{display:none}
 <div class="sw-chat profsetwrap" id="profSetSheet" hidden>
     <div class="sheet profcard" id="profSettings" role="dialog" aria-modal="true" aria-labelledby="profSetT">
     <div class="sw-chathead"><span><b id="profSetT">Settings</b></span><button class="btn ghost sm" type="button" data-setclose>Close</button></div>
+    <p class="label">Profile picture</p>
+    <div class="profphoto" id="profPhoto"><button class="btn ghost" type="button" data-avpick>Change picture</button><button class="btn ghost" type="button" id="profAvRemove" hidden>Remove picture</button><input type="file" id="avFile" accept="image/*" hidden></div>
+    <p class="label">Crew name</p>
+    <form class="row cform" id="profNameForm"><input id="profNameIn" maxlength="20" aria-label="Crew name" autocomplete="off"><button class="btn" type="submit">Save</button></form>
     <p class="label">Account privacy</p>
     <div class="privopts" role="radiogroup" aria-label="Account privacy">
       <button type="button" class="privopt" role="radio" data-priv="0" aria-checked="true"><span aria-hidden="true">🌍</span><span><b>Public</b><small>Everyone in the crew feed sees your posts. When someone follows you, it shows in your notifications.</small></span></button>
@@ -6292,8 +6299,8 @@ function followLabel(d){ return d.i_follow?"Following":d.requested?"Requested":d
 function drawProfile(){
   const d=Prof.data; if(!d) return;
   $("profBarName").textContent=d.name; $("profName").textContent=d.name;
-  $("profAv").innerHTML=d.is_me?`<button type="button" class="avedit" data-avpick aria-label="Change your profile picture">${pav(d.name,d.av)}<i><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></i></button>`:pav(d.name,d.av); loadImgs($("profAv"));
-  $("profPhoto").hidden=!d.is_me; $("profAvRemove").hidden=!d.av;
+  $("profAv").innerHTML=pav(d.name,d.av); loadImgs($("profAv"));
+  $("profAvRemove").hidden=!d.av; if(d.is_me&&document.activeElement!==$("profNameIn")) $("profNameIn").value=d.name;
   $("profPosts").textContent=d.post_count; $("profFollowers").textContent=d.followers; $("profFollowing").textContent=d.following;
   const since=d.since?new Date(d.since).toLocaleDateString(undefined,{month:"long",year:"numeric"}):"";
   $("profSub").textContent=(d.is_me?"This is you. ":"")+(d.follows_me&&!d.is_me?"Follows you. ":"")+(since?"Crew member since "+since+".":"");
@@ -6306,16 +6313,17 @@ function drawProfile(){
   const swapsSec=d.is_me&&Prof.sec==="swaps"&&Prof.list==="posts";
   $("profSwaps").hidden=!swapsSec;
   const showPosts=Prof.list==="posts"&&!swapsSec;
-  $("profFeed").hidden=!showPosts; $("profList").hidden=Prof.list==="posts"; $("profView2").hidden=!showPosts||!Prof.posts.length;
+  const shown=d.is_me?Prof.posts.filter(x=>x.c!=="Swap"):Prof.posts;
+  $("profFeed").hidden=!showPosts; $("profList").hidden=Prof.list==="posts"; $("profView2").hidden=!showPosts||!shown.length;
   $("profView2").querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===Prof.view));
-  const tile=x=>{
+  const tile=Prof.tile=x=>{
     const ph=x.photo?(isVideo(x.photo)?posterOf(x.photo):x.photo):null;
     return `<button type="button" class="gtile${x.c==="Deal"?" deal":""}" data-open="${+x.id}" aria-label="Open post">${ph?`<img alt="" data-photo="${esc(ph)}">${isVideo(x.photo)?'<span class="gv">▶</span>':""}`
       :`<span class="gt">${x.c==="Deal"&&x.deal?`<b>CREW DEAL</b>${esc(x.deal)}`:esc(x.t||x.place||"")}</span>`}</button>`;
   };
   $("profFeed").innerHTML=d.locked?`<div class="card privlock"><span aria-hidden="true">🔒</span><h3 class="sw-h3">This account is private</h3><p class="hint">${d.requested?"You asked to follow "+esc(d.name)+". You'll see their posts once they accept.":"Follow "+esc(d.name)+" to ask to see their posts."}</p></div>`
-    :!Prof.posts.length?`<div class="card"><p class="hint">${d.is_me?"You haven't posted yet. Your posts and deals will show here.":"No posts yet."}</p></div>`
-    :Prof.view==="grid"?`<div class="pgrid">${Prof.posts.map(tile).join("")}</div>`:Prof.posts.map(postHTML).join("");
+    :!shown.length?`<div class="card"><p class="hint">${d.is_me?"You haven't posted yet. Your posts and deals will show here.":"No posts yet."}</p></div>`
+    :Prof.view==="grid"?`<div class="pgrid">${shown.map(tile).join("")}</div>`:shown.map(postHTML).join("");
   loadImgs($("profFeed"));
   $("profMore").hidden=!showPosts||Prof.posts.length>=(d.total||0);
 }
@@ -6412,10 +6420,10 @@ on("avFile","change",async e=>{
     const r=await sbStore("POST","crew-photos/"+path,{headers:{"Content-Type":"image/jpeg"},body:blob});
     if(!r.ok) throw new Error("The upload didn't finish. Check your connection and try again.");
     photoCache.set(path,URL.createObjectURL(blob));
-    await setMyAvatar(path); toast("Your new picture is on your profile, posts and comments.");
+    await setMyAvatar(path); $("profSetSheet").hidden=true; toast("Your new picture is on your profile, posts and comments.");
   }catch(err){ sbStore("DELETE","crew-photos/"+path).catch(()=>{}); toast(err.message); }
 });
-on("profAvRemove","click",async()=>{ if(!confirm("Remove your profile picture?")) return; try{ await setMyAvatar(null); toast("Picture removed."); }catch(err){ toast(err.message); } });
+on("profAvRemove","click",async()=>{ if(!confirm("Remove your profile picture?")) return; try{ await setMyAvatar(null); $("profSetSheet").hidden=true; toast("Picture removed."); }catch(err){ toast(err.message); } });
 on("profView2","click",e=>{ const b=e.target.closest("[data-view]"); if(!b) return; Prof.view=b.dataset.view; drawProfile(); });
 on("profFeed","click",e=>{ const t=e.target.closest("[data-open]"); if(!t) return; e.stopImmediatePropagation(); Prof.view="list"; drawProfile();
   const a=$("profFeed").querySelector(`.post[data-id="${+t.dataset.open}"]`); if(a) a.scrollIntoView({block:"start"}); },true);
@@ -6480,6 +6488,13 @@ on("profNotif","click",async e=>{
   if(f){ f.disabled=true; try{ const r=await setFollow(f.dataset.fol,true); f.outerHTML=`<span class="hint">${r.requested?"Requested":"Following"}</span>`; Prof.data.following+=r.i_follow?1:0; $("profFollowing").textContent=Prof.data.following; }catch(err){ toast(err.message); f.disabled=false; } }
 });
 on("profSetBtn","click",()=>{ $("profSetSheet").hidden=false; });
+on("profSetSheet","click",e=>{ if(e.target.closest("[data-avpick]")){ $("avFile").click(); } });
+on("profNameForm","submit",async e=>{
+  e.preventDefault(); const v=$("profNameIn").value.trim(); if(!v||!Prof.data||v===Prof.data.name) return;
+  try{ const n=await rpc("crew_set_name",{p_name:v}); Crew.me=n; lsSet("lay.meName",n); window.LayoverTogether&&LayoverTogether.render();
+    $("profSetSheet").hidden=true; toast("Your crew name is now "+n+"."); crewChrome(); if(Crew.posts&&Crew.posts.some(p=>p.mine)) renderCrew(true); openProfile(n);
+  }catch(err){ toast(err.message); }
+});
 const closeSettings=()=>{ $("profSetSheet").hidden=true; };
 on("profSetSheet","click",async e=>{
   if(e.target.closest("[data-setclose]")||e.target.classList.contains("backdrop")) return closeSettings();
@@ -6493,7 +6508,9 @@ on("profSetSheet","click",async e=>{
 });
 on("profSec","click",e=>{ const b=e.target.closest("[data-sec]"); if(!b||!Prof.data) return; Prof.sec=b.dataset.sec; Prof.list="posts";
   $("profStats").querySelectorAll("[data-plist]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.plist==="posts"));
-  drawProfile(); if(Prof.sec==="swaps"&&window.SwapSwipe) SwapSwipe.mine($("profSwaps")); });
+  drawProfile(); if(Prof.sec==="swaps"&&window.SwapSwipe) SwapSwipe.mine($("profSwaps")).then(()=>{
+    const old=Prof.posts.filter(x=>x.c==="Swap"); if(!old.length||!Prof.tile) return;
+    $("profSwaps").insertAdjacentHTML("beforeend",`<div class="card"><h3 class="sw-h3">Swap posts</h3><div class="pgrid">${old.map(Prof.tile).join("")}</div></div>`); loadImgs($("profSwaps")); }); });
 async function bellCount(){
   const b=$("crewBell"); if(!b) return;
   b.hidden=!(DB.cloud&&Crew.member===true&&Crew.me); if(b.hidden) return;
