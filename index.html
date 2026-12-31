@@ -19,19 +19,19 @@
   if(fromAuth||fromPay||installed) location.replace("app.html"+q+h);
 })();
 </script>
-<title>Layover Logbook – Coming soon: the layover app for airline crew</title>
+<title>Layover Logbook – Coming soon: your roster read by AI, crew feed and trip swaps</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#13233F">
-<meta name="description" content="Plan every layover around your body clock, check your roster against flight time limits, track your allowance and see where crew go. Free for any airline.">
+<meta name="description" content="Upload screenshots of your roster and AI reads every trip, flight and layover. Share tips and photos with crew in every city, and swipe to swap trips. Free for crew of any airline.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://layoverlogbook.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Layover Logbook">
 <meta property="og:title" content="Layover Logbook – The layover app for airline crew">
-<meta property="og:description" content="Plan every layover around your body clock, check your roster against flight time limits, track your allowance and see where crew go. Free for any airline.">
+<meta property="og:description" content="Upload screenshots of your roster and AI reads every trip, flight and layover. Share tips and photos with crew in every city, and swipe to swap trips. Free for crew of any airline.">
 <meta property="og:url" content="https://layoverlogbook.com/">
 <meta property="og:image" content="https://layoverlogbook.com/og-layover.jpg">
 <meta property="og:image:width" content="1200">
@@ -39,7 +39,7 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Layover Logbook – The layover app for airline crew">
-<meta name="twitter:description" content="Plan every layover around your body clock, check your roster against flight time limits, track your allowance and see where crew go. Free for any airline.">
+<meta name="twitter:description" content="Upload screenshots of your roster and AI reads every trip, flight and layover. Share tips and photos with crew in every city, and swipe to swap trips. Free for crew of any airline.">
 <meta name="twitter:image" content="https://layoverlogbook.com/og-layover.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -481,8 +481,9 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
     <button class="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
     <ul id="menu">
       <li><a href="#tour">The app</a></li>
-      <li><a href="#fatigue">Roster &amp; rest</a></li>
+      <li><a href="#features">Roster</a></li>
       <li><a href="#crew">Crew</a></li>
+      <li><a href="#swaps">Swaps</a></li>
       <li><a href="#pricing">Free</a></li>
     </ul>
     <span class="btn btn-ink soon">Coming soon</span>
@@ -493,7 +494,7 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
 <section class="hero" id="top">
   <canvas id="globe" aria-label="Interactive globe with routes from your home base. Drag to turn it." role="img"></canvas>
   <div class="city-tag" id="cityTag"></div>
-  <div class="pass3d" id="pass3d" aria-hidden="true"><div class="float"><div class="p3-card" id="p3card">
+  <div class="pass3d" id="pass3d" aria-hidden="true" style="display:none"><div class="float"><div class="p3-card" id="p3card">
     <div class="p3-body">
       <div class="p3-top"><b>Layover Logbook</b><span>Crew pass</span></div>
       <div class="p3-route">
@@ -509,8 +510,8 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
   <div class="wrap">
     <div class="hero-copy">
       <div class="soon-tag">Coming soon</div>
-      <h1>Every layover, planned around your <span class="bc">body clock</span>.</h1>
-      <p class="lede">Upload your roster once. See where you are, your real flight times, your rest and fatigue, your free time in every city, and the places crew actually go. Built by cabin crew, for crew of any airline.</p>
+      <h1>Your roster, <span class="bc">read by AI</span>. Your crew, in every city.</h1>
+      <p class="lede">Upload screenshots of your roster and AI reads every trip, flight, time and layover for you. Share the places crew really go in every city, and swipe to swap trips with crew of your airline. Built by cabin crew, for crew of any airline.</p>
       <div class="cta">
         <span class="btn btn-ink soon" aria-disabled="true">Coming soon</span>
         <span class="btn btn-ghost soon">Launching 01/2027</span>
@@ -521,7 +522,7 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
   <div class="drag-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 12h8M8 12l3-3M8 12l3 3M16 12l-3-3M16 12l-3 3"/></svg>Drag the globe</div>
 </section>
 
-<section class="board-sec" id="board">
+<section class="board-sec" id="board" hidden style="display:none">
   <div class="wrap">
     <div class="sec-head">
       <h2>Right now, from your base</h2>
@@ -545,26 +546,20 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
 <section class="tour" id="tour">
   <div class="wrap tour-wrap">
     <div class="tour-copy">
-      <div class="sec-head"><h2>Seven tabs. <mark>One app.</mark></h2></div>
+      <div class="sec-head"><h2>Three things. <mark>One app.</mark></h2></div>
       <ul class="tour-grid">
-        <li><img class="i3d" src="img3d/clock.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Today</b><span><mark>Your roster</mark>, where you are, what's next</span></div></li>
-        <li><img class="i3d" src="img3d/globe.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Explore</b><span><mark>140+ cities</mark>: food, sights, transport</span></div></li>
-        <li><img class="i3d" src="img3d/crew.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Crew</b><span>Crew-only feed, deals and <mark>trip swaps</mark></span></div></li>
-        <li><img class="i3d" src="img3d/news.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>News</b><span><mark>Airline headlines</mark> every day</span></div></li>
-        <li><img class="i3d" src="img3d/moon.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Rest</b><span><mark>Fatigue</mark>, flight limits, days off together</span></div></li>
-        <li><img class="i3d" src="img3d/crown.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Money</b><span><mark>Allowance</mark> and spending tracker</span></div></li>
-        <li><img class="i3d" src="img3d/notebook.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Notebook</b><span>Notes, wishlist, <mark>your AI</mark></span></div></li>
+        <li><img class="i3d" src="img3d/clock.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Roster</b><span>Screenshots in, <mark>AI reads</mark> every trip and layover</span></div></li>
+        <li><img class="i3d" src="img3d/crew.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Crew feed</b><span>Photos and tips from <mark>every city</mark>, shared only with crew</span></div></li>
+        <li><img class="i3d" src="img3d/globe.webp" width="150" height="150" alt="" loading="lazy" decoding="async"><div><b>Swap lounge</b><span><mark>Swipe</mark> to swap trips with crew of your airline</span></div></li>
       </ul>
     </div>
     <div class="phone tour-phone" aria-hidden="true">
       <div class="screen">
-        <div class="screen-top"><b>Rest</b><span class="chip">DOH</span></div>
-        <div class="m-card t-duty"><div class="t-row"><b>BAH → DOH</b><span class="lvl l">Low</span></div><small>QR1109 · Thu 22:20 → 23:15</small></div>
-        <div class="t-rest"><span>Rest</span><b>19h 00</b><i>Within limits</i></div>
-        <div class="m-card t-duty"><div class="t-row"><b>DOH → LHE</b><span class="lvl m">Moderate</span></div><small>QR620 · Fri report 18:45</small></div>
-        <div class="t-bar">
-          <span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3.2"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M3.5 19c.6-3.2 3-5 5.5-5s4.9 1.8 5.5 5M14.5 14.3c2.6-.4 5.2 1.1 6 4.7"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4" width="15" height="16" rx="2"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg></span><span class="on"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14.5A7.5 7.5 0 1 1 10 5a6 6 0 0 0 9 9.5z"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5h16L18.5 8l-4 3.5L12 6l-2.5 5.5-4-3.5z"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="3.5" width="13" height="17" rx="2"/><path d="M9 8h6M9 11.5h6"/></svg></span>
-        </div>
+        <div class="screen-top"><b>Roster</b><span class="chip">Jan</span></div>
+        <div class="m-card t-duty"><div class="t-row"><b>DOH → ORD</b><span class="lvl l">1 night</span></div><small>QR725 · Sat 2 Jan 07:35 → 14:30</small></div>
+        <div class="t-rest"><span>Layover</span><b>28h 20m</b><i>Chicago</i></div>
+        <div class="m-card t-duty"><div class="t-row"><b>ORD → DOH</b><span class="lvl m">Return</span></div><small>QR726 · Sun 3 Jan 18:50 → 17:20 +1</small></div>
+        <div class="m-card t-duty"><div class="t-row"><b>DOH → CDG</b><span class="lvl l">2 nights</span></div><small>QR41 · Fri 8 Jan 08:00 → 13:30</small></div>
       </div>
     </div>
   </div>
@@ -576,135 +571,38 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
   <div class="wrap">
     <div class="text">
       <span class="new-badge">New</span> <span class="free-badge">FREE</span>
-      <h3>Your roster on Today, your layover in one look</h3>
-      <p>Upload your roster and Today shows where you are right now and what's next, with every flight number, airport code and city spelled out. Each layover's free time is worked out for you: transfer and rest taken away, the hours that are really yours left over.</p>
+      <h3>Your roster, read for you</h3>
+      <p>Take screenshots of your roster in your airline's crew app and upload them. AI reads every trip: flight numbers, airports, dates and times, and works out each layover. You get a clear monthly calendar, every city spelled out, ready to save or share.</p>
       <ul class="ticks">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Local time, home time and <span class="bc">body clock</span> side by side</span></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Where you are now and what's next, straight from your roster</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>AI reading of your roster screenshots, month by month</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Real flight times looked up for each flight number</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Layover hours from landing to your next departure</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>A clean roster picture to download and share</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Ideas for the city that fit how awake you are</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Nearby food, transport and weather from where you stay</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Offer any trip in the Swap lounge in one tap</li>
       </ul>
     </div>
     <div class="phone" aria-hidden="true">
       <div class="screen">
-        <div class="screen-top"><b>Today</b><span class="chip">LHR</span></div>
-        <div class="m-pass">
-          <div class="m-route"><b style="color:#9FB2C6">DOH</b><i></i><b>LHR</b></div>
-          <div class="m-times"><span>Local<b>06:10</b></span><span>Body<b>09:10</b></span><span>Vs DOH<b>−3h</b></span></div>
-        </div>
+        <div class="screen-top"><b>My roster</b><span class="chip">AI</span></div>
         <div class="m-card">
-          <div class="m-label">Free window</div>
-          <div class="m-big">17h 30m</div>
-          <div class="m-tl"><span style="width:8%;background:#8EA3B3"></span><span style="width:35%;background:#2E4E86">rest</span><span style="flex:1;background:#B0136E">free</span><span style="width:8%;background:#8EA3B3"></span></div>
+          <div class="m-label">January 2027</div>
+          <div class="m-big">6 trips</div>
+          <div class="m-tl"><span style="width:14%;background:#8EA3B3">off</span><span style="width:22%;background:#2E4E86">ORD</span><span style="width:14%;background:#8EA3B3">off</span><span style="flex:1;background:#B0136E">CDG</span></div>
         </div>
-        <div class="m-post" style="background:linear-gradient(180deg,#8FB3D9 0%,#C9D9E8 55%,#5E7590 56%,#3B4F68 100%)">
-          <svg viewBox="0 0 300 118" preserveAspectRatio="xMidYMax slice" width="100%" height="100%" style="position:absolute;inset:0"><g fill="#2B3B52"><rect x="70" y="30" width="26" height="70"/><rect x="204" y="30" width="26" height="70"/><path d="M66 32 L83 8 L100 32Z M200 32 L217 8 L234 32Z"/><rect x="96" y="44" width="108" height="7"/><path d="M0 78 Q83 58 150 70 T300 78 L300 82 L0 82Z"/></g><rect x="0" y="82" width="300" height="40" fill="#1E2C40" opacity=".85"/></svg>
-          <small>Postcard from London</small><b>Tower Bridge</b>
-        </div>
+        <div class="m-card t-duty"><div class="t-row"><b>QR725 DOH → ORD</b><span class="lvl l">28h</span></div><small>Sat 2 Jan · 07:35 → 14:30</small></div>
+        <div class="m-card t-duty"><div class="t-row"><b>QR41 DOH → CDG</b><span class="lvl l">50h</span></div><small>Fri 8 Jan · 08:00 → 13:30</small></div>
       </div>
     </div>
   </div>
 </section>
 
-<section class="feature flip" id="fatigue">
-  <div class="wrap">
-    <div class="text">
-      <span class="free-badge">FREE</span>
-      <h3>See fatigue before it sees you</h3>
-      <p>Every duty on your roster is added up against published flight time rules: report and release, duty and flight duty period, the rest before it, time zones crossed and nights worked. You get a fatigue score for each duty and your week at a glance. It's a simple calculator with fixed, published rules, not AI, and it doesn't decide anything about you: it's for your own planning, and your airline's rules and your own judgement always come first.</p>
-      <ul class="ticks">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>A 7-day fatigue load with a clear warning when it's heavy</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Routes checked against public flight time rules</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Roster check: flight time limits and fatigue from a roster picture</span></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span><mark>Real flight times</mark>, even when your roster shows only flight numbers</span></li>
-      </ul>
-      <p class="small-print">A guide only: your company's scheme and your own judgement come first.</p>
-    </div>
-    <div class="phone" aria-hidden="true">
-      <div class="screen">
-        <div class="screen-top"><b>Rest</b><span class="chip">7 days</span></div>
-        <div class="m-card">
-          <div class="m-label">Your week</div>
-          <div class="m-bars"><i style="height:30%"></i><i style="height:55%"></i><i style="height:20%"></i><i class="h" style="height:92%"></i><i style="height:60%"></i><i style="height:35%"></i><i style="height:15%"></i></div>
-        </div>
-        <div class="m-alert"><b>Heavy week ahead</b>Two night departures in a row with an 8h time-zone shift.</div>
-        <div class="m-card">
-          <div class="m-row"><b>NRT</b><span class="lvl h">High</span></div>
-          <div class="m-row"><b>LHR</b><span class="lvl l">Light</span></div>
-          <div class="m-row"><b>BKK</b><span class="lvl m">Moderate</span></div>
-          <div class="m-row"><b>JNB</b><span class="lvl l">Light</span></div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
 
-<section class="feature" id="money">
-  <div class="wrap">
-    <div class="text">
-      <h3>Know what you kept from every allowance</h3>
-      <p>Log spending in any currency. It's converted to your home currency at live rates, so you see what each layover really cost.</p>
-      <ul class="ticks">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Spending by category and by city</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Allowance in, money out, and what you kept</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Export everything to Excel</li>
-      </ul>
-    </div>
-    <div class="phone" aria-hidden="true">
-      <div class="screen">
-        <div class="screen-top"><b>Money</b><span class="chip">This month</span></div>
-        <div class="m-card">
-          <div class="m-wallet"><div><span class="m-label">Allowance</span><b>1,840</b></div><div><span class="m-label">Spent</span><b>612</b></div></div>
-          <div class="m-label" style="margin-top:.6rem">Kept</div>
-          <div class="m-big">1,228</div>
-        </div>
-        <div class="m-card">
-          <div class="m-label">By category</div>
-          <div class="m-cat"><span>Food</span><i style="--w:72%"></i><b>264</b></div>
-          <div class="m-cat"><span>Transport</span><i style="--w:40%"></i><b>148</b></div>
-          <div class="m-cat"><span>Shopping</span><i style="--w:52%"></i><b>196</b></div>
-          <div class="m-cat"><span>Coffee</span><i style="--w:12%"></i><b>4</b></div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
 
-<section class="feature flip" id="together">
-  <div class="wrap">
-    <div class="text">
-      <span class="free-badge">FREE</span>
-      <h3>Find the days you're both off</h3>
-      <p>Rosters never line up by luck. You upload your roster, your crew friend uploads theirs, and the app lights up every day you're both free, so the brunch, the beach day or the weekend away actually happens. New month? Upload the new roster and your friends see it straight away.</p>
-      <ul class="ticks">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Upload your roster picture once. The app reads it, nothing to type in</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Connect privately with a code. Only crew you connect with see your days, and only off, duty and away: no flights, routes or times</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Full and part days together, with streaks for a quick trip</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Match with one friend or the whole group, then add it to your calendar</li>
-      </ul>
-      <p class="small-print">Free for everyone. In the app: Rest, then Off together. Disconnect or stop sharing at any time.</p>
-    </div>
-    <div class="phone" aria-hidden="true">
-      <div class="screen">
-        <div class="screen-top"><b>Off together</b><span class="chip">+ Sara</span></div>
-        <div class="m-flap">
-          <small>Next day off together</small>
-          <div class="flaps"><i style="--d:0">F</i><i style="--d:1">R</i><i style="--d:2">I</i><i class="sp"></i><i style="--d:4">2</i><i style="--d:5">7</i><i class="sp"></i><i style="--d:7">N</i><i style="--d:8">O</i><i style="--d:9">V</i></div>
-          <span>3 days off with Sara</span>
-        </div>
-        <div class="m-card">
-          <div class="m-label">November · you <b style="color:#B0136E">■</b> Sara <b style="color:#2E7DD7">■</b></div>
-          <div class="m-cal"><i class="dow">M</i><i class="dow">T</i><i class="dow">W</i><i class="dow">T</i><i class="dow">F</i><i class="dow">S</i><i class="dow">S</i><i></i><i></i><i></i><i></i><i></i><i></i><span class="past"><b>1</b><s><u class="f" style="--pc:#B0136E"></u><u class="" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>2</b><s><u class="f" style="--pc:#B0136E"></u><u class="" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>3</b><s><u class="" style="--pc:#B0136E"></u><u class="f" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>4</b><s><u class="" style="--pc:#B0136E"></u><u class="f" style="--pc:#2E7DD7"></u></s></span><span class="j past"><b>5</b><em>✦</em><s><u class="f" style="--pc:#B0136E"></u><u class="f" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>6</b><s><u class="f" style="--pc:#B0136E"></u><u class="" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>7</b><s><u class="" style="--pc:#B0136E"></u><u class="" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>8</b><s><u class="" style="--pc:#B0136E"></u><u class="f" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>9</b><s><u class="f" style="--pc:#B0136E"></u><u class="" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>10</b><s><u class="" style="--pc:#B0136E"></u><u class="" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>11</b><s><u class="" style="--pc:#B0136E"></u><u class="f" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>12</b><s><u class="" style="--pc:#B0136E"></u><u class="f" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>13</b><s><u class="f" style="--pc:#B0136E"></u><u class="" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>14</b><s><u class="f" style="--pc:#B0136E"></u><u class="" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>15</b><s><u class="" style="--pc:#B0136E"></u><u class="" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>16</b><s><u class="" style="--pc:#B0136E"></u><u class="f" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>17</b><s><u class="" style="--pc:#B0136E"></u><u class="" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>18</b><s><u class="f" style="--pc:#B0136E"></u><u class="" style="--pc:#2E7DD7"></u></s></span><span class="past"><b>19</b><s><u class="" style="--pc:#B0136E"></u><u class="f" style="--pc:#2E7DD7"></u></s></span><span class="j past"><b>20</b><em>✦</em><s><u class="f" style="--pc:#B0136E"></u><u class="f" style="--pc:#2E7DD7"></u></s></span><span><b>21</b><s><u class="f" style="--pc:#B0136E"></u><u class="" style="--pc:#2E7DD7"></u></s></span><span class="jp"><b>22</b><s><u class="p" style="--pc:#B0136E"></u><u class="f" style="--pc:#2E7DD7"></u></s></span><span><b>23</b><s><u class="" style="--pc:#B0136E"></u><u class="f" style="--pc:#2E7DD7"></u></s></span><span><b>24</b><s><u class="f" style="--pc:#B0136E"></u><u class="" style="--pc:#2E7DD7"></u></s></span><span><b>25</b><s><u class="" style="--pc:#B0136E"></u><u class="" style="--pc:#2E7DD7"></u></s></span><span><b>26</b><s><u class="" style="--pc:#B0136E"></u><u class="" style="--pc:#2E7DD7"></u></s></span><span class="j"><b>27</b><em>✦</em><s><u class="f" style="--pc:#B0136E"></u><u class="f" style="--pc:#2E7DD7"></u></s></span><span class="j"><b>28</b><em>✦</em><s><u class="f" style="--pc:#B0136E"></u><u class="f" style="--pc:#2E7DD7"></u></s></span><span class="j"><b>29</b><em>✦</em><s><u class="f" style="--pc:#B0136E"></u><u class="f" style="--pc:#2E7DD7"></u></s></span><span><b>30</b><s><u class="" style="--pc:#B0136E"></u><u class="f" style="--pc:#2E7DD7"></u></s></span></div>
-        </div>
-        <div class="m-hit"><div class="m-date part"><small>Nov</small><b>22</b></div><div><b>Sunday 22 Nov</b><span>Free part of the day · you're home by 14:00</span></div></div>
-        <div class="m-hit"><div class="m-date"><small>Nov</small><b>27</b></div><div><b>Fri 27 – Sun 29 Nov</b><span>3 days off together · trip idea!</span></div></div>
-      </div>
-    </div>
-  </div>
-</section>
 
-<section class="ring-sec" id="postcards">
+
+
+
+<section class="ring-sec" id="postcards" hidden style="display:none">
   <div class="wrap">
     <div class="sec-head">
       <h2>A postcard from every layover</h2>
@@ -719,14 +617,14 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
   <div class="wrap">
     <div class="sec-head">
       <h2>Where crew really go. Shared only with crew.</h2>
-      <p>A private photo and video feed for layover cities: the café by the hotel that's open at 5am, the viewpoint worth the walk, the taxi trick that saves you money. Follow the crew whose tips you love, and find <b>crew deals</b>: discounts other crew have shared, city by city.</p>
+      <p>A private photo and video feed for layover cities: the café by the hotel that's open at 5am, the viewpoint worth the walk, the taxi trick that saves you money. Post from any destination, follow the crew whose tips you love, like and comment, and keep your account public or private.</p>
     </div>
     <div class="crew-grid">
       <ol class="steps">
         <li><h3>Get a code</h3><p>A crew member who already uses the app shares an invite code with you. Each code works only once.</p></li>
         <li><h3>Join</h3><p>Create a free account and enter the code in the Crew tab.</p></li>
         <li><h3>You're in</h3><p>Post photos and videos, like, comment, follow crew and share deals, with 3 codes of your own for colleagues you trust.</p></li>
-        <li><h3>Swap and chat</h3><p>Post a trip in the swap group to trade it with other crew, set your own profile picture, and chat with crew by city from the pink chat bubble.</p></li>
+        <li><h3>Follow and chat</h3><p>Follow crew, get notified of likes, comments and new followers, and chat with crew by city from the pink chat bubble.</p></li>
       </ol>
       <div class="invite tilt" aria-hidden="true">
         <small>Your invite code</small>
@@ -740,31 +638,35 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
   </div>
 </section>
 
-<section class="feature" id="ai">
+
+
+<section class="feature flip" id="swaps">
   <div class="wrap">
     <div class="text">
-      <span class="new-badge">New</span>
-      <h3>Ask your AI about your next layover</h3>
-      <p>Connect Layover Logbook to Claude, ChatGPT or another AI assistant. Ask how much free time you'll have in London, what you spent in Bangkok this month, or just say "add £18 for dinner" and it's in your Money tab on every phone.</p>
+      <span class="new-badge">New</span> <span class="free-badge">FREE</span>
+      <h3>Swap trips with a swipe</h3>
+      <p>Pick the trips from your roster you want to give away. Crew of your airline see them as cards: the destination, dates, layover and every flight. Swipe right to ask for a trip, offering one of yours in exchange, or left to skip. When the crew member accepts, it's a match, and a private chat opens for the two of you.</p>
       <ul class="ticks">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Your free-time window, rest and <span class="bc">body clock</span> for any saved layover</span></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Spending by category or city, and how much allowance you kept</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Log expenses and wishlist items by chatting</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Private: one key per assistant, only your own data, remove a key any time</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Trips, not people: names show only once it's a match</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Requests pop up for you to swipe right or left</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Private chat to agree the details</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Your swap history, accepted or declined, on your profile</li>
       </ul>
-      <div class="ai-works" aria-label="Works with"><span>Claude</span><span>ChatGPT</span><span>Cursor</span><span>Any MCP app</span></div>
-      <p class="small-print">In the app: Notebook, then Connect your AI. Built on the open Model Context Protocol (MCP).</p>
+      <p class="small-print">Always agree a swap through your airline's official process.</p>
     </div>
     <div class="phone" aria-hidden="true">
       <div class="screen">
-        <div class="screen-top"><b>Your assistant</b><span class="chip">LHR</span></div>
-        <div class="m-chat">
-          <p class="me">How much free time do I get in London tomorrow?</p>
-          <p class="tool">Layover Logbook · layover plan</p>
-          <p class="bot">You land at 15:25 local and pickup is 16:25 the next day. After transfer, 10 h rest and getting ready, you have <b>12.5 h free</b>, from 02:25 to 14:55. Your <span class="bc">body clock</span> is 3 h ahead, so a late breakfast is the sweet spot.</p>
-          <p class="me">Add £18 for dinner with the crew</p>
-          <p class="tool">Layover Logbook · add expense</p>
-          <p class="bot">Saved: 18 GBP on food in London, about 84 QAR. You've kept 474 QAR of your allowance so far.</p>
+        <div class="screen-top"><b>Swap lounge</b><span class="chip">QR · DOH</span></div>
+        <div class="m-card" style="padding:16px">
+          <div class="m-label">Trip to swap</div>
+          <div class="m-big">CDG <small style="font-size:.5em;opacity:.7">Paris</small></div>
+          <small>Fri 8 Jan → Sun 10 Jan · 50h layover</small>
+          <div style="margin-top:10px;font:600 11px/1.5 ui-monospace,Menlo,monospace">QR41 DOH 08:00 → CDG 13:30<br>QR42 CDG 15:30 → DOH 23:20</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 18px">
+          <span style="width:44px;height:44px;border-radius:50%;background:#fff;color:#C0392B;display:grid;place-items:center;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,.15)">✕</span>
+          <small style="opacity:.7">swipe right if you want it</small>
+          <span style="width:44px;height:44px;border-radius:50%;background:#1E8E5A;color:#fff;display:grid;place-items:center;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,.15)">✓</span>
         </div>
       </div>
     </div>
@@ -782,18 +684,10 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
         <div class="price">$0</div>
         <p class="note">No card, no subscription, nothing locked.</p>
         <ul>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg><span>Free-time planner, <span class="bc">body clock</span> and fatigue check</span></li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Nearby places, weather and city essentials</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Roster upload on Today: where you are, what's next, roster picture</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Airline news for every airline, with crew discussion</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Roster check: flight time limits and fatigue from a roster picture</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Off together: find days off with crew friends</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Fatigue dashboard with trip-by-trip charts</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Notes, wishlist and journal, synced to your account</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>The full crew feed in every city, swap lounge and crew chat (invite only)</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Ask the app: help chat with answers about every feature</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Money and allowance tracking: spending in any currency, what you kept, Excel export</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Connect your AI: ask Claude or ChatGPT about your layovers and log expenses by chat</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>AI reading of your roster screenshots, with a monthly calendar and roster picture</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>The crew feed in every city: photos, tips, likes, comments and follows (invite only)</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>The Swap lounge: swipe to swap trips, matches and private chat</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Crew chat by city and notifications</li>
         </ul>
         <span class="btn soon">Coming soon</span>
       </div>
@@ -808,17 +702,15 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
     <h2>Questions crew ask</h2>
     <div class="faq-list">
       <details><summary>Is Layover Logbook made by my airline?</summary><p>No. It&#x27;s an independent app made by cabin crew, for crew of any airline. It isn&#x27;t affiliated with any airline, and your airline doesn&#x27;t see anything you save.</p></details>
-      <details><summary>Who can see my data?</summary><p>Only you. Your layovers, money and notes are private to your account. In the crew feed, only crew who joined with an invite code see posts, and location data is removed from photos before upload. In Off together, friends you connect with see only your day types (off, duty, away), never flights, routes or times.</p></details>
+      <details><summary>Who can see my data?</summary><p>Your roster is private to your account. In the crew feed, only crew who joined with an invite code see posts, and only the crew you accept if your account is private; location data is removed from photos before upload. In the Swap lounge, crew of your airline see only the trips you choose to offer, and your name only once you match.</p></details>
       <details><summary>Do I need an account?</summary><p>No. You can use the app as a guest and everything stays on your phone. A free account keeps your data safe and in step across your devices, and is needed for the crew feed.</p></details>
-      <details><summary>How does Roster check read my roster?</summary><p>You upload a screenshot of your roster. It is read once to build your calendar and check flight time limits and fatigue, then the picture isn&#x27;t kept. Always check the result against your roster: it&#x27;s a planning guide, and your company&#x27;s scheme comes first.</p></details>
+      <details><summary>How does the app read my roster?</summary><p>You upload screenshots of your roster. AI reads them once to build your calendar, then the pictures aren&#x27;t kept. Hide your name and staff number first, and always check the result against your airline&#x27;s roster.</p></details>
       <details><summary>My roster shows only flight numbers. Where do the times come from?</summary><p>Many crew apps show a calendar with flight numbers and no times. Layover Logbook looks up each flight's published schedule online, places it on the right day (a late-evening or midnight flight can sit on the next day's box) and works out report and release from it. If a time still can't be confirmed, the duty says it's a guess and any rest problem shows as "Check the times". Tap Edit to enter your real times.</p></details>
-      <details><summary>Is it free?</summary><p>Yes, all of it: roster upload and check, rest and fatigue, Off together, the crew feed, Money and allowance tracking, and Connect your AI. No subscription and nothing locked.</p></details>
-      <details><summary>Are the fatigue scores official?</summary><p>No. They are a planning guide worked out with fixed, published flight time rules and how many time zones and night flights you&#x27;ve had. No AI is involved and nothing is decided or reported about you: only you see them. They are not medical advice and don&#x27;t replace your airline&#x27;s rules or your own judgement.</p></details>
-      <details><summary>What does Connect your AI do?</summary><p>It lets an AI assistant like Claude or ChatGPT read your own layovers and spending, and add expenses or wishlist items when you ask. You create a private key in the app (Notebook, then Connect your AI) and can remove it at any time. The assistant never sees the crew feed or your friends.</p></details>
+      <details><summary>Is it free?</summary><p>Yes, all of it: AI roster reading, the crew feed and the Swap lounge. No subscription and nothing locked.</p></details>
       <details><summary>Do I need to download anything?</summary><p>Not when it launches. Layover Logbook will open in Safari or Chrome and work like a normal app on your home screen, even offline. iPhone and Android store apps are on the way too.</p></details>
     </div>
   </div>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Layover Logbook made by my airline?", "acceptedAnswer": {"@type": "Answer", "text": "No. It's an independent app made by cabin crew, for crew of any airline. It isn't affiliated with any airline, and your airline doesn't see anything you save."}}, {"@type": "Question", "name": "Who can see my data?", "acceptedAnswer": {"@type": "Answer", "text": "Only you. Your layovers, money and notes are private to your account. In the crew feed, only crew who joined with an invite code see posts, and location data is removed from photos before upload. In Off together, friends you connect with see only your day types (off, duty, away), never flights, routes or times."}}, {"@type": "Question", "name": "Do I need an account?", "acceptedAnswer": {"@type": "Answer", "text": "No. You can use the app as a guest and everything stays on your phone. A free account keeps your data safe and in step across your devices, and is needed for the crew feed."}}, {"@type": "Question", "name": "Is it free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, all of it: roster upload and check, rest and fatigue, Off together, the crew feed, Money and allowance tracking, and Connect your AI. No subscription and nothing locked."}}, {"@type": "Question", "name": "My roster shows only flight numbers. Where do the times come from?", "acceptedAnswer": {"@type": "Answer", "text": "Layover Logbook looks up each flight's published schedule online, places it on the right day and works out report and release from it. If a time can't be confirmed, the duty says it's a guess and you can tap Edit to enter your real times."}}, {"@type": "Question", "name": "How does Roster check read my roster?", "acceptedAnswer": {"@type": "Answer", "text": "You upload a screenshot of your roster. It is read once to build your calendar and check flight time limits and fatigue, then the picture isn't kept. Always check the result against your roster: it's a planning guide, and your company's scheme comes first."}}, {"@type": "Question", "name": "Are the fatigue scores official?", "acceptedAnswer": {"@type": "Answer", "text": "No. They are a planning guide based on public flight time rules and how many time zones and night flights you've had. They are not medical advice and don't replace your airline's rules or your own judgement."}}, {"@type": "Question", "name": "What does Connect your AI do?", "acceptedAnswer": {"@type": "Answer", "text": "It lets an AI assistant like Claude or ChatGPT read your own layovers and spending, and add expenses or wishlist items when you ask. You create a private key in the app (Notebook, then Connect your AI) and can remove it at any time. The assistant never sees the crew feed or your friends."}}, {"@type": "Question", "name": "Do I need to download anything?", "acceptedAnswer": {"@type": "Answer", "text": "Not when it launches. Layover Logbook will open in Safari or Chrome and work like a normal app on your home screen, even offline. iPhone and Android store apps are on the way too."}}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Layover Logbook made by my airline?", "acceptedAnswer": {"@type": "Answer", "text": "No. It's an independent app made by cabin crew, for crew of any airline. It isn't affiliated with any airline, and your airline doesn't see anything you save."}}, {"@type": "Question", "name": "Who can see my data?", "acceptedAnswer": {"@type": "Answer", "text": "Your roster is private to your account. In the crew feed, only crew who joined with an invite code see posts, and only the crew you accept if your account is private; location data is removed from photos before upload. In the Swap lounge, crew of your airline see only the trips you choose to offer, and your name only once you match."}}, {"@type": "Question", "name": "Do I need an account?", "acceptedAnswer": {"@type": "Answer", "text": "No. You can use the app as a guest and everything stays on your phone. A free account keeps your data safe and in step across your devices, and is needed for the crew feed."}}, {"@type": "Question", "name": "How does the app read my roster?", "acceptedAnswer": {"@type": "Answer", "text": "You upload screenshots of your roster. AI reads them once to build your calendar, then the pictures aren't kept. Hide your name and staff number first, and always check the result against your airline's roster."}}, {"@type": "Question", "name": "My roster shows only flight numbers. Where do the times come from?", "acceptedAnswer": {"@type": "Answer", "text": "Many crew apps show a calendar with flight numbers and no times. Layover Logbook looks up each flight's published schedule online, places it on the right day (a late-evening or midnight flight can sit on the next day's box) and works out report and release from it. If a time still can't be confirmed, the duty says it's a guess and any rest problem shows as \"Check the times\". Tap Edit to enter your real times."}}, {"@type": "Question", "name": "Is it free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, all of it: AI roster reading, the crew feed and the Swap lounge. No subscription and nothing locked."}}, {"@type": "Question", "name": "Do I need to download anything?", "acceptedAnswer": {"@type": "Answer", "text": "Not when it launches. Layover Logbook will open in Safari or Chrome and work like a normal app on your home screen, even offline. iPhone and Android store apps are on the way too."}}]}</script>
 </section>
 
 <section class="last">
