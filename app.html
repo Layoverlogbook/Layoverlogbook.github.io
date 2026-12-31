@@ -741,6 +741,13 @@ a.btn{text-decoration:none}
 .sw-msg small{font-size:.6875rem;opacity:.7}
 .sw-say{display:flex;gap:8px}.sw-say input{flex:1;min-width:0}
 .swapstory .ring{position:relative}
+.avadj .sheet{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:1001;justify-items:stretch}
+.avadj .backdrop{position:fixed;inset:0;z-index:1000;background:rgba(10,18,32,.55)}
+.avadj-box{position:relative;justify-self:center;width:min(280px,72vw);aspect-ratio:1;border-radius:18px;overflow:hidden;background:#111}
+.avadj-box canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.avadj-ring{position:absolute;inset:0;pointer-events:none;border-radius:50%;box-shadow:0 0 0 999px rgba(10,18,32,.55);outline:2px solid rgba(255,255,255,.9);outline-offset:-2px}
+.avadj-zoom{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--muted)}
+.avadj-zoom input{flex:1;accent-color:var(--accent)}
 .sw-dot{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#E5405E;color:#fff;font:800 .6875rem/20px system-ui,sans-serif;text-align:center;border:2px solid #fff}
 .story.swapstory .ring{background:linear-gradient(45deg,#2E6BD9,#7FB2FF)}
 .story.swapstory .pav{background:#1F3F86;font-size:1.25em}
@@ -6283,6 +6290,56 @@ async function squarePhoto(file,size){
   c.getContext("2d").drawImage(src,(w-m)/2,(h-m)/2,m,m,0,0,c.width,c.height); done();
   return await new Promise(ok=>c.toBlob(ok,"image/jpeg",.85));
 }
+/* Adjust a new profile picture before it's saved: drag to move it, pinch or use the slider to zoom.
+   Resolves to a square JPEG of what's inside the circle, or null if cancelled. */
+async function adjustPhoto(file,size){
+  let src;
+  try{ src=await createImageBitmap(file,{imageOrientation:"from-image"}); }
+  catch(e){ src=await new Promise((ok,no)=>{ const u=URL.createObjectURL(file), i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no(new Error("That picture couldn't be opened. Try a JPEG or PNG.")); i.src=u; }); }
+  const W=src.width||src.naturalWidth, H=src.height||src.naturalHeight;
+  return new Promise(res=>{
+    const w=document.createElement("div"); w.className="avadj";
+    w.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="avAdjT">
+      <h2 id="avAdjT">Adjust your picture</h2>
+      <p class="hint">Drag to move it. Pinch or use the slider to zoom.</p>
+      <div class="avadj-box"><canvas width="560" height="560" aria-label="Your picture inside the circle"></canvas><span class="avadj-ring" aria-hidden="true"></span></div>
+      <label class="avadj-zoom"><span aria-hidden="true">−</span><input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><span aria-hidden="true">+</span></label>
+      <div class="row"><button class="btn ghost" type="button" data-avcancel>Cancel</button><button class="btn" type="button" data-avsave>Save picture</button></div>
+    </div><div class="backdrop"></div>`;
+    document.body.appendChild(w);
+    const cv=w.querySelector("canvas"), ctx=cv.getContext("2d"), zoom=w.querySelector("input"), V=cv.width;
+    const base=V/Math.min(W,H);          /* zoom 1 = the picture just fills the circle */
+    let z=1, cx=W/2, cy=H/2;             /* the picture point shown in the middle */
+    const clamp=()=>{ const half=V/2/(base*z); cx=Math.min(Math.max(cx,half),W-half); cy=Math.min(Math.max(cy,half),H-half); };
+    const draw=()=>{ clamp(); const k=base*z; ctx.fillStyle="#fff"; ctx.fillRect(0,0,V,V); ctx.drawImage(src,V/2-cx*k,V/2-cy*k,W*k,H*k); };
+    draw();
+    const pts=new Map(); let last=null;
+    const scale=()=>cv.getBoundingClientRect().width/V;
+    const span=()=>{ const [a,b]=[...pts.values()]; return Math.hypot(a.x-b.x,a.y-b.y); };
+    cv.addEventListener("pointerdown",e=>{ cv.setPointerCapture(e.pointerId); pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); last=pts.size===2?{d:span(),z}:null; });
+    cv.addEventListener("pointermove",e=>{
+      const p=pts.get(e.pointerId); if(!p) return;
+      if(pts.size===1){ const k=base*z*scale(); cx-=(e.clientX-p.x)/k; cy-=(e.clientY-p.y)/k; }
+      pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pts.size===2&&last){ z=Math.min(4,Math.max(1,last.z*span()/last.d)); zoom.value=z; }
+      draw();
+    });
+    const up=e=>{ pts.delete(e.pointerId); last=pts.size===2?{d:span(),z}:null; };
+    cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",up);
+    cv.addEventListener("wheel",e=>{ e.preventDefault(); z=Math.min(4,Math.max(1,z*(e.deltaY<0?1.08:1/1.08))); zoom.value=z; draw(); },{passive:false});
+    zoom.addEventListener("input",()=>{ z=+zoom.value; draw(); });
+    const done=v=>{ w.remove(); if(src.close) src.close(); res(v); };
+    w.addEventListener("click",e=>{
+      if(e.target.closest("[data-avcancel]")||e.target.classList.contains("backdrop")) return done(null);
+      if(e.target.closest("[data-avsave]")){
+        const out=document.createElement("canvas"); out.width=out.height=size; const k=size/(V/(base*z));
+        const o=out.getContext("2d"); o.fillStyle="#fff"; o.fillRect(0,0,size,size);
+        o.drawImage(src,size/2-cx*k,size/2-cy*k,W*k,H*k);
+        out.toBlob(b=>done(b),"image/jpeg",.85);
+      }
+    });
+  });
+}
 function headerAv(){
   const b=$("acctBtn"); if(!b||b.hidden) return;
   const letter=(DB.cloud&&DB.cloud.email||"?").trim()[0].toUpperCase();
@@ -6300,10 +6357,12 @@ on("profView","click",e=>{ if(e.target.closest("[data-avpick]")) $("avFile").cli
 on("avFile","change",async e=>{
   const f=e.target.files&&e.target.files[0]; e.target.value=""; if(!f||!DB.cloud) return;
   if(!/^image\//.test(f.type)) return toast("Choose a photo.");
+  let blob;
+  try{ blob=await adjustPhoto(f,480); }catch(err){ return toast(err.message); }
+  if(!blob) return;
   toast("Updating your picture…");
   const path=DB.cloud.uid+"/avatar-"+crypto.randomUUID()+".jpg";
   try{
-    const blob=await squarePhoto(f,480);
     const r=await sbStore("POST","crew-photos/"+path,{headers:{"Content-Type":"image/jpeg"},body:blob});
     if(!r.ok) throw new Error("The upload didn't finish. Check your connection and try again.");
     photoCache.set(path,URL.createObjectURL(blob));
