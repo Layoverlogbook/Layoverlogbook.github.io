@@ -53,6 +53,12 @@
 <script>if(location.protocol==="http:"&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))location.replace("https:"+location.href.slice(5))</script>
 <script src="/consent.js" defer></script>
 <script src="/analytics.js" defer></script>
+<script>
+/* SIMPLE: the first public version shows only the roster (read with AI), the crew feed and the Swap lounge.
+   Everything else stays in the code, on hold for the next version: set this to false to bring it all back. */
+window.LAY_SIMPLE=true;
+if(window.LAY_SIMPLE) document.documentElement.classList.add("simple");
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -634,6 +640,11 @@ a.btn{text-decoration:none}
 .btn{box-shadow:0 4px 14px rgba(255,106,42,.3)}
 .btn.ghost{background:transparent;box-shadow:none}
 .tabbar .in{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+/* simple version: only Roster and Crew; the rest is on hold */
+html.simple .tabbar [data-tab="explore"],html.simple .tabbar [data-tab="news"],html.simple .tabbar [data-tab="rest"],html.simple .tabbar [data-tab="pro"],html.simple .tabbar [data-tab="notebook"]{display:none!important}
+html.simple #tab-today>.pass,html.simple #postcard,html.simple #tgPanel,html.simple #layCard,html.simple #tab-today>.card:not(#myRoster),html.simple [data-pro-go]{display:none!important}
+html.simple #tab-notebook .pagehead .seg,html.simple #tab-notebook [data-panel="journal"],html.simple #tab-notebook [data-panel="notes"],html.simple #tab-notebook>.card:not(#homeCard):not(#dataCard){display:none!important}
+html.simple .tabbar .in{max-width:380px}
 .tabbar button{padding:6px 1px 8px;font-size:.625rem}
 .tabbar svg{width:48px;height:28px;padding:2px 12px;box-sizing:border-box;border-radius:999px}
 .tabbar button[aria-selected="true"]{font-weight:600}
@@ -2026,7 +2037,7 @@ body.touring .chat-root{display:none}
   <div class="card mr" id="myRoster">
     <div class="cardhead"><h2>My roster</h2><span class="hint" id="mrBase"></span></div>
     <div id="mrEmpty">
-      <p class="hint">Add screenshots of your roster. The app reads the flights and shows where you are, where you're going and what each airport code means.</p>
+      <p class="hint">Add screenshots of your roster. AI reads your trips, flights, times and layovers and puts them in a calendar you can save, share and offer for swaps.</p>
       <div class="row"><button class="btn" type="button" id="mrAdd">Upload roster screenshots</button></div>
     </div>
     <div id="mrBody" hidden>
@@ -3035,6 +3046,9 @@ function showSub(tab,sub){
   if(sub==="nearby"&&nb.map) setTimeout(()=>nb.map.invalidateSize(),50);
 }
 function showTab(name,sub){
+  /* on hold in the simple version: those pages open the roster instead */
+  if(window.LAY_SIMPLE){ const to=TAB_ALIAS[name]?TAB_ALIAS[name][0]:name, sb=TAB_ALIAS[name]?TAB_ALIAS[name][1]:sub;
+    if(["explore","news","rest","pro"].includes(to)||name==="together"||(to==="notebook"&&(sb==="journal"||sb==="notes"))){ name="today"; sub=undefined; } }
   const toTg=name==="together";
   if(TAB_ALIAS[name]) [name,sub]=TAB_ALIAS[name];
   if(name==="today"&&window.LayoverTogether){ LayoverTogether.render(); LayoverTogether.refresh(); }
@@ -4688,6 +4702,14 @@ const TOUR=[
   {sel:'.tabbar [data-tab="rest"]',tab:"today",t:"Rest",b:"Your fatigue trip by trip, Roster check to read your roster and check it against flight time rules. Off together, on Today, finds days off with crew friends. Notebook holds your journal, notes and account, and can replay this tour."},
   {sel:'.tabbar [data-tab="pro"]',tab:"today",t:"Money",b:"Record spending in any currency, save your layovers with their allowance, and see how much of each allowance you keep."}
 ];
+if(window.LAY_SIMPLE){
+  const tb=document.querySelector('.tabbar [data-tab="today"]'); if(tb&&tb.lastChild&&tb.lastChild.nodeType===3) tb.lastChild.textContent="Roster";
+  const nh=document.querySelector("#tab-notebook h1"); if(nh) nh.textContent="Account";
+}
+if(window.LAY_SIMPLE){ TOUR.length=0; TOUR.push(
+  {sel:"#myRoster",tab:"today",t:"Your roster",b:"Upload screenshots of your roster. AI reads your trips, flights, times and layovers and puts them in a calendar you can save as a picture."},
+  {sel:'.tabbar [data-tab="crew"]',tab:"today",t:"Crew feed",b:"Photos, places and tips shared by crew in every city. Follow crew, like and comment, and post from any destination."},
+  {sel:'.tabbar [data-tab="crew"]',tab:"today",t:"Swap lounge",b:"Offer the trips you want to swap. Crew of your airline swipe right to ask for them; accept and it's a match, with a private chat."}); }
 let tourI=-1;
 function tourEls(){
   let o=$("tour"); if(o) return o;
