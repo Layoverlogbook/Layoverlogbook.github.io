@@ -49,7 +49,7 @@ function swipeBody(){
     <p class="hint">When other ${esc(myAirline()[1])} crew offer trips, they show up here as cards to swipe.${(S.mine||[]).length?" Your own trips look like this to them:":" Offer yours so they can find them."}</p>
     ${(S.mine||[]).length?mineRow():`<button class="btn" type="button" data-swapgo style="justify-self:start">Offer my trips</button>`}</div>`;
   const cards=d.slice(0,3).map((o,i)=>`<article class="sw-card${i===0?" top":""}" data-swcard="${o.id}" style="--i:${i}">
-      <div class="sw-who">${avHTML(o.name,o.av)}<span><b>${esc(o.name)}</b><small>offers this trip</small></span></div>
+      <p class="sw-tag">Trip to swap${o.base?" · "+esc(o.base)+" base":""}</p>
       ${tripHTML(o)}
       <span class="sw-stamp yes" aria-hidden="true">WANT IT</span><span class="sw-stamp no" aria-hidden="true">SKIP</span>
     </article>`).reverse().join("");
@@ -62,14 +62,14 @@ function swipeBody(){
 function mineRow(){
   const mine=S.mine||[];
   return `<div class="sw-row">${mine.map(o=>`<article class="sw-card sw-mini">
-      <div class="sw-who">${avHTML(o.name,o.av)}<span><b>${esc(o.name)}</b><small>offers this trip</small></span></div>
+      <p class="sw-tag">Your trip, as crew see it</p>
       ${tripHTML(o,"small")}
       <button class="btn ghost sm" type="button" data-swremove="${o.id}" style="justify-self:start">Remove</button>
     </article>`).join("")}</div>`;
 }
 function reqStack(inc){
   return `<div class="sw-stack">${inc.slice(0,3).map((r,i)=>`<article class="sw-card${i===0?" top":""}" data-swreq="${r.id}" style="--i:${i}">
-        <div class="sw-who">${avHTML(r.name,r.av)}<span><b>${esc(r.name)}</b><small>wants your ${esc(r.mine.code||r.mine.city)} trip</small></span></div>
+        <p class="sw-tag">A crew member wants your ${esc(r.mine.code||r.mine.city)} trip</p>
         ${r.give?`<p class="label sw-gives">Gives you</p>${tripHTML(r.give)}`:`<p class="sw-gives label">No trip offered in exchange</p><p class="hint">You can talk about it after you accept.</p>`}
         <p class="label sw-gives">For your</p><div class="sw-for"><b>${esc(r.mine.code||r.mine.city)}</b> ${esc(r.mine.when)}</div>
         <span class="sw-stamp yes" aria-hidden="true">ACCEPT</span><span class="sw-stamp no" aria-hidden="true">DECLINE</span>
@@ -83,7 +83,7 @@ function requestsBody(){
   const inc=ib.incoming;
   const stack=inc.length?reqStack(inc)
     :`<div class="card"><p class="hint">No requests yet. When someone swipes right on one of your trips, it shows here as a card: swipe right to accept, left to decline.</p></div>`;
-  const sent=ib.sent.length?`<div class="card"><h3 class="sw-h3">You asked for</h3><ul class="list sw-list">${ib.sent.map(s=>`<li><span><b>${esc(s.trip.code||s.trip.city)}</b> ${esc(s.trip.when)} · ${esc(s.trip.name)}</span><span class="sw-st ${s.status}">${s.status==="declined"?"Declined":"Waiting"}</span></li>`).join("")}</ul></div>`:"";
+  const sent=ib.sent.length?`<div class="card"><h3 class="sw-h3">You asked for</h3><ul class="list sw-list">${ib.sent.map(s=>`<li><span><b>${esc(s.trip.code||s.trip.city)}</b> ${esc(s.trip.when)}</span><span class="sw-st ${s.status}">${s.status==="declined"?"Declined":"Waiting"}</span></li>`).join("")}</ul></div>`:"";
   const off=`<div class="card"><h3 class="sw-h3">Your trips, as crew see them</h3>${mine.length?mineRow():`<p class="hint">You don't offer any trips yet.</p>`}
     <button class="btn ghost" type="button" data-swapgo style="justify-self:start">Offer more trips</button></div>`;
   return stack+sent+off;
@@ -130,7 +130,7 @@ async function decide(card,right){
   try{
     await rpc("swap_swipe",{p_offer:id,p_right:right,p_give:give});
     S.deck=S.deck.filter(x=>x.id!==id);
-    if(right){ toast(`Request sent to ${o.name}. You'll see it in Matches if they accept.`); S.inbox=null; }
+    if(right){ toast("Request sent. If the crew member accepts, it's a match and you'll see it in Matches."); S.inbox=null; }
   }catch(e){ toast(e.message); }
   finally{ S.busy=false; setTimeout(()=>render(),right||!give?220:0); }
 }
@@ -152,7 +152,7 @@ async function answer(card,yes){
 function pickGive(o){
   return new Promise(res=>{
     const w=document.createElement("div"); w.className="sw-pick";
-    w.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="swPickT"><h2 id="swPickT">Ask ${esc(o.name)} for ${esc(o.code||o.city)}</h2>
+    w.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="swPickT"><h2 id="swPickT">Ask for ${esc(o.code||o.city)} · ${esc(o.when)}</h2>
       <p class="hint">Which of your trips do you give in exchange?</p>
       <div class="sw-opts">${S.mine.map(m=>`<button type="button" class="swap-opt" data-give="${m.id}"><span class="ic" aria-hidden="true">✈️</span><span><b>${esc(m.code||m.city)} · ${esc(m.when)}</b><small>${esc([m.kind,nightsTxt(m.nights)].filter(Boolean).join(" · "))}</small></span></button>`).join("")}
       <button type="button" class="swap-opt" data-give=""><span class="ic" aria-hidden="true">💬</span><span><b>No trip, just ask</b><small>Talk about the exchange after you match</small></span></button></div>
@@ -259,7 +259,25 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.chat) closeChat(
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) badge(); });
 setTimeout(badge,2500); setInterval(()=>{ if(!document.hidden) badge(); },120000);
 
-window.SwapSwipe={render,badge,
+async function history(){
+  const w=document.createElement("div"); w.className="sw-chat"; w.id="swHist";
+  w.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="swHistT">
+    <div class="sw-chathead"><span><b id="swHistT">Swap history</b><small>Every swap you asked for or were asked for</small></span><button class="btn ghost sm" type="button" data-swclose>Close</button></div>
+    <div class="sw-hist" id="swHistL"><p class="hint">Loading…</p></div></div><div class="backdrop"></div>`;
+  document.body.appendChild(w);
+  w.addEventListener("click",e=>{ if(e.target.closest("[data-swclose]")||e.target.classList.contains("backdrop")) w.remove(); });
+  try{
+    const list=await rpc("swap_history")||[];
+    const st={accepted:["Accepted","ok"],declined:["Declined","no"],pending:["Waiting","wait"]};
+    const t=o=>o?`<b>${esc(o.code||o.city)}</b> ${esc(o.when)}`:"";
+    el("swHistL").innerHTML=list.length?list.map(h=>{ const [lab,c]=st[h.status]||[h.status,"wait"];
+      return `<div class="sw-hrow"><div class="sw-hhead"><span class="sw-pill ${c}">${lab}</span><small>${new Date(h.at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</small></div>
+        <p>${h.dir==="out"?`You asked for ${t(h.trip)}${h.give?`, giving ${t(h.give)}`:""}`:`A crew member asked for your ${t(h.trip)}${h.give?`, giving ${t(h.give)}`:""}`}</p>
+        ${h.name?`<small class="hint">Matched with ${esc(h.name)}</small>`:""}</div>`; }).join("")
+      :`<p class="hint">No swaps yet. When you ask for a trip, or someone asks for yours, it stays here with what happened.</p>`;
+  }catch(e){ el("swHistL").innerHTML=`<p class="hint">${esc(e.message)}</p>`; }
+}
+window.SwapSwipe={render,badge,history,
   /* called after trips were offered from the swap sheet */
   offered(){ S.mine=null; S.view="requests"; },
   reset(){ S.deck=S.inbox=S.mine=null; }};

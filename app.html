@@ -720,6 +720,12 @@ a.btn{text-decoration:none}
 .sw-b{width:64px;height:64px;border-radius:50%;border:0;font-size:1.6rem;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(19,33,58,.18)}
 .sw-b.no{background:#fff;color:#C0392B}.sw-b.yes{background:#1E8E5A;color:#fff}
 .sw-req{display:grid;gap:10px}.sw-gives{margin:4px 0 0}
+.sw-tag{margin:0;font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sw-hist{display:grid;gap:10px;max-height:62vh;overflow:auto}
+.sw-hrow{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.sw-hrow p{margin:0}
+.sw-hhead{display:flex;justify-content:space-between;align-items:center}.sw-hhead small{color:var(--muted)}
+.sw-pill{font-size:.75rem;font-weight:800;padding:3px 10px;border-radius:999px}
+.sw-pill.ok{background:#E3F4EA;color:#1E8E5A}.sw-pill.no{background:#FBE7E5;color:#C0392B}.sw-pill.wait{background:color-mix(in srgb,var(--line) 60%,transparent);color:var(--muted)}
 .sw-for{font-weight:700;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--line) 50%,transparent)}
 .sw-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;margin:0 -2px}
 .sw-card.sw-mini{position:relative;inset:auto;transform:none;flex:0 0 min(82%,300px);scroll-snap-align:start;padding:16px;gap:10px}
@@ -1921,8 +1927,10 @@ body.touring .chat-root{display:none}
       <p class="label">Account privacy</p>
       <div class="privopts" role="radiogroup" aria-label="Account privacy">
         <button type="button" class="privopt" role="radio" data-priv="0" aria-checked="true"><span aria-hidden="true">🌍</span><span><b>Public</b><small>Everyone in the crew feed sees your posts. When someone follows you, it shows in your notifications.</small></span></button>
-        <button type="button" class="privopt" role="radio" data-priv="1" aria-checked="false"><span aria-hidden="true">🔒</span><span><b>Private</b><small>Only you and the crew you accept see your posts. Someone who adds you sends a request: you accept it or not.</small></span></button>
+        <button type="button" class="privopt" role="radio" data-priv="1" aria-checked="false" data-last><span aria-hidden="true">🔒</span><span><b>Private</b><small>Only you and the crew you accept see your posts. Someone who adds you sends a request: you accept it or not.</small></span></button>
       </div>
+      <p class="label">Swap lounge</p>
+      <button class="btn ghost" type="button" data-swhist style="justify-self:start">Swap history</button>
     </div>
     <div class="proflist" id="profList" hidden></div>
     <div class="viewtoggle" id="profView2" role="group" aria-label="Show posts as">
@@ -6462,6 +6470,7 @@ on("profNotif","click",async e=>{
   if(f){ f.disabled=true; try{ const r=await setFollow(f.dataset.fol,true); f.outerHTML=`<span class="hint">${r.requested?"Requested":"Following"}</span>`; Prof.data.following+=r.i_follow?1:0; $("profFollowing").textContent=Prof.data.following; }catch(err){ toast(err.message); f.disabled=false; } }
 });
 on("profSettings","click",async e=>{
+  if(e.target.closest("[data-swhist]")){ if(window.SwapSwipe) SwapSwipe.history(); return; }
   const b=e.target.closest("[data-priv]"); if(!b||!Prof.data||!Prof.data.is_me) return;
   const on=b.dataset.priv==="1"; if(on===!!Prof.data.is_private) return;
   if(!on&&!confirm("Make your account public? Everyone in the crew feed will see your posts, and anyone waiting will be accepted.")) return;
@@ -7805,7 +7814,7 @@ if(typeof DB!=="undefined"&&DB.cloud&&DB.data) setTimeout(()=>window.RosterCheck
 </script>
 <script src="together.js"></script>
 <script src="chat.js"></script>
-<script src="swipe.js"></script>
+<script src="swipe.js?v=4"></script>
 <script src="fx3d.js"></script>
 <script>
 /* The website moved to layoverlogbook.com. On the old github.io address, point people there.
