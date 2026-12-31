@@ -9,7 +9,7 @@ const S={view:"swipe",deck:null,inbox:null,mine:null,busy:false,chat:null,poll:0
 const el=id=>document.getElementById(id);
 const airline=()=>myAirline()[0];
 /* profile pictures are stored files: loadImgs() fetches them, like in the crew feed */
-const avHTML=(name,av)=>av?`<img class="sw-av" data-photo="${esc(av)}" alt="">`:`<span class="sw-av sw-av0" aria-hidden="true">${esc((name||"C").trim().charAt(0).toUpperCase())}</span>`;
+const avHTML=(name,av)=>`<span class="sw-av">${pav(name||"Crew",av)}</span>`;   /* same round picture as the feed: the letter shows until the photo has loaded */
 const nightsTxt=n=>n>0?(n===1?"1 night":n+" nights"):"";
 
 function tripHTML(o,cls){
