@@ -1,6 +1,6 @@
 /* SwapSwipe: trip swaps with a swipe, on their own tab (#tab-swap in app.html).
    Crew offer trips from their roster (the swap sheet). Other crew of the same airline swipe through them:
-   right = ask for the trip (optionally giving one of their own in exchange), left = skip.
+   right = ask for the trip, left = skip. What they give in exchange is the flight on their own roster on the same dates.
    The owner gets the request and accepts or declines it. Accepted = a match, with a private chat for the two.
    Data and access rules live in the database (swap_offers, swap_requests, swap_messages and the swap_* functions). */
 (()=>{
@@ -176,14 +176,16 @@ async function decide(card,right){
   if(S.busy) return;
   const id=+card.dataset.swcard, o=(S.deck||[]).find(x=>x.id===id); if(!o) return render();   /* withdrawn meanwhile */
   let give=null;
-  if(right&&(S.mine||[]).length){ give=await pickGive(o); if(give===undefined){ card.style.transform=""; card.style.setProperty("--yes",0); return; } }
+  if(right){ give=await askFor(o); if(give===undefined){ card.style.transform=""; card.style.setProperty("--yes",0); return; } }
   card.style.transform=`translate(${right?600:-600}px,40px) rotate(${right?25:-25}deg)`; card.style.opacity="0";
-  S.busy=true;
+  S.busy=true; let mine=null;
   try{
-    await rpc("swap_swipe",{p_offer:id,p_right:right,p_give:give});
+    if(give) mine=await putUp(give);
+    await rpc("swap_swipe",{p_offer:id,p_right:right,p_give:mine&&mine.id});
     S.gone.add(id); S.deck=S.deck.filter(x=>x.id!==id);
     if(right){ toast("Request sent. If the crew member accepts, it's a match and you'll see it in Matches."); S.inbox=null; }
-  }catch(e){ toast(e.message); if(!e.offline) S.deck=null; }   /* no longer offered: load the trips again, so this one doesn't block the rest */
+  }catch(e){ toast(e.message); if(!e.offline) S.deck=null;   /* no longer offered: load the trips again, so this one doesn't block the rest */
+    if(mine&&mine.added){ S.mine=null; await rpc("swap_offer_remove",{p_id:mine.id}).catch(()=>{}); } }   /* the request didn't go: my flight doesn't stay on SwapSwipe for it */
   finally{ S.busy=false; setTimeout(()=>render(),right||!give?220:0); }
 }
 async function answer(card,yes){
@@ -200,20 +202,51 @@ async function answer(card,yes){
     badge();
   }catch(err){ S.busy=false; toast(err.message); card.style.transform=""; card.style.opacity=""; }
 }
-/* after a right swipe: which of my offered trips do I give in exchange? (resolves to an id, null for none, undefined if cancelled) */
-function pickGive(o){
+/* a trip of my roster, if it is on SwapSwipe already */
+const upAs=t=>(S.mine||[]).find(m=>m.when===t.when&&(m.code||"")===t.code);
+/* the flight I give goes on SwapSwipe as well: the request points to it there */
+async function putUp(t){
+  const list=async()=>{ S.mine=await rpc("swap_my_offers")||[]; };
+  if(!S.mine) await list();
+  if(upAs(t)) return {id:upAs(t).id};
+  await rpc("swap_offer_add",{p_airline:airline(),p_base:myBase(),p_trips:[tripData(t)]}); await list();
+  if(!upAs(t)) throw new Error("Something went wrong. Try again.");
+  return {id:upAs(t).id,added:true};
+}
+/* are the days of a trip on my roster? A month counts from 5 duties, as when it is read (mergeRead in app.html) */
+function onRoster(o){
+  const v=rosterView(), c=cardDates(o), n={}; (v?v.rows:[]).forEach(r=>{ const m=r.k.slice(0,7); n[m]=(n[m]||0)+1; });
+  return [c.d1,c.d2].every(d=>n[d.slice(0,7)]>=5);
+}
+/* after a right swipe: what I give is the flight on my own roster on the same dates. A flight on another date is never
+   offered as a choice. Resolves to that trip, null to ask without one, undefined if cancelled. */
+function askFor(o){
+  const mine=tripsOnDates(o,swapTrips().filter(t=>t.start>Date.now())), n=mine.length, c=cardDates(o), known=n>0||onRoster(o);
+  const same=n===1&&mine[0].when===o.when&&mine[0].lines.join()===(o.lines||[]).join();   /* we are both on that flight */
+  const late=n===1&&(mine[0].d1>c.d2||mine[0].d2<c.d1);   /* no day in common on the cards, but one lands after the other leaves */
+  const say=same?"This trip is on your roster too: same flights, same dates. There is nothing to swap."
+    :late?"You give this flight from your roster: one of the two lands after the other leaves, so you can't fly both."
+    :n===1?"You give the flight on your roster on the same dates:"
+    :n?`You have ${n} trips on your roster on the same dates. Tap the one you give, and agree on the rest in the chat after you match.`
+    :known?"Your roster has no flight to give on these dates."
+    :"These dates aren't on your roster in the app yet. Add them, and the flight you have on the same dates goes in exchange.";
+  const text=(ic,t,more)=>`<span class="ic" aria-hidden="true">${ic}</span><span><b>${t}</b>${more.filter(Boolean).map(x=>`<small>${x}</small>`).join("")}</span>`;
+  const opt=(go,...x)=>`<button type="button" class="swap-opt" data-swgo="${go}">${text(...x)}</button>`;
+  const mineText=m=>text("✈️",esc((m.code||m.city)+" · "+m.when),[[m.kind,nightsTxt(m.nights)].filter(Boolean).join(" · "),...m.lines].map(esc));
   return new Promise(res=>{
     const w=document.createElement("div"); w.className="sw-pick";
     w.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="swPickT"><h2 id="swPickT">Ask for ${esc(o.code||o.city)} · ${esc(o.when)}</h2>
-      <p class="hint">Which of your trips do you give in exchange?</p>
-      <div class="sw-opts">${S.mine.map(m=>`<button type="button" class="swap-opt" data-give="${m.id}"><span class="ic" aria-hidden="true">✈️</span><span><b>${esc(m.code||m.city)} · ${esc(m.when)}</b><small>${esc([m.kind,nightsTxt(m.nights)].filter(Boolean).join(" · "))}</small></span></button>`).join("")}
-      <button type="button" class="swap-opt" data-give=""><span class="ic" aria-hidden="true">💬</span><span><b>No trip, just ask</b><small>Talk about the exchange after you match</small></span></button></div>
-      <button class="btn ghost" type="button" data-cancel>Cancel</button></div><div class="backdrop"></div>`;
+      <p class="hint">${say}</p>
+      <div class="sw-opts">${n===1?`<div class="swap-opt">${mineText(mine[0])}</div>`:mine.map((m,i)=>`<button type="button" class="swap-opt" data-swgo="${i}">${mineText(m)}</button>`).join("")}
+      ${known?"":opt("roster","📅","Add my roster",["Upload the screenshots, then ask again"])}${n?"":opt("ask","💬","No trip, just ask",["Talk about the exchange after you match"])}</div>
+      ${mine.every(upAs)?"":`<p class="hint">${n>1?"The one you give":"Your flight"} also goes on SwapSwipe, so other crew can ask for it. You can remove it under Requests.</p>`}
+      ${n===1?`<button class="btn" type="button" data-swgo="0">${same?"Ask anyway":"Send request"}</button>`:""}
+      <button class="btn ghost" type="button" data-swgo="">Cancel</button></div><div class="backdrop"></div>`;
     document.body.appendChild(w);
     w.addEventListener("click",e=>{
-      const b=e.target.closest("[data-give]"); const done=v=>{ w.remove(); res(v); };
-      if(b) return done(b.dataset.give?+b.dataset.give:null);
-      if(e.target.closest("[data-cancel]")||e.target.classList.contains("backdrop")) done(undefined);
+      const b=e.target.closest("[data-swgo]"), go=b?b.dataset.swgo:e.target.classList.contains("backdrop")?"":null; if(go===null) return;
+      w.remove(); res(go==="ask"?null:mine[go]);   /* Cancel and Add my roster: undefined */
+      if(go==="roster"){ showTab("today"); setTimeout(()=>el("myRoster").scrollIntoView({behavior:"smooth",block:"center"}),150); }
     });
   });
 }
