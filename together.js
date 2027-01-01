@@ -98,7 +98,7 @@ function shareDays(){
 }
 /* publish my days whenever the roster or my name changed */
 async function publish(force){
-  if(!signedIn()) return;
+  if(!signedIn()||window.LAY_SIMPLE) return;   /* crew friends are on hold in the simple version: nothing of the roster is shared for them */
   const sh=shareDays(); if(!sh) return;
   const name=(me.name||"").trim()||"Crew", sig=[name,sh.start,sh.days].join("|");
   if(!force&&sig===ls.get("lay.tgPubSig",null)&&mine&&mine.code) return;
@@ -109,7 +109,7 @@ async function publish(force){
 }
 let pubTimer=0; const publishSoon=()=>{ clearTimeout(pubTimer); pubTimer=setTimeout(()=>publish(),900); };
 async function refresh(){
-  if(!signedIn()) return;
+  if(!signedIn()||window.LAY_SIMPLE) return;
   el("tgSync").textContent="Updating…";
   try{
     mine=(await call("roster_mine",{}))||null;

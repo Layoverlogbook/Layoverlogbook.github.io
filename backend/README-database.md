@@ -51,5 +51,13 @@ Run `roster-free-and-news.sql` once. It adds:
 - `crew_my_rank()` and `crew_set_rank(rank)`: my rank. It isn't returned with anyone's profile.
 - `swap_deck` returns only trips from crew with my rank, `swap_swipe` refuses a request across ranks, and `swap_offer_add` asks for a rank first.
 
+## Before the launch (`backend/before-launch.sql`, migration `before_launch`)
+Run it before the app that goes with it: the app calls `swap_ask`, `crew_block` and `crew_blocked`. It can be run again without harm.
+- **Blocking** is in the account: table `crew_blocks` (RLS on, no policies), `crew_block(name, on)`, `crew_blocked()`. Every function that shows someone's posts, comments, messages, notifications or trips leaves out both sides (`_blocked`).
+- **Private accounts**: comments, likes and reports follow the same rule as the feed (`_can_see`): only the crew it accepted.
+- **SwapSwipe**: `swap_ask` offers the flight given in exchange and asks for the trip in one go, so a request never stands without it. `_swap_live` tells whether a request can still be accepted; `swap_badge` and `swap_inbox` count and show an accepted request to the one who asked. At most 60 open offers per person.
+- **Deleting an account** keeps the like and comment counts of other people's posts right, and takes the person's flight corrections with it.
+- **Airports corrected by crew**: `flight_route_set` keeps one answer per person and flight in `flight_route_reports`. It changes `flight_routes` for everyone when two crew members say the same (or when the flight was unknown, or for the owner). Times already worked that way.
+
 ## Real flight times (`backend/flight-times.sql`)
 Run `flight-times.sql` once, then redeploy `flight-lookup`. It adds `flight_times` (scheduled local departure/arrival, UTC offsets, block minutes per flight number; RLS on, no policies). `flight-lookup` fills it when called with `times: true`, and the app uses it to replace guessed report/release times on rosters that only show flight numbers.
