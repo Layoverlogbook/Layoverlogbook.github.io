@@ -15,7 +15,7 @@ const nightsTxt=n=>n>0?(n===1?"1 night":n+" nights"):"";
 
 /* ---- a trip as a photo card, like a profile of the place: its pictures behind, the flight in front.
    Tap the right side for the next picture, the left side to go back. ---- */
-const P={trip:{},list:{},at:{},ok:new Set()};
+const P={trip:Object.create(null),list:Object.create(null),at:Object.create(null),ok:new Set()};   /* by airport code, and nothing else */
 const placeOf=o=>(o.code&&typeof destOf==="function"&&destOf(o.code))||(o.city&&o.city!==o.code?{code:"",name:o.city,cc:""}:null);
 function tripHTML(o,x){
   if(!o) return "";
@@ -85,7 +85,7 @@ function swipeBody(){
     </article>`).reverse().join("");
   return `<div class="sw-stack">${cards}</div>
     <div class="sw-btns"><button type="button" class="sw-b no" data-swdo="left" aria-label="Skip this trip">✕</button>
-      <span class="hint"><b>${d.length} ${esc(myAirline()[1])} ${d.length===1?"trip":"trips"} · ${esc(rankName())}</b><br>Swipe right if you want it</span>
+      <span class="hint"><b>${d.length>=40?"40+":d.length} ${esc(myAirline()[1])} ${d.length===1?"trip":"trips"} · ${esc(rankName())}</b><br>Swipe right if you want it</span>
       <button type="button" class="sw-b yes" data-swdo="right" aria-label="Ask for this trip">✓</button></div>`;
 }
 
@@ -110,7 +110,7 @@ function requestsBody(){
   const inc=ib.incoming;
   const stack=inc.length?reqStack(inc)
     :`<div class="card"><p class="hint">No requests yet. When someone swipes right on one of your trips, it shows here as a card: swipe right to accept, left to decline.</p></div>`;
-  const sent=ib.sent.length?`<div class="card"><h3 class="sw-h3">You asked for</h3><ul class="list sw-list">${ib.sent.map(s=>`<li><span><b>${esc(s.trip.code||s.trip.city)}</b> ${esc(s.trip.when)}</span><span class="sw-st ${s.status}">${s.status==="declined"?"Declined":"Waiting"}</span></li>`).join("")}</ul></div>`:"";
+  const sent=ib.sent.length?`<div class="card"><h3 class="sw-h3">You asked for</h3><ul class="list sw-list">${ib.sent.map(s=>`<li><span><b>${esc(s.trip.code||s.trip.city)}</b> ${esc(s.trip.when)}</span><span class="sw-st ${s.status}">${{declined:"Declined",closed:"No longer possible"}[s.status]||"Waiting"}</span></li>`).join("")}</ul></div>`:"";
   const off=`<div class="card"><h3 class="sw-h3">Your trips, as crew see them</h3>${mine.length?mineRow():`<p class="hint">You don't offer any trips yet.</p>`}
     <button class="btn ghost" type="button" data-swapgo style="justify-self:start">Offer more trips</button></div>`;
   return stack+sent+off;
@@ -130,12 +130,20 @@ const oops=e=>`<div class="card"><p class="hint">${esc(e.message)}</p><button cl
 async function render(fresh){
   const box=el("swapBox"); if(!box||!ready()) return;
   const draw=()=>{ if(box.querySelector(".sw-card.drag")) return;   /* never pull a card out from under a finger */
-    box.innerHTML=frame(S.view==="swipe"?swipeBody():S.view==="requests"?requestsBody():matchesBody()); bindDrag(box); pics(box); dress(box); };
+    box.innerHTML=frame(S.view==="swipe"?swipeBody():S.view==="requests"?requestsBody():matchesBody()); fit(box); bindDrag(box); pics(box); dress(box); };
   const had=S.deck&&S.inbox;
   if(had) draw(); else box.innerHTML=frame(`<div class="card"><p class="hint">Loading trips…</p></div>`);
   try{ await load(fresh===true); draw(); seenMatches(); if(S.want){ const id=S.want; S.want=null; openChat(id); } }
   catch(e){ if(!had||fresh!==true) box.innerHTML=frame(oops(e)); }   /* offline with trips already on screen: keep them */
 }
+function fit(box){
+  const s=box.querySelector(".sw-stack"), b=box.querySelector(".sw-btns"), bar=document.querySelector(".tabbar"); if(!s||!b||!bar) return;
+  const room=bar.getBoundingClientRect().top-(s.getBoundingClientRect().top+scrollY)-b.offsetHeight-26;
+  s.style.minHeight=Math.round(Math.max(230,Math.min(560,room)))+"px";
+  /* a card that is longer than the screen (a small phone, a long note) scrolls behind ✕ and ✓: they stay above the bottom bar */
+  b.style.bottom=Math.round(innerHeight-bar.getBoundingClientRect().top+8)+"px"; b.classList.toggle("over",s.offsetHeight>Math.max(room,0)+4);
+}
+addEventListener("resize",()=>{ const b=el("swapBox"); if(b&&shown()) fit(b); });
 const pics=el=>{ try{ if(typeof loadImgs==="function") loadImgs(el); }catch(e){} };
 const redraw=()=>{ if(shown()) render(); };
 
@@ -157,7 +165,7 @@ async function openTab(){
   if(!Crew.member) return step("join");
   if(!Crew.me) return step("name");
   if(!ranked()) return step("rank");
-  step("go"); render(true);
+  step("go"); render(true); clearTimeout(tidyT); tidyT=setTimeout(tidy,2500);
 }
 
 /* ---- swiping: drag the top card, or the ✕ / ✓ buttons ---- */
@@ -173,24 +181,27 @@ function bindDrag(box){
     else { c.style.transform=""; c.style.setProperty("--yes",0); c.style.setProperty("--no",0); } };
   c.addEventListener("pointerup",end); c.addEventListener("pointercancel",end);
 }
+const wait=()=>toast("One moment, your last answer is still being sent.");
 async function decide(card,right){
-  if(S.busy) return;
+  if(S.busy) return wait();
   const id=+card.dataset.swcard, o=(S.deck||[]).find(x=>x.id===id); if(!o) return render();   /* withdrawn meanwhile */
   let give=null;
   if(right){ give=await askFor(o); if(give===undefined){ card.style.transform=""; card.style.setProperty("--yes",0); return; } }
   card.style.transform=`translate(${right?600:-600}px,40px) rotate(${right?25:-25}deg)`; card.style.opacity="0";
-  S.busy=true; let mine=null;
+  S.busy=true;
   try{
-    if(give) mine=await putUp(give);
-    await rpc("swap_swipe",{p_offer:id,p_right:right,p_give:mine&&mine.id});
-    S.gone.add(id); S.deck=S.deck.filter(x=>x.id!==id);
-    if(right){ toast("Request sent. If the crew member accepts, it's a match and you'll see it in Matches."); S.inbox=null; }
-  }catch(e){ toast(e.message); if(!e.offline) S.deck=null;   /* no longer offered: load the trips again, so this one doesn't block the rest */
-    if(mine&&mine.added){ S.mine=null; await rpc("swap_offer_remove",{p_id:mine.id}).catch(()=>{}); } }   /* the request didn't go: my flight doesn't stay on SwapSwipe for it */
+    /* the flight I give goes on SwapSwipe as well, together with the request or not at all */
+    const r=give?await rpc("swap_ask",{p_offer:id,p_airline:airline(),p_base:myBase(),p_trip:tripData(give)}):await rpc("swap_swipe",{p_offer:id,p_right:right,p_give:null});
+    S.gone.add(id); S.deck=(S.deck||[]).filter(x=>x.id!==id); if(!S.deck.length) S.deck=null;   /* the last card: there may be more */
+    if(give) S.mine=null;
+    if(right){ S.inbox=null;
+      if(r&&r.status==="accepted"){ toast("It's a match! You can talk it through now."); seenPop("m"+r.id); S.view="matches"; S.want=r.id; }   /* they asked for the same exchange, or said yes already */
+      else toast(r&&r.status==="declined"?"The crew member already said no to this one.":"Request sent. If the crew member accepts, it's a match and you'll see it in Matches."); }
+  }catch(e){ toast(e.message); if(!e.offline) S.deck=null; }   /* no longer offered: load the trips again, so this one doesn't block the rest */
   finally{ S.busy=false; setTimeout(()=>render(),right||!give?220:0); }
 }
 async function answer(card,yes){
-  if(S.busy) return; S.busy=true;
+  if(S.busy) return wait(); S.busy=true;
   const id=+card.dataset.swreq;
   card.style.transform=`translate(${yes?600:-600}px,40px) rotate(${yes?25:-25}deg)`; card.style.opacity="0";
   try{ await rpc("swap_decide",{p_request:id,p_accept:yes}); S.inbox=null; seenPop(id);
@@ -201,19 +212,12 @@ async function answer(card,yes){
     if(yes){ toast("It's a match! You can talk it through now."); S.view="matches"; S.busy=false; await render(); openChat(id); }
     else { toast("Declined."); S.busy=false; render(); }
     badge();
-  }catch(err){ S.busy=false; toast(err.message); card.style.transform=""; card.style.opacity=""; }
+  }catch(err){ S.busy=false; toast(err.message); card.style.transform=""; card.style.opacity="";
+    if(!err.offline){ S.inbox=null;   /* answered on another phone, or not possible any more: the next one comes up */
+      if(S.pop){ seenPop(id); S.pop.list=S.pop.list.filter(r=>r.id!==id); S.pop.list.length?drawPop():closePop(); } else render(); } }
 }
 /* a trip of my roster, if it is on SwapSwipe already */
 const upAs=t=>(S.mine||[]).find(m=>m.when===t.when&&(m.code||"")===t.code);
-/* the flight I give goes on SwapSwipe as well: the request points to it there */
-async function putUp(t){
-  const list=async()=>{ S.mine=await rpc("swap_my_offers")||[]; };
-  if(!S.mine) await list();
-  if(upAs(t)) return {id:upAs(t).id};
-  await rpc("swap_offer_add",{p_airline:airline(),p_base:myBase(),p_trips:[tripData(t)]}); await list();
-  if(!upAs(t)) throw new Error("Something went wrong. Try again.");
-  return {id:upAs(t).id,added:true};
-}
 /* are the days of a trip on my roster? A month counts from 5 duties, as when it is read (mergeRead in app.html) */
 function onRoster(o){
   const v=rosterView(), c=cardDates(o), n={}; (v?v.rows:[]).forEach(r=>{ const m=r.k.slice(0,7); n[m]=(n[m]||0)+1; });
@@ -243,8 +247,9 @@ function askFor(o){
       ${mine.every(upAs)?"":`<p class="hint">${n>1?"The one you give":"Your flight"} also goes on SwapSwipe, so other crew of your rank can ask for it. You can remove it under Requests.</p>`}
       ${n===1?`<button class="btn" type="button" data-swgo="0">${same?"Ask anyway":"Send request"}</button>`:""}
       <button class="btn ghost" type="button" data-swgo="">Cancel</button></div><div class="backdrop"></div>`;
-    document.body.appendChild(w);
+    document.body.appendChild(w); const t0=Date.now();
     w.addEventListener("click",e=>{
+      if(Date.now()-t0<500) return;   /* the second tap of a double tap on ✓ must not send a request nobody has read */
       const b=e.target.closest("[data-swgo]"), go=b?b.dataset.swgo:e.target.classList.contains("backdrop")?"":null; if(go===null) return;
       w.remove(); res(go==="ask"?null:mine[go]);   /* Cancel and Add my roster: undefined */
       if(go==="roster"){ showTab("today"); setTimeout(()=>el("myRoster").scrollIntoView({behavior:"smooth",block:"center"}),150); }
@@ -275,8 +280,9 @@ function openChat(id){
 }
 async function pull(){
   const c=S.chat; if(!c) return;
+  if(c.busy){ c.again=true; return; } c.busy=true;
   try{
-    const add=await rpc("swap_chat",{p_request:c.id,p_after:c.last})||[];
+    const add=(await rpc("swap_chat",{p_request:c.id,p_after:c.last})||[]).filter(m=>m.id>c.last);
     if(S.chat!==c) return;
     if(add.length){ c.msgs.push(...add); c.last=add[add.length-1].id; }
     const box=el("swMsgs"); if(!box) return;
@@ -284,6 +290,7 @@ async function pull(){
       :`<p class="hint">It's a match. Say hello and agree which flights you swap.</p>`;
     if(add.length) box.scrollTop=box.scrollHeight;
   }catch(e){ const box=el("swMsgs"); if(box&&!c.msgs.length) box.innerHTML=`<p class="hint">${esc(e.message)}</p>`; }
+  finally{ c.busy=false; if(c.again){ c.again=false; if(S.chat===c) pull(); } }
 }
 function closeChat(){ clearInterval(S.poll); S.chat=null; const w=el("swChat"); if(w) w.remove(); if(S.view==="matches"){ S.inbox=null; redraw(); } }
 
@@ -296,6 +303,23 @@ async function popRequests(){
   const seen=new Set(lsGet("lay.swapPopSeen",[])||[]), list=(ib.incoming||[]).filter(r=>!seen.has(r.id));
   if(!list.length||S.pop||tab.hidden) return;
   S.inbox=ib; S.pop={list}; drawPop();
+}
+/* someone said yes to a trip I asked for: say so, wherever in the app I am, and open the chat from there */
+async function popMatch(){
+  if(S.pop||S.chat||document.hidden||el("swMatch")||(el("login")&&!el("login").hidden)) return false;
+  let ib; try{ ib=await rpc("swap_inbox"); }catch(e){ return false; }
+  const seen=new Set(lsGet("lay.swapPopSeen",[])||[]), since=lsGet("lay.swapSeen",null), m=(ib.matches||[]).find(x=>!x.i_own&&!seen.has("m"+x.id)&&Date.parse(x.at)>(since?Date.parse(since):Date.now()-7*864e5));
+  if(!m||S.pop||S.chat) return false;
+  S.inbox=ib; seenPop("m"+m.id);
+  const w=document.createElement("div"); w.id="swMatch"; w.className="sw-pick";
+  w.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="swMatchT"><h2 id="swMatchT">It's a match!</h2>
+    <div class="sw-chathead">${avHTML(m.name,m.av)}<span><b>${esc(m.name)}</b><small>said yes to ${esc((m.trip.code||m.trip.city)+" · "+m.trip.when)}${m.give?"<br>You give "+esc((m.give.code||m.give.city)+" · "+m.give.when):""}</small></span></div>
+    <button class="btn" type="button" data-swtalk="${m.id}">Open the chat</button>
+    <button class="btn ghost" type="button" data-swtalk="">Later</button></div><div class="backdrop"></div>`;
+  document.body.appendChild(w); pics(w);
+  w.addEventListener("click",e=>{ const b=e.target.closest("[data-swtalk]"); if(!b&&!e.target.classList.contains("backdrop")) return; w.remove();
+    if(b&&b.dataset.swtalk){ S.view="matches"; S.want=+b.dataset.swtalk; if(typeof closeProfile==="function") closeProfile(); showTab("swap"); } else toast("You'll find it on SwapSwipe, under Matches."); });
+  return true;
 }
 function drawPop(){
   let w=el("swPop");
@@ -320,9 +344,27 @@ async function badge(){
     const d=el("swapTabN"), more=n>S.n; S.n=n; d.hidden=!n; d.textContent=n>9?"9+":n;
     if(n) d.parentNode.setAttribute("aria-label","SwapSwipe, "+n+" waiting"); else d.parentNode.removeAttribute("aria-label");
     if(more&&shown()&&S.inbox&&!S.busy&&!S.chat){ S.inbox=null; render(); }   /* something new arrived while the tab is open */
-    if(n) popRequests();
+    if(n&&!await popMatch()) popRequests();
   }catch(e){}
 }
+/* My trips on SwapSwipe follow my roster: one that isn't on it any more (swapped, moved to another day, a new roster read) comes off.
+   Only for months the roster covers, and only once the flight times are known, because those can still move a trip: a flight without
+   known times only holds back the trips around it. */
+let tidyT=null;
+async function tidy(){
+  if(typeof DB==="undefined"||!DB.cloud||Crew.member===false||!navigator.onLine) return;
+  const R=window.RosterCheck, ds=R&&R.result?R.result.duties:[]; if(!ds.length) return;
+  const guess=ds.filter(d=>d.kind==="FLY"&&d.release>Date.now()&&(d.estimated||[]).some(f=>/Utc$/.test(f)));
+  if((guess.length&&(tidy.n=(tidy.n||0)+1)<=4)||(typeof lookupBusy!=="undefined"&&lookupBusy)){ clearTimeout(tidyT); tidyT=setTimeout(tidy,15000); return; }
+  try{
+    const trips=swapTrips(), gone=(await rpc("swap_my_offers")||[]).filter(o=>onRoster(o)&&!trips.some(t=>t.when===o.when&&t.code===(o.code||""))&&!guess.some(d=>Math.abs(d.release-Date.parse(o.ends))<4*864e5));
+    for(const o of gone) await rpc("swap_offer_remove",{p_id:o.id});
+    if(!gone.length) return;
+    toast(gone.length===1?`${gone[0].code||gone[0].city}, ${gone[0].when}, isn't on your roster any more, so it's off SwapSwipe.`:gone.length+" trips aren't on your roster any more, so they're off SwapSwipe.");
+    S.mine=S.inbox=null; redraw();
+  }catch(e){}
+}
+addEventListener("lay-roster",()=>{ clearTimeout(tidyT); tidy.n=0; tidyT=setTimeout(tidy,6000); });
 
 document.addEventListener("click",async e=>{
   const v=e.target.closest("[data-swview]"); if(v){ S.view=v.dataset.swview; if(S.view!=="swipe") S.inbox=null; render(); return; }
@@ -350,7 +392,7 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden) badge();
 setTimeout(badge,2500); setInterval(()=>{ if(!document.hidden) badge(); },120000);
 
 function histHTML(list){
-  const st={accepted:["Accepted","ok"],declined:["Declined","no"],pending:["Waiting","wait"]};
+  const st={accepted:["Accepted","ok"],declined:["Declined","no"],pending:["Waiting","wait"],closed:["No longer possible","no"]};
   const tr=o=>o?`<b>${esc(o.code||o.city)}</b> ${esc(o.when)}`:"";
   return list.length?list.map(h=>{ const [lab,c]=st[h.status]||[h.status,"wait"];
     return `<div class="sw-hrow"><div class="sw-hhead"><span class="sw-pill ${c}">${lab}</span><small>${new Date(h.at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</small></div>
@@ -374,11 +416,13 @@ document.addEventListener("click",e=>{
   const rm=e.target.closest("#profSwaps [data-swremove]"); if(rm) setTimeout(()=>mine(el("profSwaps")),600);
 });
 window.SwapSwipe={open:openTab,badge,mine,
+  async up(){ try{ return S.mine=await rpc("swap_my_offers")||[]; }catch(e){ return S.mine||[]; } },   /* my trips that are on offer now */
   ranked(){ S.deck=null; },   /* the rank changed: other crew's trips are loaded again */
   async moved(){   /* another airline: my trips are taken off */
-    S.deck=null; if(!DB.cloud) return;
-    try{ for(const o of await rpc("swap_my_offers")||[]) await rpc("swap_offer_remove",{p_id:o.id}); }catch(e){}
-    S.mine=S.inbox=null; redraw(); },
+    S.deck=null; if(!DB.cloud) return; let n=0;
+    try{ for(const o of await rpc("swap_my_offers")||[]){ await rpc("swap_offer_remove",{p_id:o.id}); n++; } }catch(e){}
+    S.mine=S.inbox=null; redraw();
+    if(n) setTimeout(()=>toast(n===1?"Your trip is off SwapSwipe: it was on offer to crew of your old airline.":n+" trips are off SwapSwipe: they were on offer to crew of your old airline."),6200); },   /* after the message about the airline itself */
   /* called after trips were offered from the swap sheet */
   offered(){ S.mine=null; S.view="requests"; }};
 })();

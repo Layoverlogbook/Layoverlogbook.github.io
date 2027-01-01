@@ -320,6 +320,51 @@ if (!/d\.kind!=="FLY"\|\|d\.timesSource==="crew"\) return;/.test(src)) { bad++; 
     ["a card with no readable dates matches nothing", give({ when: "soon", lines: [], ends: paris.ends }, [LHR, LHR2]), "nothing"],
   ].forEach(([n, got, want]) => { if (got !== want) { bad++; console.log("FAIL swap: " + n + "\n  want " + want + "\n  got  " + got); } else console.log("ok   swap: " + n); });
 }
+/* Flights on their days: the bar of a trip runs from the day of sign-on to the day of sign-off, the timetable gives the hours.
+   Each line: the flight, the day it leaves and its local time. */
+{
+  const method = n => { const i = src.indexOf("\n  " + n + "("); if (i < 0) throw new Error("missing " + n); let d = 0, j = src.indexOf("{", i);
+    for (;; j++) { if (src[j] === "{") d++; else if (src[j] === "}") { d--; if (!d) break; } } return "(function " + src.slice(i + 3, j + 1) + ")"; };
+  const line = n => src.match(new RegExp("^const " + n + "=.*$", "m"))[0].replace("const ", "var ");
+  let roster = []; const rules = () => ({ homeBase: "DOH", homeOffset: 3 }), save = () => {}, run = () => {}, myCode = () => "QR";
+  ["guessT", "offAt", "shiftDay", "flightsOf"].forEach(n => { eval("globalThis." + n + "=" + line(n).replace(/^var \w+=/, "").replace(/;(\s*\/\*.*)?$/, "")); });
+  ["legOn", "dutyOn", "setTimes"].forEach(n => { globalThis[n] = eval("(" + grab(n) + ")"); });
+  const merge = eval("(" + grab("mergeRead") + ")"), app = { placeBars: eval(method("placeBars")), applyTimes: eval(method("applyTimes")), applyLegTimes: eval(method("applyLegTimes")) };
+  const T = {}, R = {};
+  `QR41 DOH-CDG 01:30 06:35 3 1 425,QR42 CDG-DOH 08:35 16:55 1 3 380,QR67 DOH-FRA 09:00 13:20 3 1 380,QR68 FRA-DOH 15:15 23:30 1 3 375,QR27 DOH-MAN 08:00 12:20 3 0 440,QR28 MAN-DOH 14:05 23:55 0 3 410,
+QR802 DOH-KIX 01:25 16:25 3 9 540,QR803 KIX-DOH 17:55 00:05 9 3 730,QR79 DOH-BER 02:50 06:50 3 1 360,QR80 BER-DOH 08:50 16:30 1 3 340,QR739 DOH-LAX 06:40 12:50 3 -8 1030,QR740 LAX-DOH 15:10 18:20 -8 3 970,
+QR1108 DOH-BAH 19:55 20:50 3 3 55,QR1109 BAH-DOH 22:20 23:15 3 3 55,QR1150 DOH-DMM 08:15 09:20 3 3 65,QR1151 DMM-DOH 10:50 11:55 3 3 65,QR3 DOH-LHR 07:50 12:15 3 0 445,QR4 LHR-DOH 14:15 23:55 0 3 400,
+QR703 DOH-JFK 01:25 08:10 3 -5 885,QR704 JFK-DOH 10:30 06:40 -5 3 730`.split(/,\s*/).forEach(l => { const [f, r, dep, arr, o, a, block] = l.split(" "); R[f] = r; T[f] = { dep, arr, depOff: +o, arrOff: +a, block: +block }; });
+  const fill = ds => ds.map(d => { if (d.kind === "FLY") { const c = []; d.flights.split("/").forEach(f => R[f].split("-").forEach(x => c[c.length - 1] !== x && c.push(x))); d.route = c.join("-"); d.estimated = d.estimated.filter(x => x !== "route"); } return d; });
+  const left = () => roster.filter(d => d.kind === "FLY").map(d => { const l = d.legs && d.legs[0]; return d.flights + " " + (l ? new Date(+new Date(l.depUtc) + l.depOff * 36e5).toISOString().slice(8, 16).replace("T", " ") : "time ?"); }).join(", ");
+  const placed = ds => { roster = fill(ds); app.applyTimes(T); app.applyLegTimes(T); return left(); };
+  const off = (a, b) => [a, b, "OFF", "grey"];
+  const z = (d, h, m) => new Date(Date.UTC(2027, 0, d, h, m)).toISOString(), ai = (flights, rep, rel, est) => ({ kind: "FLY", flights, route: "", reportUtc: rep, releaseUtc: rel, lastOnUtc: null, blockMinutes: 0, originUtcOffset: 3, destUtcOffset: 3, endsAtHomeBase: R[flights].endsWith("DOH"), estimated: est ? ["reportUtc", "releaseUtc"] : [] });
+  const free = d => ({ kind: "OFF", flights: "", route: "", reportUtc: z(d - 1, 21, 0), releaseUtc: z(d, 20, 59), estimated: [] });
+  const halves = () => { const all = grid("2027-02", [off(1, 3), [4, 6, "027C"], off(7, 11), [12, 15, "003C"], off(16, 21), [22, 24, "067C"], off(25, 28)]); roster = JSON.parse(JSON.stringify(all)); const low = grid("2027-02", [[14, 15, "003C"], off(16, 23), [24, 24, "1150C"], off(25, 28)]);
+    merge(low, new Set([...Array(15)].map((_, i) => "2027-02-" + (14 + i)))); fill(roster); app.applyTimes(T); app.applyLegTimes(T); return left(); };
+  /* the lower half of a February without the month on it: 28 is followed by 1, so it isn't a month of 31 days in the same columns */
+  const feb = () => { const now = new Date(), Y = now.getUTCFullYear() + (now.getUTCMonth() > 1 ? 1 : 0), ym = Y + "-02"; grid(ym, [off(1, 12), [15, 17, "003C"], off(18, 20), [22, 24, "067C"], off(25, 28)], { auto: now.toISOString().slice(0, 7), grey: true, hide: [1, 13] }); const got = barsToDuties.months.join(); return got === ym ? "right" : got + " instead of " + ym; };
+  [
+    ["Paris at 01:30: the bar 12-14 begins with the sign-on the evening before", placed(grid("2027-01", [off(10, 11), [12, 14, "041C"], off(15, 16)])), "QR41 13 01:30, QR42 14 08:35"],
+    ["Frankfurt 14-16 signs off after midnight: home on the 15th", placed(grid("2027-01", [[14, 16, "067C"], off(17, 18)])), "QR67 14 09:00, QR68 15 15:15"],
+    ["Frankfurt 14-16, then Paris 16-18: home after midnight and off again that evening", placed(grid("2027-01", [[14, 16, "067C"], [16, 18, "041C"], off(19, 20)])), "QR67 14 09:00, QR68 15 15:15, QR41 17 01:30, QR42 18 08:35"],
+    ["Manchester over two days is a layover, never one duty of 14 hours flying", placed(grid("2026-12", [[21, 22, "027GC"], off(23, 24)])), "QR27 21 08:00, QR28 22 14:05"],
+    ["Osaka 8-10: the day that leaves a layover crew can have", placed(grid("2026-10", [[8, 10, "802C"], off(11, 12)])), "QR802 08 01:25, QR803 09 17:55"],
+    ["Berlin 16-17", placed(grid("2026-12", [[16, 17, "079C"], off(18, 19)])), "QR79 16 02:50, QR80 17 08:50"],
+    ["Los Angeles 4-6 and 25-28: the way home leaves the day before it lands", placed(grid("2027-01", [[4, 6, "739C"], off(8, 20), [25, 28, "739C"]])), "QR739 04 06:40, QR740 05 15:10, QR739 25 06:40, QR740 27 15:10"],
+    ["New York 25-28 at 01:25", placed(grid("2027-01", [off(20, 24), [25, 28, "703C"]])), "QR703 26 01:25, QR704 27 10:30"],
+    ["Bahrain in the evening signs off at midnight: one duty over two days", placed(grid("2026-12", [[12, 13, "1108C"], off(14, 15)])), "QR1108/QR1109 12 19:55"],
+    ["Bahrain with a night there", placed(grid("2026-12", [[12, 14, "1108C"], off(15, 16)])), "QR1108 12 19:55, QR1109 13 22:20"],
+    ["a there-and-back on one day", placed(grid("2027-01", [off(18, 19), [20, 20, "1150C"]])), "QR1150/QR1151 20 08:15"],
+    ["a standby on the same day doesn't push the flight away", placed(grid("2027-03", [[10, 10, "SBY", "green"], [10, 10, "1150C"], off(11, 12)])), "QR1150/QR1151 10 08:15"],
+    ["a list without hours: nothing on the 11th, so London-Doha on the 10th stays there", placed([ai("QR3", z(9, 3, 0), z(9, 13, 0), true), ai("QR4", z(10, 12, 25), z(10, 21, 40), true), free(13), free(14)]), "QR3 09 07:50, QR4 10 14:15"],
+    ["...with a day off on the 11th it was the last day of the trip: it left on the 9th", placed([ai("QR3", z(8, 3, 0), z(8, 13, 0), true), ai("QR4", z(10, 12, 25), z(10, 21, 40), true), free(11), free(12)]), "QR3 08 07:50, QR4 09 14:15"],
+    ["a roster with its own times is never changed", (() => { roster = fill([ai("QR1108", z(12, 9, 0), z(12, 12, 0)), ai("QR1109", z(13, 7, 0), z(13, 9, 30))]); const was = roster.map(d => d.flights + d.reportUtc + d.releaseUtc).join(); app.applyTimes(T); app.applyLegTimes(T); return roster.map(d => d.flights + d.reportUtc + d.releaseUtc).join() === was ? "same" : "changed"; })(), "same"],
+    ["the lower half of a month on its own picture: the upper half stays, London is one trip", halves(), "QR27 04 08:00, QR28 05 14:05, QR3 12 07:50, QR4 14 14:15, QR1150/QR1151 24 08:15"],
+    ["the lower half of a February without its name", feb(), "right"],
+  ].forEach(([n, got, want]) => { if (got !== want) { bad++; console.log("FAIL day: " + n + "\n  want " + want + "\n  got  " + got); } else console.log("ok   day: " + n); });
+}
 /* Ranks: the database takes 2 to 4 letters or numbers, and a code that stood for two different ranks would turn one into the other
    when someone changes airline ("PUR" is a purser everywhere) */
 {

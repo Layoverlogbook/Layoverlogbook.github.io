@@ -18,8 +18,10 @@ const signedIn=()=>typeof DB!=="undefined"&&!!DB.cloud;
 async function call(fn,args){
   let tok; try{ tok=await validToken(); }catch(e){ tok=null; }
   if(!tok) throw Object.assign(new Error("Sign in again to continue."),{kind:"signin"});
-  let r; try{ r=await fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:SBKEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify(args||{})}); }
+  const ctl=new AbortController(), late=setTimeout(()=>ctl.abort(),25000);
+  let r; try{ r=await fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",signal:ctl.signal,headers:{apikey:SBKEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify(args||{})}); }
   catch(e){ throw Object.assign(new Error("You're offline. Messages will load when you're back online."),{kind:"offline"}); }
+  finally{ clearTimeout(late); }
   let j=null; try{ j=await r.json(); }catch(e){}
   if(r.ok) return j;
   if(r.status===404||(j&&j.code==="PGRST202")) throw Object.assign(new Error("Chat isn't set up yet."),{kind:"missing"});
@@ -226,19 +228,21 @@ function badge(){
   $("chatFab").setAttribute("aria-label",n?`Open crew chat, ${n} new`:"Open crew chat");
 }
 
-/* ---------- loading ---------- */
+/* ---------- loading ----------
+   C.last is the newest message the server gave, never one I just sent: a message that crossed mine has a lower number and would be skipped.
+   full: the last 60 as they are now, so a message that was deleted or hidden goes from this phone too. */
 async function load(room,full){
-  const after=full||!C.last[room]?null:C.last[room];
-  const d=await call("crew_chat_list",{p_room:room,p_after:after});
+  full=full||!C.msgs[room];
+  const d=await call("crew_chat_list",{p_room:room,p_after:full?null:C.last[room]||0});
   C.me=d&&d.me||null;
-  const got=(d&&d.messages)||[];
-  const list=full||!C.msgs[room]?[]:C.msgs[room];
+  const got=(d&&d.messages)||[], was=C.msgs[room]||[], from=got.length?got[0].id:0, newest=got.reduce((n,m)=>Math.max(n,m.id),0);
+  /* kept in a full reading: what is older than these 60, and a message of mine that was sent while this was on its way */
+  const list=full?was.filter(m=>(got.length>=60&&m.id<from)||(m.mine&&m.id>newest&&Date.now()-Date.parse(m.at)<60000)):was.slice();
   got.forEach(m=>{ if(!list.some(x=>x.id===m.id)) list.push(m); });
   list.sort((a,b)=>a.id-b.id);
-  C.msgs[room]=list.slice(-200);
-  if(list.length) C.last[room]=list[list.length-1].id;
-  if(seen[room]==null&&list.length){ seen[room]=list[list.length-1].id; saveSeen(); }   /* first visit: old messages aren't "new" */
-  return got.length;
+  C.msgs[room]=list.slice(-200); C.last[room]=Math.max(C.last[room]||0,newest);
+  if(seen[room]==null){ seen[room]=C.last[room]; saveSeen(); }   /* first visit: old messages aren't "new", the first one in an empty room is */
+  return was.length!==C.msgs[room].length||was.some((m,i)=>m.id!==C.msgs[room][i].id)?1:0;
 }
 async function poll(){
   clearTimeout(C.timer);
@@ -248,10 +252,11 @@ async function poll(){
       if(r.status===404){ C.status="missing"; show(false); C.timer=setTimeout(poll,5*60e3); return; } }catch(e){} }
     C.status="signedout"; show(true); if(C.open) render(); C.timer=setTimeout(poll,8000); return; }
   try{
-    const rs=C.open&&C.room!==AI?[C.room]:rooms().map(r=>r.id);
-    let changed=0; for(const r of rs) changed+=await load(r,!C.msgs[r]);
+    /* open: the room on screen every time, the others every third time, and every fifth time a full reading */
+    const n=C.n=(C.n||0)+1, open=C.open&&C.room!==AI, rs=open&&n%3?[C.room]:rooms().map(r=>r.id);
+    let changed=0; for(const r of rs){ const c=await load(r,open&&r===C.room&&n%5===0); if(r===C.room) changed+=c; }
     const was=C.status; C.status="ok"; show(true);
-    if(C.open&&C.room!==AI){ if(changed||was!=="ok") render(); markSeen(); } else { if(!C.open||!A.busy) renderRooms(); badge(); }
+    if(open){ if(changed||was!=="ok") render(); markSeen(); renderRooms(); } else { if(!C.open||!A.busy) renderRooms(); badge(); }
   }catch(e){
     if(e.kind==="missing"){ C.status="missing"; show(false); C.timer=setTimeout(poll,5*60e3); return; }
     C.status=e.kind==="notcrew"?"notcrew":e.kind==="offline"?"offline":e.kind==="signin"?"signedout":C.status;
@@ -263,7 +268,8 @@ function show(on){ wrap.hidden=!on; }
 
 /* ---------- open / close ---------- */
 function openChat(){
-  C.open=true; $("chatPanel").hidden=false; $("chatFab").setAttribute("aria-expanded","true"); wrap.classList.add("open");
+  C.open=true; C.n=14;   /* the first reading after opening is a full one, of every room */
+ $("chatPanel").hidden=false; $("chatFab").setAttribute("aria-expanded","true"); wrap.classList.add("open");
   nearBottom=true; render(); markSeen(); poll();
   setTimeout(()=>{ if(!$("chatForm").hidden&&matchMedia("(pointer:fine)").matches) $("chatText").focus(); },150);
 }
@@ -277,7 +283,7 @@ $("chatRooms").addEventListener("click",async e=>{
   const b=e.target.closest("[data-room]"); if(!b||b.dataset.room===C.room) return;
   C.room=b.dataset.room; ls.set("lay.chatRoom",C.room); C.sel=null; nearBottom=true; render();
   if(C.room===AI) return;
-  try{ await load(C.room,!C.msgs[C.room]); render(); markSeen(); }catch(err){}
+  try{ await load(C.room,true); render(); markSeen(); renderRooms(); }catch(err){}
 });
 $("chatGate").addEventListener("click",e=>{
   const g=e.target.closest("[data-go]"); if(!g) return;
@@ -326,21 +332,24 @@ $("chatForm").addEventListener("submit",async e=>{
   if(!t&&!C.photo) return;
   if((t.match(/(https?:\/\/|www\.)/gi)||[]).length>1){ $("chatErr").textContent="Messages can contain at most one link."; return; }
   C.busy=true; $("chatSend").disabled=true; $("chatErr").textContent="";
-  let path=null;
+  const room=C.room, photo=C.photo, typed=ta.value; let path=null;
+  ta.value=""; grow();   /* what is typed while this one is on its way stays */
   try{
-    if(C.photo){
-      path=DB.cloud.uid+"/"+crypto.randomUUID()+".jpg";
-      const r=await sbStore("POST","crew-photos/"+path,{headers:{"Content-Type":"image/jpeg"},body:C.photo});
-      if(!r.ok) throw new Error("The photo didn't upload. Check your connection and try again.");
-      photoCache.set(path,C.photoUrl); C.photoUrl="";
+    if(photo){
+      path=C.up&&C.up.photo===photo?C.up.path:DB.cloud.uid+"/"+crypto.randomUUID()+".jpg";
+      if(!C.up||C.up.photo!==photo){
+        const r=await sbStore("POST","crew-photos/"+path,{headers:{"Content-Type":"image/jpeg"},body:photo});
+        if(!r.ok) throw new Error("The photo didn't upload. Check your connection and try again.");
+        C.up={photo,path}; }
     }
-    const m=await call("crew_chat_send",{p_room:C.room,p_body:t,p_photo:path});
-    path=null; ta.value=""; grow(); clearPhoto();
-    const l=C.msgs[C.room]=C.msgs[C.room]||[]; if(!l.some(x=>x.id===m.id)) l.push(m);
-    C.last[C.room]=Math.max(C.last[C.room]||0,m.id); nearBottom=true; renderMsgs(); markSeen();
+    const m=await call("crew_chat_send",{p_room:room,p_body:t,p_photo:path});
+    if(path) photoCache.set(path,URL.createObjectURL(photo)); C.up=null; if(C.photo===photo) clearPhoto();
+    const l=C.msgs[room]=C.msgs[room]||[]; if(!l.some(x=>x.id===m.id)){ l.push(m); l.sort((a,b)=>a.id-b.id); }
+    if(C.room===room){ nearBottom=true; renderMsgs(); markSeen(); }
+    load(room).then(c=>{ if(c&&C.room===room){ renderMsgs(); markSeen(); } }).catch(()=>{});   /* and anything that crossed it */
   }catch(err){
-    $("chatErr").textContent=err.message;
-    if(path) sbStore("DELETE","crew-photos/"+path).catch(()=>{});
+    $("chatErr").textContent=err.message; if(C.room===room){ ta.value=typed+(ta.value?"\n"+ta.value:""); grow(); }
+    if(path&&err.kind!=="offline"){ sbStore("DELETE","crew-photos/"+path).catch(()=>{}); C.up=null; }   /* no answer: it may have been sent, and trying again with the same photo doesn't send it twice */
   }finally{ C.busy=false; $("chatSend").disabled=false; }
 });
 
@@ -352,7 +361,7 @@ if(window.visualViewport){
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) poll(); });
 /* the destination changed: the city room changes with it */
 let lastCity=cityRoom();
-setInterval(()=>{ const c=cityRoom(); if(c!==lastCity){ lastCity=c; if(C.room!=="lounge") C.room="lounge"; renderRooms(); } },3000);
+setInterval(()=>{ const c=cityRoom(); if(c!==lastCity){ lastCity=c; if(C.room!=="lounge"&&C.room!==AI){ C.room="lounge"; if(C.open) render(); } renderRooms(); } },3000);
 
 /* start once the app (and any sign-in) is on screen */
 const start=setInterval(()=>{ const l=$("login"); if(l&&!l.hidden) return; clearInterval(start); poll(); },700);
