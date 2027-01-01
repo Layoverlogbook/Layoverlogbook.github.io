@@ -46,7 +46,8 @@ Run `roster-free-and-news.sql` once. It adds:
 - Crew posts can use the category `News`; `crew_feed_view('news')` lists them.
 
 ## Crew rank (`backend/crew-rank.sql`, migration `crew_rank`)
-- `crew_profiles.rank`: F1, F2, CS or CSD, chosen once by every crew member (after the crew name) and changed in the profile settings. The app holds the list of ranks; the database only checks the format.
+- `crew_profiles.rank`: the code of the rank (F1, F2, CS or CSD at Qatar Airways), chosen once by every crew member together with the airline (after the crew name) and changed in the profile settings. The app holds the ranks of each airline (`RANKS` in `app.html`); the database only checks the format. A code must never stand for two different ranks.
+- The airline is not in the database as a column: it is kept with the home base in the account's own data (`home.al`), and every trip put on SwapSwipe carries its code.
 - `crew_my_rank()` and `crew_set_rank(rank)`: my rank. It isn't returned with anyone's profile.
 - `swap_deck` returns only trips from crew with my rank, `swap_swipe` refuses a request across ranks, and `swap_offer_add` asks for a rank first.
 

@@ -77,7 +77,7 @@ function frame(body){
 function swipeBody(){
   const d=S.deck||[];
   if(!d.length) return `<div class="card sw-empty"><h2>No trips to swipe right now</h2>
-    <p class="hint">When other ${esc(myAirline()[1])} ${esc(Crew.rank)} crew offer trips, they show up here as cards to swipe.${(S.mine||[]).length?" Your own trips look like this to them:":" Tap Offer my trips so they can find yours."}</p>
+    <p class="hint">When other ${esc(myAirline()[1])} crew with your rank (${esc(rankName())}) offer trips, they show up here as cards to swipe.${(S.mine||[]).length?" Your own trips look like this to them:":" Tap Offer my trips so they can find yours."}</p>
     ${(S.mine||[]).length?mineRow():""}</div>`;
   const cards=d.slice(0,3).map((o,i)=>`<article class="sw-card${i===0?" top":""}" data-swcard="${o.id}" style="--i:${i}">
       ${tripHTML(o,{tag:o.base?esc(o.base)+" base":"Trip to swap"})}
@@ -85,7 +85,7 @@ function swipeBody(){
     </article>`).reverse().join("");
   return `<div class="sw-stack">${cards}</div>
     <div class="sw-btns"><button type="button" class="sw-b no" data-swdo="left" aria-label="Skip this trip">✕</button>
-      <span class="hint"><b>${d.length} ${esc(myAirline()[1])} ${esc(Crew.rank)} ${d.length===1?"trip":"trips"}</b><br>Swipe right if you want it</span>
+      <span class="hint"><b>${d.length} ${esc(myAirline()[1])} ${d.length===1?"trip":"trips"} · ${esc(rankName())}</b><br>Swipe right if you want it</span>
       <button type="button" class="sw-b yes" data-swdo="right" aria-label="Ask for this trip">✓</button></div>`;
 }
 
@@ -139,8 +139,8 @@ async function render(fresh){
 const pics=el=>{ try{ if(typeof loadImgs==="function") loadImgs(el); }catch(e){} };
 const redraw=()=>{ if(shown()) render(); };
 
-/* ---- opening the tab: an account, an invite code, a crew name and a rank are needed first, like in the Lounge ---- */
-const ready=()=>!!DB.cloud&&Crew.member===true&&!!Crew.me&&!!Crew.rank;
+/* ---- opening the tab: an account, an invite code, a crew name, an airline and a rank are needed first, like in the Lounge ---- */
+const ready=()=>!!DB.cloud&&Crew.member===true&&!!Crew.me&&ranked();
 function step(s){
   el("swapGuest").hidden=s!=="guest"; el("crewJoinCard").hidden=s!=="join"; el("crewNameCard").hidden=s!=="name"; el("crewRankCard").hidden=s!=="rank";
   el("swapOffer").hidden=s!=="go"; if(s!=="go") el("swapBox").innerHTML="";
@@ -156,7 +156,7 @@ async function openTab(){
   }
   if(!Crew.member) return step("join");
   if(!Crew.me) return step("name");
-  if(!Crew.rank) return step("rank");
+  if(!ranked()) return step("rank");
   step("go"); render(true);
 }
 
@@ -240,7 +240,7 @@ function askFor(o){
       <p class="hint">${say}</p>
       <div class="sw-opts">${n===1?`<div class="swap-opt">${mineText(mine[0])}</div>`:mine.map((m,i)=>`<button type="button" class="swap-opt" data-swgo="${i}">${mineText(m)}</button>`).join("")}
       ${known?"":opt("roster","📅","Add my roster",["Upload the screenshots, then ask again"])}${n?"":opt("ask","💬","No trip, just ask",["Talk about the exchange after you match"])}</div>
-      ${mine.every(upAs)?"":`<p class="hint">${n>1?"The one you give":"Your flight"} also goes on SwapSwipe, so other ${esc(Crew.rank)} crew can ask for it. You can remove it under Requests.</p>`}
+      ${mine.every(upAs)?"":`<p class="hint">${n>1?"The one you give":"Your flight"} also goes on SwapSwipe, so other crew of your rank can ask for it. You can remove it under Requests.</p>`}
       ${n===1?`<button class="btn" type="button" data-swgo="0">${same?"Ask anyway":"Send request"}</button>`:""}
       <button class="btn ghost" type="button" data-swgo="">Cancel</button></div><div class="backdrop"></div>`;
     document.body.appendChild(w);
@@ -375,6 +375,10 @@ document.addEventListener("click",e=>{
 });
 window.SwapSwipe={open:openTab,badge,mine,
   ranked(){ S.deck=null; },   /* the rank changed: other crew's trips are loaded again */
+  async moved(){   /* another airline: my trips are taken off */
+    S.deck=null; if(!DB.cloud) return;
+    try{ for(const o of await rpc("swap_my_offers")||[]) await rpc("swap_offer_remove",{p_id:o.id}); }catch(e){}
+    S.mine=S.inbox=null; redraw(); },
   /* called after trips were offered from the swap sheet */
   offered(){ S.mine=null; S.view="requests"; }};
 })();

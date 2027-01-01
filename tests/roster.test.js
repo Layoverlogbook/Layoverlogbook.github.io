@@ -320,5 +320,12 @@ if (!/d\.kind!=="FLY"\|\|d\.timesSource==="crew"\) return;/.test(src)) { bad++; 
     ["a card with no readable dates matches nothing", give({ when: "soon", lines: [], ends: paris.ends }, [LHR, LHR2]), "nothing"],
   ].forEach(([n, got, want]) => { if (got !== want) { bad++; console.log("FAIL swap: " + n + "\n  want " + want + "\n  got  " + got); } else console.log("ok   swap: " + n); });
 }
+/* Ranks: the database takes 2 to 4 letters or numbers, and a code that stood for two different ranks would turn one into the other
+   when someone changes airline ("PUR" is a purser everywhere) */
+{
+  const RANKS = eval("(" + src.match(/const RANKS=(\{[\s\S]*?\]\]\});/)[1] + ")"), seen = {};
+  const wrong = Object.entries(RANKS).flatMap(([al, l]) => l.filter(([k, n = k]) => !/^[A-Z0-9]{2,4}$/.test(k) || (seen[k] = seen[k] || n).split(" ")[0] !== n.split(" ")[0]).map(r => al + " " + r[0]));
+  if (wrong.length || RANKS.QR.join() !== "F1,F2,CS,CSD") { bad++; console.log("FAIL ranks: " + (wrong.join(", ") || "Qatar Airways has " + RANKS.QR.join())); } else console.log("ok   ranks: every code fits the database and stands for one rank");
+}
 if (bad) { console.log(bad + " failed"); process.exit(1); }
 console.log("all passed");

@@ -355,7 +355,7 @@ button,summary,[data-go],[data-goto]{cursor:pointer}
 .sync{display:inline-flex;align-items:center;gap:6px;font-size:.8125rem;font-weight:500;color:var(--muted)}
 .sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c,var(--muted))}
 .sync.ok{--c:var(--good);color:var(--good)}.sync.wait{--c:var(--mod)}.sync.off{--c:var(--muted)}.sync.bad{--c:var(--bad);color:var(--bad)}
-.toast{position:fixed;z-index:45;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:min(520px,calc(100% - 32px));background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;font-size:.875rem;box-shadow:0 8px 24px rgba(8,14,26,.24)}
+.toast{position:fixed;z-index:1002;pointer-events:none;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:min(520px,calc(100% - 32px));background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;font-size:.875rem;box-shadow:0 8px 24px rgba(8,14,26,.24)}
 .when{display:grid;gap:12px}
 .whenrow{display:grid;gap:4px;min-width:0}
 .whenrow input{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:48px;margin:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);font-family:var(--body);font-size:1rem;font-weight:400;font-variant-numeric:tabular-nums;text-align:left}
@@ -826,8 +826,14 @@ main:has(#tab-swap:not([hidden])){overflow-x:clip}
 .privopt>span:first-child{font-size:1.4rem;line-height:1}
 .privopt span:last-child{display:grid;gap:2px}.privopt small{color:var(--muted)}
 .privopt[aria-checked="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
-.rankpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.rankpick button{min-height:52px;border:1.5px solid var(--line);border-radius:14px;background:none;color:inherit;font:inherit;font-weight:800;font-size:1.0625rem;cursor:pointer}
+.rankpick{display:flex;flex-wrap:wrap;gap:8px}
+.rankpick button{flex:1 1 68px;min-height:52px;display:grid;align-content:center;border:1.5px solid var(--line);border-radius:14px;padding:6px 10px;background:none;color:inherit;font:inherit;font-size:1.0625rem;cursor:pointer}
+.rankpick .wide{flex-basis:128px}
+.rankpick small{color:var(--muted);font-size:.8125rem}
+.rankbox{display:grid;gap:12px}
+.alpick{display:grid;gap:8px}
+.alpick select,.alpick input{background:var(--surface);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:12px;width:100%;min-width:0;font:inherit}
+.alpick input:not(:placeholder-shown){text-transform:uppercase}
 .rankpick button[aria-checked="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
 .privlock{text-align:center;justify-items:center;display:grid;gap:6px}.privlock>span{font-size:2rem}
 .avadj .sheet{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:1001;justify-items:stretch}
@@ -1976,7 +1982,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v10.4</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v10.5</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -2051,9 +2057,9 @@ body.touring .chat-root{display:none}
     <div class="profphoto" id="profPhoto"><button class="btn ghost" type="button" data-avpick>Change picture</button><button class="btn ghost" type="button" id="profAvRemove" hidden>Remove picture</button><input type="file" id="avFile" accept="image/*" hidden></div>
     <p class="label">Crew name</p>
     <form class="row cform" id="profNameForm"><input id="profNameIn" maxlength="20" aria-label="Crew name" autocomplete="off"><button class="btn" type="submit">Save</button></form>
-    <p class="label">Rank</p>
-    <div class="rankpick" role="radiogroup" aria-label="Your rank"></div>
-    <p class="hint">SwapSwipe shows you trips from crew of your airline with this rank.</p>
+    <p class="label">Airline and rank</p>
+    <div class="rankbox"><div class="alpick"></div><div class="rankpick" role="radiogroup" aria-label="Your rank"></div></div>
+    <p class="hint">Choose your airline, then tap your rank. SwapSwipe shows you trips from crew with the same ones.</p>
     <p class="label">Account privacy</p>
     <div class="privopts" role="radiogroup" aria-label="Account privacy">
       <button type="button" class="privopt" role="radio" data-priv="0" aria-checked="true"><span aria-hidden="true">🌍</span><span><b>Public</b><small>Everyone in the Lounge sees your posts. When someone follows you, it shows in your notifications.</small></span></button>
@@ -2068,12 +2074,13 @@ body.touring .chat-root{display:none}
 <div class="backdrop" id="homeBackdrop" hidden></div>
 <form class="sheet" id="homeForm" hidden aria-label="Home base">
   <h2>Where are you based?</h2>
-  <p class="hint">Time differences are measured from here.</p>
+  <p class="hint">Time differences are measured from here. Your airline decides how your roster is read and whose swaps you get.</p>
   <div class="field"><label class="label" for="homeQ">Home city or airport</label><input id="homeQ" list="destList" placeholder="e.g. DXB, Singapore, Paris" autocomplete="off" maxlength="80"></div>
   <div class="matches" id="homeMatches"></div>
+  <div class="field"><span class="label">Airline you fly for</span><div class="alpick"></div></div>
   <div class="field"><label class="label" for="homeCur">Show my money in</label><select id="homeCur"></select></div>
   <p class="hint" id="homeHint" aria-live="polite"></p>
-  <div class="row"><button class="btn" type="submit">Save home base</button><button class="btn ghost" type="button" id="homeClose">Cancel</button></div>
+  <div class="row"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="homeClose">Cancel</button></div>
 </form>
 
 <main><div class="wrap">
@@ -2372,9 +2379,10 @@ body.touring .chat-root{display:none}
     <div class="row cform"><input id="crewName" maxlength="20" placeholder="e.g. SkyNomad" aria-label="Crew name" autocomplete="off"><button class="btn" type="submit">Save name</button></div>
     <p class="hint" id="crewNameMsg" aria-live="polite"></p>
   </form>
-  <div class="card" id="crewRankCard" hidden>
-    <h2>What's your rank?</h2>
-    <p class="hint">On SwapSwipe you only get trips from crew of your airline with the same rank. You can change it later in your profile settings.</p>
+  <div class="card rankbox" id="crewRankCard" hidden>
+    <h2>Your airline and rank</h2>
+    <p class="hint">Choose your airline, then tap your rank. On SwapSwipe you only get trips from crew with the same airline and rank. You can change both later in your profile settings.</p>
+    <div class="alpick"></div>
     <div class="rankpick" role="radiogroup" aria-label="Your rank"></div>
   </div>
   </div>
@@ -2806,9 +2814,9 @@ body.touring .chat-root{display:none}
 
 
   <div class="card" id="homeCard">
-    <div class="cardhead"><h2>Home base</h2></div>
+    <div class="cardhead"><h2>Home base and airline</h2></div>
     <p class="hint" id="homeLine"></p>
-    <button class="btn ghost" type="button" id="homeChange" style="justify-self:start">Change home base</button>
+    <button class="btn ghost" type="button" id="homeChange" style="justify-self:start">Change home base or airline</button>
   </div>
   <div class="card">
     <div class="cardhead"><h2>New to the app?</h2></div>
@@ -5377,11 +5385,11 @@ on("crewAvAdd","click",()=>$("avFile").click());
 on("crewMyProfile","click",()=>{ if(Crew.me) openProfile(Crew.me); });
 on("crewClose","click",()=>{ Crew.compose=false; $("crewWhere").value=""; $("crewCat").value="Food"; dealMode(); crewChrome(); });
 function crewChrome(){
-  const locked=Crew.member===false, known=Crew.posts!==null&&!locked, named=!!Crew.me, ranked=Crew.rank!==null;
+  const locked=Crew.member===false, known=Crew.posts!==null&&!locked, named=!!Crew.me, ready=Crew.rank===undefined||ranked();
   $("crewJoinCard").hidden=!locked; $("crewScope").hidden=locked; $("crewInviteCard").hidden=Crew.member!==true;
-  $("crewNameCard").hidden=!known||named; $("crewRankCard").hidden=!known||!named||ranked; $("crewForm").hidden=!known||!named||!ranked||!Crew.compose;
-  $("crewOpen").hidden=!known||!named||!ranked||!!Crew.compose;
-  $("crewAvNudge").hidden=!known||!named||!ranked||!!Crew.meAv;
+  $("crewNameCard").hidden=!known||named; $("crewRankCard").hidden=!known||!named||ready; $("crewForm").hidden=!known||!named||!ready||!Crew.compose;
+  $("crewOpen").hidden=!known||!named||!ready||!!Crew.compose;
+  $("crewAvNudge").hidden=!known||!named||!ready||!!Crew.meAv;
   if(named&&!Crew.meAv) $("crewAvNudgeAv").innerHTML=pav(Crew.me,null);
   if(named){ $("crewAs").textContent="Posting as "+Crew.me; $("crewOpenAv").innerHTML=pav(Crew.me,Crew.meAv); loadImgs($("crewOpenAv")); headerAv(); $("crewOpenText").textContent=`Share a tip, photo or deal from ${state.dest.name}`; }
   if(locked||!known) $("crewStories").hidden=true; else { drawStories(); if(window.SwapSwipe) SwapSwipe.badge(); bellCount(); }
@@ -5394,18 +5402,56 @@ function crewMe(d){
   if(Crew.me){ lsSet("lay.meName",Crew.me); window.LayoverTogether&&LayoverTogether.render(); }
   return true;
 }
-/* Every crew member says which rank they fly as: SwapSwipe only gives them trips from crew of the same airline and rank.
-   Crew.rank is undefined until the server has answered, and null as long as no rank was chosen */
-const RANKS=["F1","F2","CS","CSD"];
+/* ---- airline and rank: every crew member chooses both, and SwapSwipe only gives them trips from crew with the same ones ----
+   The airline is kept with the home base (state.home.al), so it follows the account to every phone. The rank is kept on the crew
+   profile: Crew.rank is undefined until the server has answered, and null as long as none was chosen. */
+/* Ranks by airline: what the database keeps (2 to 4 letters or numbers, never the same for two different ranks, so a rank doesn't
+   turn into another one when the airline changes), the name crew use, and what it is */
+const RANKS={QR:[["F1"],["F2"],["CS"],["CSD"]],
+  EK:[["GR2","GR2","Economy"],["GR1","GR1","Business"],["FG1","FG1","First"],["CSV","Cabin Supervisor"],["PUR","Purser"]],
+  EY:[["ECO","Economy"],["BUS","Business"],["CSR","Cabin Senior"],["CM","Cabin Manager"]],
+  SQ:[["FS","Flight Steward/ess"],["LS","Leading Steward/ess"],["CHS","Chief Steward/ess"],["IFM","Inflight Manager"]],
+  other:[["CC","Cabin crew"],["SCC","Senior cabin crew"],["PUR","Purser or cabin manager"]]};
+const HUBS={DOH:"QR",DXB:"EK",AUH:"EY",SIN:"SQ"};   /* the airline most crew based there fly for: filled in, and easy to change */
+const ranksOf=al=>RANKS[al]||RANKS.other;
+const myRank=()=>ranksOf(myAirline()[0]).find(r=>r[0]===Crew.rank)||null;
+const rankName=()=>{ const r=myRank(); return r?r[1]||r[0]:""; };
+const ranked=()=>!!(state.home&&state.home.al&&myRank());
 async function loadRank(){ if(Crew.rank===undefined) Crew.rank=await rpc("crew_my_rank"); drawRank(); }
-function drawRank(){ document.querySelectorAll(".rankpick").forEach(p=>{ p.innerHTML=RANKS.map(r=>`<button type="button" role="radio" data-rank="${r}" aria-checked="${r===Crew.rank}">${r}</button>`).join(""); }); }
+function drawRank(){ document.querySelectorAll(".rankbox").forEach(b=>{ drawAirlines(b); drawRanks(b); }); }
+function drawRanks(box){ const al=box.dataset.al=airlineIn(box);
+  box.querySelector(".rankpick").innerHTML=al?ranksOf(al).map(([k,n,d])=>`<button type="button" role="radio" data-rank="${k}" aria-checked="${k===Crew.rank&&al===myAirline()[0]}"${(n||k).length>6?' class="wide"':""}><b>${esc(n||k)}</b>${d?`<small>${esc(d)}</small>`:""}</button>`).join(""):""; }
+/* the list of airlines, and a box for the code of one that isn't on it */
+function drawAirlines(box,base=Home.code){
+  const p=box.querySelector(".alpick"), al=(state.home&&state.home.al)||HUBS[base]||"", other=!!al&&!NEWS_AIRLINES.some(a=>a[0]===al); delete p.dataset.touched;
+  p.innerHTML=`<select aria-label="Your airline"><option value="">Choose your airline</option>${NEWS_AIRLINES.slice(1).map(([c,n])=>`<option value="${c}"${c===al?" selected":""}>${esc(n)}</option>`).join("")}<option value="?"${other?" selected":""}>Another airline</option></select>
+    <input maxlength="2" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="The code of your airline" placeholder="Its 2-letter code, as in your flight numbers" value="${other?esc(al):""}"${other?"":" hidden"}>`;
+}
+function airlineIn(box){ const s=box.querySelector(".alpick select"), t=s?box.querySelector(".alpick input").value.trim().toUpperCase():""; return !s?"":s.value!=="?"?s.value:/^(?=.*[A-Z])[A-Z0-9]{2}$/.test(t)?t:""; }
+["input","change"].forEach(t=>document.addEventListener(t,e=>{ const p=e.target.closest(".alpick"); if(!p) return; p.dataset.touched="1";
+  p.querySelector("input").hidden=p.querySelector("select").value!=="?"; const box=p.closest(".rankbox");
+  if(!box) $("homeHint").textContent="";
+  else if(box.dataset.al!==airlineIn(box)) drawRanks(box); }));   /* not on every change: leaving the code box fires one while a finger is already on a rank */
+function setAirline(al){
+  const was=myAirline()[0], h=state.home||{code:Home.code,name:Home.name,cc:Home.cc,tz:Home.tz,cur:Home.cur};
+  state.home={...h,al}; store.set("home",state.home); applyHome(); return crewMoved(was);
+}
+/* The airline or the rank may be another one now: the cards that ask for them follow, and SwapSwipe loads the trips of the crew I
+   belong to. Left the airline: my trips don't stay with its crew, and a roster that was read for it has to be read again. Gives the
+   words for that, to go with the message. */
+function crewMoved(was){
+  const left=myAirline()[0]!==was; drawRank(); crewChrome();
+  if(window.SwapSwipe) left?SwapSwipe.moved():SwapSwipe.ranked(); if(swapVisible()) openSwapSwipe();
+  return left&&window.RosterCheck&&window.RosterCheck.result?` Upload your roster again, so it's read for ${myAirline()[1]}.`:"";
+}
 document.addEventListener("click",async e=>{
-  const b=e.target.closest("[data-rank]"); if(!b||b.dataset.rank===Crew.rank) return; b.disabled=true;
-  try{ Crew.rank=await rpc("crew_set_rank",{p_rank:b.dataset.rank}); drawRank(); crewChrome(); toast(`Your rank is ${Crew.rank}. On SwapSwipe you get trips from ${Crew.rank} crew.`);
-    if(window.SwapSwipe) SwapSwipe.ranked(); if(swapVisible()) openSwapSwipe(); }
+  const b=e.target.closest("[data-rank]"); if(!b) return; const al=airlineIn(b.closest(".rankbox"));
+  if(b.dataset.rank===Crew.rank&&state.home&&al===state.home.al) return; b.disabled=true;
+  try{ Crew.rank=await rpc("crew_set_rank",{p_rank:b.dataset.rank}); const again=setAirline(al);
+    toast(`${myAirline()[1]} · ${rankName()}. SwapSwipe shows you trips from crew with the same airline and rank.${again}`); }
   catch(err){ b.disabled=false; toast(err.message); }
 });
-/* The Lounge and SwapSwipe both need an invite code, a crew name and a rank: the cards that ask sit on whichever tab is open */
+/* The Lounge and SwapSwipe both need an invite code, a crew name, an airline and a rank: the cards that ask sit on whichever tab is open */
 function crewGate(tab){ $(tab==="swap"?"swapGate":"crewGate").append($("crewJoinCard"),$("crewNameCard"),$("crewRankCard")); }
 const swapVisible=()=>!$("tab-swap").hidden;
 function openSwapSwipe(){
@@ -5587,8 +5633,10 @@ on("newsForm","submit",async e=>{
   finally{ NewsTalk.busy=false; b.disabled=false; }
 });
 /* ---------- My roster on Today: read the roster, where you are now, what's next, roster picture, swap group ---------- */
+/* My airline, as chosen. Accounts from before it was asked go by the rules of their roster until they choose */
+const airlineName=c=>(NEWS_AIRLINES.find(a=>a[0]===c)||[c,c])[1];
 const AIRLINE_CODES={qatar:["QR","Qatar Airways"],emirates:["EK","Emirates"],etihad:["EY","Etihad"],singapore:["SQ","Singapore Airlines"],easa:["EU","European airlines"],faa:["US","US airlines"]};
-function myAirline(){ const R=window.RosterCheck; return AIRLINE_CODES[R?R.ruleId:"qatar"]||["QR","Qatar Airways"]; }
+function myAirline(){ const al=state.home&&state.home.al; if(al) return [al,airlineName(al)]; const R=window.RosterCheck; return AIRLINE_CODES[R?R.ruleId:"qatar"]||["QR","Qatar Airways"]; }
 function myBase(){ const R=window.RosterCheck; return ((R&&R.rules().homeBase)||Home.code||"DOH").toUpperCase(); }
 function swapName(){ return myAirline()[1]+" · "+myBase(); }
 /* One leg as text: "QR1150 DOH 09:30 → DMM 10:25" (local times; +1 when it lands the next day) */
@@ -5792,7 +5840,7 @@ function drawMrCalendar(v,fat=mrView==="fat",calId="mrCal",dayId="mrDay"){
   }
   const estNote=estDays?`<span>${estDays} ${estDays===1?"day has":"days have"} no times on your crew roster, so ${estDays===1?"it isn't":"they aren't"} checked: points marked ~ are estimates only.</span>`:"";
   const fsum=redDays||amberDays?`<div class="mr-fsum${redDays?" bad":""}"><b>${redDays?`${redDays} ${redDays===1?"day":"days"} with high fatigue or a limit breach`:"No high-fatigue days"}</b>${amberDays?` · ${amberDays} moderate`:""}<span>Red days are the ones to watch. Tap a day to see why.</span>${estNote}</div>`:`<div class="mr-fsum ok"><b>No high-fatigue days${estDays?" found":" this month"}</b>${estNote}</div>`;
-  const fatHow=`<details class="mr-how"><summary>How fatigue points work</summary><p>Each flying duty starts at 0 points and gets points for what makes crew tired: early report before 07:00 (+15), working through 02:00–06:00 body-clock time (+20), duty over 13 h (+15) or over 16 h (+25), rest before under 12 h (+15) or under 10 h (+25), a time-zone jump of 4 h (+10) or 7 h or more (+20), and more than 50 h duty in 7 days (+10). 30 points or more is moderate (orange), 55 or more is high (red). Limit breaches use your airline's rules (${esc((window.RosterCheck&&window.RosterCheck.rules().regulator)||"FTL")}). It's a planning guide: your airline's rules and how you feel come first.</p></details>`;
+  const fatHow=`<details class="mr-how"><summary>How fatigue points work</summary><p>Each flying duty starts at 0 points and gets points for what makes crew tired: early report before 07:00 (+15), working through 02:00–06:00 body-clock time (+20), duty over 13 h (+15) or over 16 h (+25), rest before under 12 h (+15) or under 10 h (+25), a time-zone jump of 4 h (+10) or 7 h or more (+20), and more than 50 h duty in 7 days (+10). 30 points or more is moderate (orange), 55 or more is high (red). Limit breaches use these limits: ${esc((window.RosterCheck&&window.RosterCheck.rules().regulator)||"FTL")}. It's a planning guide: your airline's rules and how you feel come first.</p></details>`;
   $(calId).innerHTML=(fat?fsum:"")+`<div class="mr-cal">${h}</div><div class="mr-legend">${fat?`<span><i style="background:#fff;outline:2px solid #D6293E"></i>High fatigue / limit</span><span><i style="background:#fff;outline:2px solid #E89B1C"></i>Moderate</span>`:""}<span><i style="background:#13213A"></i>Flight</span><span><i style="background:#DCE6FA"></i>Layover</span><span><i style="background:#D9F2E4"></i>Off</span><span><i style="background:#FFF1D6"></i>Standby / training</span></div>`+(fat?fatHow:"");
   const det=$(dayId);
   if(mrSel&&mrSel.slice(0,7)===mrMonth){ const e=map[mrSel]; det.hidden=false;
@@ -6086,7 +6134,7 @@ async function lookupFlights(){
       /* Two flights home can both join up (Frankfurt: QR70 at 09:15 and QR68 at 15:15). The crew calendar's bar
          ends on the sign-off day: keep the flight home that signs off on that day (QR68 lands 23:30, signs off
          after midnight on the 16th, the day the 14-16 Jan bar ends). */
-      const TT=k=>(j.times&&j.times[k])||lookT[k], hOff=(()=>{ try{ return +rules().homeOffset||3; }catch(e){ return 3; } })();
+      const TT=k=>(j.times&&j.times[k])||lookT[k], hOff=(()=>{ try{ return +rules().homeOffset||0; }catch(e){ return 3; } })();
       const atT=(day,hhmm,o)=>{ const [h,m]=String(hhmm).split(":").map(Number); return Date.parse(day+"T00:00:00Z")+(h*60+m)*60e3-o*36e5; };
       /* ...and finishes before the next duty reports (QR70 on the 16th would clash with QR41 that night) */
       const signsOn=(r,bar,before)=>{ const t=TT(r); if(!t||!bar) return null; const prev=new Date(Date.parse(bar)-864e5).toISOString().slice(0,10);
@@ -6268,7 +6316,7 @@ async function openSwap(){
   /* checkboxes for the trips still to come; one picked = that trip's picture, several = the whole roster picture */
   $("swapPick").innerHTML=trips.map((t,i)=>t.end<now?"":`<label class="swap-ck"><input type="checkbox" value="${i}"${i===first?" checked":""}><span><b>${esc(t.city)}${t.code?" ("+esc(t.code)+")":""}</b><small>${esc(t.when)} · ${esc(t.kind)}</small></span></label>`).join("")
     ||`<p class="hint">No trips still to come on your roster. Upload next month's roster first.</p>`;
-  swapPreview(); $("swapWho").textContent=DB.cloud?"Posting to "+swapName()+(Crew.rank?" · "+Crew.rank:"")+" swaps"+(Crew.me?" as "+Crew.me:""):"Share your swap anywhere, or sign in to post it on SwapSwipe.";
+  swapPreview(); $("swapWho").textContent=DB.cloud?"Posting to "+swapName()+(rankName()?" · "+rankName():"")+" swaps"+(Crew.me?" as "+Crew.me:""):"Share your swap anywhere, or sign in to post it on SwapSwipe.";
   $("swapMsg").textContent=""; $("swapSheet").hidden=false; $("swapBg").hidden=false;
 }
 function closeSwap(){ $("swapSheet").hidden=true; $("swapBg").hidden=true; $("swapWhere").hidden=true; $("swapGo").setAttribute("aria-expanded","false"); }
@@ -6915,7 +6963,16 @@ function applyHome(){
   document.querySelectorAll(".hn").forEach(e=>e.textContent=Home.name);
   document.querySelectorAll(".hs").forEach(e=>e.textContent=Home.short);
   document.querySelectorAll(".hcur").forEach(e=>e.textContent=Home.cur);
-  if($("homeLine")) $("homeLine").textContent=`Based in ${Home.name}${Home.code?" ("+Home.code+")":""}. Money totals are shown in ${Home.cur}.`;
+  if($("homeLine")) $("homeLine").textContent=`Based in ${Home.name}${Home.code?" ("+Home.code+")":""}${h&&h.al?", "+airlineName(h.al):""}. Money totals are shown in ${Home.cur}.`;
+  applyAirline();
+}
+/* The roster is read and checked for my airline. Qatar Airways, Emirates, Etihad and Singapore Airlines have their own limits and one
+   hub; US airlines use the FAA limits, all others the EASA ones, with the home base as their base. */
+const RULES_OF={QR:"qatar",EK:"emirates",EY:"etihad",SQ:"singapore",DL:"faa",UA:"faa",AA:"faa"};
+function applyAirline(){
+  const R=window.RosterCheck, al=state.home&&state.home.al; if(!R||!R.setAirline||!al) return;
+  const id=RULES_OF[al]||"easa", hub=id!=="easa"&&id!=="faa";
+  R.setAirline(id,hub?null:{name:airlineName(al),homeBase:Home.code,homeOffset:offH(Home.tz,new Date())});
 }
 let homeFirst=false, homeCurTouched=false, afterHome=null, homeItems=[];
 function openHome(first){
@@ -6925,7 +6982,7 @@ function openHome(first){
   $("homeQ").value=cur?(cur.code?`${cur.code} · ${cur.name}`:cur.name):"";
   $("homeCur").innerHTML=$("walCur").innerHTML;
   $("homeCur").value=state.home?state.home.cur:(guess&&COUNTRY[guess.cc]?COUNTRY[guess.cc][0]:"USD");
-  $("homeMatches").innerHTML=""; $("homeHint").textContent=""; $("homeClose").hidden=homeFirst;
+  $("homeMatches").innerHTML=""; $("homeHint").textContent=""; $("homeClose").hidden=homeFirst; drawAirlines($("homeForm"),cur?cur.code:"");
   $("homeForm").hidden=false; $("homeBackdrop").hidden=false;
 }
 function closeHome(){
@@ -6933,8 +6990,8 @@ function closeHome(){
   if(afterHome){ const f=afterHome; afterHome=null; f(); }
 }
 function setHome(d,cur){
-  const clean=v=>String(v||"").replace(/[<>&"'`]/g,"").slice(0,60), was=Home.cur;
-  state.home={code:clean(d.code),name:clean(d.name)||"Home",cc:clean(d.cc),tz:d.tz,cur}; store.set("home",state.home); applyHome();
+  const clean=v=>String(v||"").replace(/[<>&"'`]/g,"").slice(0,60), was=Home.cur, wasAl=myAirline()[0], al=airlineIn($("homeForm"))||(state.home&&state.home.al);
+  state.home={code:clean(d.code),name:clean(d.name)||"Home",cc:clean(d.cc),tz:d.tz,cur,...(al?{al}:{})}; store.set("home",state.home); applyHome(); const again=crewMoved(wasAl);
   if(was!==Home.cur){   /* amounts are kept in the original currency, so totals are worked out again in the new one */
     state.tx.forEach(t=>{ t.qar=null; }); fillMissingQAR();
     state.trips.forEach(tr=>{ const q=tr.allow?toQAR(tr.allowCur,tr.allow):0; tr.allowQAR=q==null?null:Math.round(q*100)/100; });
@@ -6942,10 +6999,12 @@ function setHome(d,cur){
   state.trips.forEach(tr=>{ if(tr.tz) tr.diff=offH(tr.tz,new Date(tr.arrUTC))-offH(Home.tz,new Date(tr.arrUTC)); });
   store.set("tx",state.tx); store.set("trips",state.trips);
   $("trCur").value=Home.cur; homeFirst=false; closeHome(); renderAll();
-  toast(`Home base set to ${Home.name}. Money is shown in ${Home.cur}.`);
+  toast(`Home base set to ${Home.name}, airline ${myAirline()[1]}. Money is shown in ${Home.cur}.${again}`);
 }
 on("homeQ","input",()=>{ if(homeCurTouched) return; const l=findLocal($("homeQ").value), c=l.length===1&&COUNTRY[l[0].cc]; if(c) $("homeCur").value=c[0]; });
 on("homeCur","change",()=>{ homeCurTouched=true; });
+/* DXB typed as the home base: Emirates is filled in, until they choose an airline themselves */
+on("homeQ","input",()=>{ const p=$("homeForm").querySelector(".alpick"), l=findLocal($("homeQ").value); if(!p.dataset.touched&&!(state.home&&state.home.al)&&l.length===1) p.querySelector("select").value=HUBS[l[0].code]||""; });
 on("homeClose","click",closeHome);
 on("homeBackdrop","click",()=>{ if(!homeFirst) closeHome(); });
 on("homeBtn","click",()=>openHome(false));
@@ -6953,6 +7012,7 @@ on("homeChange","click",()=>openHome(false));
 on("homeForm","submit",async e=>{
   e.preventDefault();
   const q=$("homeQ").value.trim(); if(!q){ $("homeHint").textContent="Type your home city or airport code."; return; }
+  if(!airlineIn($("homeForm"))){ $("homeHint").textContent=$("homeForm").querySelector(".alpick select").value?"Type the 2-letter code of your airline, as in your flight numbers.":"Choose your airline."; return; }
   const local=findLocal(q), list=items=>{ homeItems=items; $("homeMatches").innerHTML='<div class="hint">Which one?</div>'+items.map((it,i)=>`<button class="match" type="button" data-i="${i}">${esc(it.label)}</button>`).join(""); };
   if(local.length===1&&!local.part) return setHome(local[0],$("homeCur").value);
   if(local.length) return list(local.map(d=>({label:destLabel(d),d})).concat(local.part&&LIVE?[{label:`Search everywhere for "${q}"`,more:q}]:[]));
@@ -7283,6 +7343,10 @@ return { RULESETS, analyse, toICS, SAMPLE, fmtH, easaMaxFdp, toLocal, dayKey };
 const RC=window.RosterEngine;
 const el=id=>document.getElementById(id);
 const isLocked=()=>false;   /* roster check is free */
+const myCode=()=>(typeof myAirline==="function"&&myAirline()[0])||"QR";
+/* What the reading is told about the airline: its name, and the code that goes in front of flight numbers written without one.
+   Qatar Airways stays just the name, as the reading was tested with it. */
+const airlineSent=R=>{ const c=myCode(); return c==="QR"||/^(EU|US)$/.test(c)?R.name:R.name===c?"airline code "+c:`${R.name} (${c})`; };
 let ruleId=lsGet("lay.rcRule","qatar"), custom=lsGet("lay.rcCustom",{}), roster=lsGet("lay.roster",[]), carry=lsGet("lay.rcCarry",{});
 let files=[], viewMonth=null, selDay=null, result=null, editIdx=null;
 const save=()=>{ lsSet("lay.rcRule",ruleId); lsSet("lay.rcCustom",custom); lsSet("lay.roster",roster); lsSet("lay.rcCarry",carry);
@@ -7318,7 +7382,7 @@ function fixTurnarounds(){
     const c=String(d.route||"").toUpperCase().split("-").map(x=>x.trim()).filter(Boolean);
     const m=fs[0].toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})$/); if(!m) return;
     const turn=c.length===3&&c[0]===c[2]&&c[1]!==c[0]; if(!turn) return;
-    const pre=m[1]||"QR"; d.flights=pre+(+m[2])+"/"+pre+(+m[2]+1); delete d.legs; n++;
+    const pre=m[1]||myCode(); d.flights=pre+(+m[2])+"/"+pre+(+m[2]+1); delete d.legs; n++;
   });
   /* A return renamed to the wrong flight (QR28 leaves Manchester, but the trip went to Edinburgh on QR29): back to QR30 */
   const fl=roster.filter(d=>d.kind==="FLY");
@@ -7671,7 +7735,7 @@ async function readRoster(){
     let tok; try{ tok=await validToken(); }catch(e){ tok=null; }
     if(!tok){ msg("Sign in again to continue."); return; }
     const images=(await Promise.all(files.map(shrink))).flat().slice(0,8);
-    const payload=JSON.stringify({async:true,images,airline:R.name,homeBase:R.homeBase,homeOffset:R.homeOffset,month:el("rcMonth").dataset.auto==="1"?"unknown":el("rcMonth").value,timeBasis:el("rcBasis").value});
+    const payload=JSON.stringify({async:true,images,airline:airlineSent(R),homeBase:R.homeBase,homeOffset:R.homeOffset,month:el("rcMonth").dataset.auto==="1"?"unknown":el("rcMonth").value,timeBasis:el("rcBasis").value});
     /* Sending the pictures: tried up to 3 times, because 4G often drops a big upload */
     let r=null;
     for(let i=0;i<3&&!r;i++){
@@ -7843,6 +7907,13 @@ function shift(n){ const [y,m]=viewMonth.split("-").map(Number); viewMonth=new D
 init();
 /* Off together reads a roster too: pick it up here without a reload */
 window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; selDay=null; run(); },rules,
+  /* The airline decides the limits, the base and the name the reading is given. Only the settings are saved here, never the roster:
+     this also runs while the account is still loading. */
+  setAirline(id,own){
+    const next=own?{...(custom[id]||{}),...own}:custom[id];
+    if(id===ruleId&&JSON.stringify(next)===JSON.stringify(custom[id])) return;
+    ruleId=id; if(next) custom[id]=next; lsSet("lay.rcRule",ruleId); lsSet("lay.rcCustom",custom); renderRules(); run(); if(typeof drawMyRoster==="function") drawMyRoster();
+  },
   /* signed in: the account's roster history wins; a roster only on this phone is added to the account once */
   fromAccount(list){
     if(Array.isArray(list)&&list.length){ if(JSON.stringify(list)===JSON.stringify(roster)) return; roster=list.slice(); lsSet("lay.roster",roster); viewMonth=null; selDay=null; run(); window.dispatchEvent(new Event("lay-roster")); }
@@ -7886,7 +7957,7 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
   /* Airports found online for single flight numbers: rebuild each duty's route from its legs. */
   applyLegs(map){
     const base=(rules().homeBase||"").toUpperCase(); let n=0;
-    const nf=f=>{ const m=String(f||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/); return m?(m[1]||"QR")+String(+m[2]):""; };
+    const nf=f=>{ const m=String(f||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/); return m?(m[1]||myCode())+String(+m[2]):""; };
     roster.forEach(d=>{
       if(d.kind!=="FLY"||d.routeSource==="crew") return;
       const fs=String(d.flights||"").split("/").map(nf).filter(Boolean), legs=fs.map(f=>map[f]); if(!fs.length||legs.some(l=>!l)) return;
@@ -7906,7 +7977,7 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
     /* Crew report and sign-off as the Qatar Airways crew app shows them: report 1 h 50 before a long flight
        (75 min before a short one), sign-off 45 min after landing */
     const H=36e5, RELEASE=45*60e3, reportLead=legs=>(legs[0].block>=240?110:75)*60e3;
-    const nf=f=>{ const m=String(f||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/); return m?(m[1]||"QR")+String(+m[2]):""; };
+    const nf=f=>{ const m=String(f||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/); return m?(m[1]||myCode())+String(+m[2]):""; };
     const guessT=d=>(d.estimated||[]).some(f=>/Utc$/.test(f));
     const at=(day,hhmm,o)=>{ const [h,m]=hhmm.split(":").map(Number); return Date.parse(day+"T00:00:00Z")+(h*60+m)*60e3-o*H; };
     const shiftDay=(day,n)=>new Date(Date.parse(day+"T00:00:00Z")+n*864e5).toISOString().slice(0,10);
@@ -7932,7 +8003,7 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
       /* The way back leaves on the day the crew calendar ends the trip (sign-off day), or the evening before
          when it signs off after midnight. Only a short sit on THAT departure makes it a turnaround: Berlin
          QR79 on the 16th and QR80 on the 17th is a layover, even though QR80 leaves 2 h after QR79 lands. */
-      const homeOff=(()=>{ try{ return +rules().homeOffset||3; }catch(e){ return 3; } })();
+      const homeOff=(()=>{ try{ return +rules().homeOffset||0; }catch(e){ return 3; } })();
       let depB=null; for(const dd of [dayB,shiftDay(dayB,-1)]){ const t=at(dd,lb.dep,lb.depOff), sign=t+lb.block*60e3+RELEASE;
         if(new Date(sign+homeOff*H).toISOString().slice(0,10)===dayB){ depB=t; break; } }
       if(depB==null) depB=at(dayB,lb.dep,lb.depOff);
@@ -7980,7 +8051,7 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
      so Today, the calendar and the roster picture can show QR1150 DOH 09:30 → DMM 10:25. */
   applyLegTimes(map){
     const H=36e5; let n=0;
-    const nf=f=>{ const m=String(f||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/); return m?(m[1]||"QR")+String(+m[2]):""; };
+    const nf=f=>{ const m=String(f||"").toUpperCase().replace(/\s/g,"").match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])?0*(\d{1,4})[A-Z]?$/); return m?(m[1]||myCode())+String(+m[2]):""; };
     const at=(day,hhmm,o)=>{ const [h,m]=hhmm.split(":").map(Number); return Date.parse(day+"T00:00:00Z")+(h*60+m)*60e3-o*H; };
     roster.forEach(d=>{
       if(d.kind!=="FLY"||d.timesSource==="crew") return;   /* times the crew member typed in stay as typed */
@@ -8031,7 +8102,7 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
     d.blockMinutes=blk; d.originUtcOffset=legs[0].depOff; d.destUtcOffset=legs[legs.length-1].arrOff;
     d.estimated=[]; d.dayFixed=true; d.timesSource="crew"; d.barRule=2;
     roster.sort((a,b)=>+new Date(a.reportUtc)-+new Date(b.reportUtc)); save(); run();
-    return {legs, day:new Date(+new Date(d.reportUtc)+(+rules().homeOffset||3)*H+90*60e3).toISOString().slice(0,10)};
+    return {legs, day:new Date(+new Date(d.reportUtc)+(+rules().homeOffset||0)*H+90*60e3).toISOString().slice(0,10)};
   },
   setDutyCode(reportUtc,code){
     const d=roster.find(x=>x.reportUtc===reportUtc&&x.kind!=="FLY"&&x.kind!=="OFF"); if(!d) return false;
@@ -8058,6 +8129,7 @@ window.RosterCheck={reload(){ roster=lsGet("lay.roster",[]); viewMonth=null; sel
   get result(){ return result; }, get ruleId(){ return ruleId; },
   /* Read roster pictures from elsewhere (the Today card). say(text,busy) gets the progress messages. */
   async readFiles(list,say){ files=[...list].slice(0,4); sink=say||null; try{ await readRoster(); }finally{ sink=null; files=[]; el("rcThumbs").innerHTML=""; el("rcDrop").classList.remove("has"); el("rcRead").disabled=true; } }};
+if(typeof applyAirline==="function") applyAirline();
 if(typeof DB!=="undefined"&&DB.cloud&&DB.data) setTimeout(()=>window.RosterCheck.fromAccount(DB.data.roster),0);
 })();
 
@@ -8136,7 +8208,7 @@ if(typeof DB!=="undefined"&&DB.cloud&&DB.data) setTimeout(()=>window.RosterCheck
 </script>
 <script src="together.js"></script>
 <script src="chat.js"></script>
-<script src="swipe.js?v=9"></script>
+<script src="swipe.js?v=10"></script>
 <script src="world.js?v=1"></script>
 <script src="fx3d.js"></script>
 <script>
