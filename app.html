@@ -826,6 +826,9 @@ main:has(#tab-swap:not([hidden])){overflow-x:clip}
 .privopt>span:first-child{font-size:1.4rem;line-height:1}
 .privopt span:last-child{display:grid;gap:2px}.privopt small{color:var(--muted)}
 .privopt[aria-checked="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.rankpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rankpick button{min-height:52px;border:1.5px solid var(--line);border-radius:14px;background:none;color:inherit;font:inherit;font-weight:800;font-size:1.0625rem;cursor:pointer}
+.rankpick button[aria-checked="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
 .privlock{text-align:center;justify-items:center;display:grid;gap:6px}.privlock>span{font-size:2rem}
 .avadj .sheet{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:1001;justify-items:stretch}
 .avadj .backdrop{position:fixed;inset:0;z-index:1000;background:rgba(10,18,32,.55)}
@@ -1973,7 +1976,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v10.3</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v10.4</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -2048,6 +2051,9 @@ body.touring .chat-root{display:none}
     <div class="profphoto" id="profPhoto"><button class="btn ghost" type="button" data-avpick>Change picture</button><button class="btn ghost" type="button" id="profAvRemove" hidden>Remove picture</button><input type="file" id="avFile" accept="image/*" hidden></div>
     <p class="label">Crew name</p>
     <form class="row cform" id="profNameForm"><input id="profNameIn" maxlength="20" aria-label="Crew name" autocomplete="off"><button class="btn" type="submit">Save</button></form>
+    <p class="label">Rank</p>
+    <div class="rankpick" role="radiogroup" aria-label="Your rank"></div>
+    <p class="hint">SwapSwipe shows you trips from crew of your airline with this rank.</p>
     <p class="label">Account privacy</p>
     <div class="privopts" role="radiogroup" aria-label="Account privacy">
       <button type="button" class="privopt" role="radio" data-priv="0" aria-checked="true"><span aria-hidden="true">🌍</span><span><b>Public</b><small>Everyone in the Lounge sees your posts. When someone follows you, it shows in your notifications.</small></span></button>
@@ -2366,6 +2372,11 @@ body.touring .chat-root{display:none}
     <div class="row cform"><input id="crewName" maxlength="20" placeholder="e.g. SkyNomad" aria-label="Crew name" autocomplete="off"><button class="btn" type="submit">Save name</button></div>
     <p class="hint" id="crewNameMsg" aria-live="polite"></p>
   </form>
+  <div class="card" id="crewRankCard" hidden>
+    <h2>What's your rank?</h2>
+    <p class="hint">On SwapSwipe you only get trips from crew of your airline with the same rank. You can change it later in your profile settings.</p>
+    <div class="rankpick" role="radiogroup" aria-label="Your rank"></div>
+  </div>
   </div>
   <div class="stories" id="crewStories" hidden aria-label="Crew"></div>
   <button type="button" class="cpill" id="crewOpen" hidden><span id="crewOpenAv"></span><span class="t" id="crewOpenText">Share something from your layover</span><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.6"/><path d="M8 6l1.6-2.4h4.8L16 6"/></svg></button>
@@ -2412,7 +2423,7 @@ body.touring .chat-root{display:none}
   </div>
   <div class="card guesthero" id="swapGuest" hidden>
     <h2>Swap trips with a swipe</h2>
-    <p class="hint">Offer your trips, and swipe right on the ones you want from crew of your airline. Invite only.</p>
+    <p class="hint">Offer your trips, and swipe right on the ones you want from crew of your airline and rank. Invite only.</p>
     <button class="btn" type="button" id="swapSignup" style="justify-self:start">Create free account</button>
   </div>
   <div class="crewgate" id="swapGate"></div>
@@ -2886,7 +2897,7 @@ body.touring .chat-root{display:none}
     <button type="button" id="swapPost" hidden>Post</button><button type="button" id="swapShare" hidden>Share</button></div>
   <div class="swap-where" id="swapWhere" hidden>
     <p class="label">Your trips always go on SwapSwipe, where crew swipe on them. Share them anywhere else too?</p>
-    <button type="button" class="swap-opt" id="swapToGroup"><span class="ic" aria-hidden="true">✈️</span><span><b>SwapSwipe only</b><small>Crew of your airline swipe right to ask for them</small></span></button>
+    <button type="button" class="swap-opt" id="swapToGroup"><span class="ic" aria-hidden="true">✈️</span><span><b>SwapSwipe only</b><small>Crew of your airline and rank swipe right to ask for them</small></span></button>
     <button type="button" class="swap-opt" id="swapToApps"><span class="ic" aria-hidden="true">💬</span><span><b>SwapSwipe + WhatsApp, Instagram…</b><small>On SwapSwipe too, and shared to any other app or group</small></span></button>
   </div>
   <p class="hint" style="font-size:.8125rem">Always agree swaps through your airline's official process.</p>
@@ -4918,7 +4929,7 @@ if(window.LAY_SIMPLE){ TOUR.length=0; TOUR.push(
   {sel:"#myRoster",tab:"today",t:"Your roster",b:"Upload screenshots of your roster. AI reads your trips, flights, times and layovers and puts them in a calendar you can save as a picture."},
   {sel:"#nextCard",tab:"today",t:"Where next",b:"Your next trip, straight from your roster: local time, temperature, money, plugs and photos. Tap the code at the top right to look at another city."},
   {sel:'.tabbar [data-tab="crew"]',tab:"today",t:"Lounge",b:"Photos, places and tips shared by crew in every city. Follow crew, like and comment, and post from any destination."},
-  {sel:'.tabbar [data-tab="swap"]',tab:"today",t:"SwapSwipe",b:"Offer the trips you want to swap. Crew of your airline swipe right to ask for them, and give the flight they have on the same dates. Accept and it's a match, with a private chat."}); }
+  {sel:'.tabbar [data-tab="swap"]',tab:"today",t:"SwapSwipe",b:"Offer the trips you want to swap. Crew of your airline and rank swipe right to ask for them, and give the flight they have on the same dates. Accept and it's a match, with a private chat."}); }
 let tourI=-1;
 function tourEls(){
   let o=$("tour"); if(o) return o;
@@ -5085,7 +5096,7 @@ on("proSheet","click",async e=>{
 });
 
 /* ---------- the Lounge (tab-crew): posts, photos, likes, comments ---------- */
-const Crew={meAv:lsGet("lay.meAv",null),dealsAll:false,scope:"all",base:"all",key:null,posts:null,full:true,total:0,me:null,member:null,photo:null,photoUrl:"",video:null,rating:0,busy:false};
+const Crew={meAv:lsGet("lay.meAv",null),rank:undefined,dealsAll:false,scope:"all",base:"all",key:null,posts:null,full:true,total:0,me:null,member:null,photo:null,photoUrl:"",video:null,rating:0,busy:false};
 const VIDEO_MAX=25*1024*1024, VIDEO_SECS=60;
 const isVideo=p=>/\.(mp4|mov)$/i.test(p||"");
 const posterOf=p=>String(p).replace(/\.(mp4|mov)$/i,".jpg");
@@ -5366,11 +5377,11 @@ on("crewAvAdd","click",()=>$("avFile").click());
 on("crewMyProfile","click",()=>{ if(Crew.me) openProfile(Crew.me); });
 on("crewClose","click",()=>{ Crew.compose=false; $("crewWhere").value=""; $("crewCat").value="Food"; dealMode(); crewChrome(); });
 function crewChrome(){
-  const locked=Crew.member===false, known=Crew.posts!==null&&!locked, named=!!Crew.me;
+  const locked=Crew.member===false, known=Crew.posts!==null&&!locked, named=!!Crew.me, ranked=Crew.rank!==null;
   $("crewJoinCard").hidden=!locked; $("crewScope").hidden=locked; $("crewInviteCard").hidden=Crew.member!==true;
-  $("crewNameCard").hidden=!known||named; $("crewForm").hidden=!known||!named||!Crew.compose;
-  $("crewOpen").hidden=!known||!named||!!Crew.compose;
-  $("crewAvNudge").hidden=!known||!named||!!Crew.meAv;
+  $("crewNameCard").hidden=!known||named; $("crewRankCard").hidden=!known||!named||ranked; $("crewForm").hidden=!known||!named||!ranked||!Crew.compose;
+  $("crewOpen").hidden=!known||!named||!ranked||!!Crew.compose;
+  $("crewAvNudge").hidden=!known||!named||!ranked||!!Crew.meAv;
   if(named&&!Crew.meAv) $("crewAvNudgeAv").innerHTML=pav(Crew.me,null);
   if(named){ $("crewAs").textContent="Posting as "+Crew.me; $("crewOpenAv").innerHTML=pav(Crew.me,Crew.meAv); loadImgs($("crewOpenAv")); headerAv(); $("crewOpenText").textContent=`Share a tip, photo or deal from ${state.dest.name}`; }
   if(locked||!known) $("crewStories").hidden=true; else { drawStories(); if(window.SwapSwipe) SwapSwipe.badge(); bellCount(); }
@@ -5383,8 +5394,19 @@ function crewMe(d){
   if(Crew.me){ lsSet("lay.meName",Crew.me); window.LayoverTogether&&LayoverTogether.render(); }
   return true;
 }
-/* The Lounge and SwapSwipe both need an invite code and a crew name: the two cards that ask sit on whichever tab is open */
-function crewGate(tab){ $(tab==="swap"?"swapGate":"crewGate").append($("crewJoinCard"),$("crewNameCard")); }
+/* Every crew member says which rank they fly as: SwapSwipe only gives them trips from crew of the same airline and rank.
+   Crew.rank is undefined until the server has answered, and null as long as no rank was chosen */
+const RANKS=["F1","F2","CS","CSD"];
+async function loadRank(){ if(Crew.rank===undefined) Crew.rank=await rpc("crew_my_rank"); drawRank(); }
+function drawRank(){ document.querySelectorAll(".rankpick").forEach(p=>{ p.innerHTML=RANKS.map(r=>`<button type="button" role="radio" data-rank="${r}" aria-checked="${r===Crew.rank}">${r}</button>`).join(""); }); }
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-rank]"); if(!b||b.dataset.rank===Crew.rank) return; b.disabled=true;
+  try{ Crew.rank=await rpc("crew_set_rank",{p_rank:b.dataset.rank}); drawRank(); crewChrome(); toast(`Your rank is ${Crew.rank}. On SwapSwipe you get trips from ${Crew.rank} crew.`);
+    if(window.SwapSwipe) SwapSwipe.ranked(); if(swapVisible()) openSwapSwipe(); }
+  catch(err){ b.disabled=false; toast(err.message); }
+});
+/* The Lounge and SwapSwipe both need an invite code, a crew name and a rank: the cards that ask sit on whichever tab is open */
+function crewGate(tab){ $(tab==="swap"?"swapGate":"crewGate").append($("crewJoinCard"),$("crewNameCard"),$("crewRankCard")); }
 const swapVisible=()=>!$("tab-swap").hidden;
 function openSwapSwipe(){
   if(window.SwapSwipe) return SwapSwipe.open();
@@ -5395,7 +5417,7 @@ async function renderCrew(force){
   if(!$("crewFeed")||!state||!state.dest) return;
   const signed=!!DB.cloud;
   $("crewGuest").hidden=signed; $("crewScope").hidden=!signed;
-  if(!signed){ $("crewForm").hidden=true; $("crewNameCard").hidden=true; $("crewJoinCard").hidden=true; $("crewInviteCard").hidden=true; $("crewFeed").innerHTML=""; $("crewMore").hidden=true; $("crewLoad").hidden=true; return; }
+  if(!signed){ $("crewForm").hidden=true; $("crewNameCard").hidden=true; $("crewRankCard").hidden=true; $("crewJoinCard").hidden=true; $("crewInviteCard").hidden=true; $("crewFeed").innerHTML=""; $("crewMore").hidden=true; $("crewLoad").hidden=true; return; }
   const k=crewKey();
   if(Crew.key!==k){ Crew.key=k; Crew.posts=null; }
   $("crewText").placeholder=`Share a place, a tip, a photo or a video from ${state.dest.name}`;
@@ -5405,7 +5427,7 @@ async function renderCrew(force){
   drawCrew();
   if(Crew.posts&&!force) return;
   try{
-    const d=await crewFetch(null);
+    const [d]=await Promise.all([crewFetch(null),loadRank().catch(()=>{})]);
     if(Crew.key!==k) return;
     if(!crewMe(d)){ Crew.posts=null; crewChrome(); return; }
     Crew.posts=d.posts||[]; Crew.full=!!d.full; Crew.total=d.total||0; crewChrome(); drawCrew();
@@ -6246,7 +6268,7 @@ async function openSwap(){
   /* checkboxes for the trips still to come; one picked = that trip's picture, several = the whole roster picture */
   $("swapPick").innerHTML=trips.map((t,i)=>t.end<now?"":`<label class="swap-ck"><input type="checkbox" value="${i}"${i===first?" checked":""}><span><b>${esc(t.city)}${t.code?" ("+esc(t.code)+")":""}</b><small>${esc(t.when)} · ${esc(t.kind)}</small></span></label>`).join("")
     ||`<p class="hint">No trips still to come on your roster. Upload next month's roster first.</p>`;
-  swapPreview(); $("swapWho").textContent=DB.cloud?"Posting to "+swapName()+" swaps"+(Crew.me?" as "+Crew.me:""):"Share your swap anywhere, or sign in to post it on SwapSwipe.";
+  swapPreview(); $("swapWho").textContent=DB.cloud?"Posting to "+swapName()+(Crew.rank?" · "+Crew.rank:"")+" swaps"+(Crew.me?" as "+Crew.me:""):"Share your swap anywhere, or sign in to post it on SwapSwipe.";
   $("swapMsg").textContent=""; $("swapSheet").hidden=false; $("swapBg").hidden=false;
 }
 function closeSwap(){ $("swapSheet").hidden=true; $("swapBg").hidden=true; $("swapWhere").hidden=true; $("swapGo").setAttribute("aria-expanded","false"); }
@@ -6838,7 +6860,7 @@ on("profNotif","click",async e=>{
   const f=e.target.closest("[data-fol]");
   if(f){ f.disabled=true; try{ const r=await setFollow(f.dataset.fol,true); f.outerHTML=`<span class="hint">${r.requested?"Requested":"Following"}</span>`; Prof.data.following+=r.i_follow?1:0; $("profFollowing").textContent=Prof.data.following; }catch(err){ toast(err.message); f.disabled=false; } }
 });
-on("profSetBtn","click",()=>{ $("profSetSheet").hidden=false; });
+on("profSetBtn","click",()=>{ $("profSetSheet").hidden=false; loadRank().catch(()=>{}); });
 on("profSetSheet","click",e=>{ if(e.target.closest("[data-avpick]")){ $("avFile").click(); }
   if(e.target.closest("[data-account]")){ $("profSetSheet").hidden=true; closeProfile(); openAccount(); } });
 on("profNew","click",()=>{ closeProfile(); showTab("crew"); if(Crew.scope!=="here"&&Crew.scope!=="all") crewScopeTo(Crew.base||"all"); setTimeout(openComposer,120); });
@@ -8114,7 +8136,7 @@ if(typeof DB!=="undefined"&&DB.cloud&&DB.data) setTimeout(()=>window.RosterCheck
 </script>
 <script src="together.js"></script>
 <script src="chat.js"></script>
-<script src="swipe.js?v=8"></script>
+<script src="swipe.js?v=9"></script>
 <script src="world.js?v=1"></script>
 <script src="fx3d.js"></script>
 <script>

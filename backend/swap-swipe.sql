@@ -1,5 +1,6 @@
 -- Swipe swaps: crew offer trips from their roster; others swipe right (request) or left (skip);
 -- the owner accepts or declines a request; an accepted request is a match with a private chat for the two.
+-- Crew only get trips of their own airline and rank: run crew-rank.sql first.
 create table if not exists public.swap_offers (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -48,6 +49,7 @@ returns int language plpgsql security definer set search_path to '' as $$
 declare uid uuid := (select auth.uid()); t jsonb; n int := 0;
 begin
   perform public._crew_only();
+  if public.crew_my_rank() is null then raise exception 'Choose your rank on SwapSwipe first, then offer your trips.'; end if;
   if jsonb_typeof(p_trips) <> 'array' or jsonb_array_length(p_trips) = 0 then raise exception 'Pick at least one trip.'; end if;
   if jsonb_array_length(p_trips) > 40 then raise exception 'Too many trips at once.'; end if;
   if p_note is not null and p_note ~* '(https?://|www\.)' then raise exception 'Leave links out of swap notes.'; end if;
@@ -55,7 +57,7 @@ begin
     insert into public.swap_offers (user_id, airline, base, trip_key, code, city, when_txt, kind, nights, lines, note, ends)
     values (uid, upper(left(p_airline, 4)), upper(left(p_base, 4)), left(t->>'key', 160), left(t->>'code', 30), left(coalesce(t->>'city','Trip'), 80),
             left(coalesce(t->>'when',''), 80), left(t->>'kind', 40), nullif(t->>'nights','')::int,
-            coalesce((select jsonb_agg(left(x, 120)) from jsonb_array_elements_text(t->'lines') x limit 12), '[]'),
+            coalesce((select jsonb_agg(left(x, 120)) from (select x from jsonb_array_elements_text(t->'lines') x limit 12) y), '[]'),
             nullif(left(btrim(coalesce(p_note,'')), 400), ''), to_timestamp((t->>'ends')::double precision / 1000))
     on conflict (user_id, trip_key) do update set active = true, note = excluded.note, lines = excluded.lines,
       kind = excluded.kind, nights = excluded.nights, ends = excluded.ends, airline = excluded.airline, base = excluded.base;
@@ -77,15 +79,16 @@ begin
                    where o.user_id = (select auth.uid()) and o.active and o.ends > now()), '[]');
 end $$;
 
--- cards to swipe: same airline, someone else's, still to come, not swiped yet
+-- cards to swipe: same airline and rank, someone else's, still to come, not swiped yet
 create or replace function public.swap_deck(p_airline text) returns jsonb
 language plpgsql security definer set search_path to '' as $$
-declare uid uuid := (select auth.uid());
+declare uid uuid := (select auth.uid()); my_rank text := public.crew_my_rank();   -- none chosen yet: no trips
 begin
   perform public._crew_only();
   return coalesce((select jsonb_agg(public._swap_offer_json(o) order by o.ends) from (
       select * from public.swap_offers o
       where o.active and o.ends > now() and o.airline = upper(left(p_airline, 4)) and o.user_id <> uid
+        and (select rank from public.crew_profiles where user_id = o.user_id) = my_rank
         and not exists (select 1 from public.swap_requests r where r.offer_id = o.id and r.from_user = uid)
       order by o.ends limit 40) o), '[]');
 end $$;
@@ -99,6 +102,8 @@ begin
   select * into o from public.swap_offers where id = p_offer and active;
   if o.id is null then raise exception 'This trip is no longer offered.'; end if;
   if o.user_id = uid then raise exception 'That is your own trip.'; end if;
+  if p_right and coalesce((select rank from public.crew_profiles where user_id = o.user_id) <> public.crew_my_rank(), true) then
+    raise exception 'You can only swap with crew of your rank.'; end if;
   if p_give is not null and not exists (select 1 from public.swap_offers where id = p_give and user_id = uid and active) then p_give := null; end if;
   insert into public.swap_requests (offer_id, from_user, give_offer, liked, status)
   values (p_offer, uid, case when p_right then p_give end, p_right, case when p_right then 'pending' else 'skipped' end)
