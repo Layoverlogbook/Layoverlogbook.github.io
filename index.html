@@ -157,6 +157,9 @@ h2{font:800 clamp(2.4rem,5vw,4rem)/.95 var(--display);max-width:16ch;text-wrap:b
 .m-card{margin:0 .7rem;background:var(--paper);border-radius:16px;padding:.75rem;border:1px solid #D3DEE5}
 .m-label{color:var(--haze);font-size:.7rem}
 .m-big{font:800 2rem/1 var(--display);color:var(--airway)}
+.m-swap{position:relative;margin:0 .7rem;min-height:236px;border-radius:18px;padding:14px;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;background:linear-gradient(160deg,#2F5088,#14213A 75%) center/cover}
+.m-swap .m-big{color:#fff}.m-swap .m-big span{font-size:.62em;color:var(--beacon)}.m-swap>div:last-child{margin-top:6px;font:600 11px/1.5 ui-monospace,Menlo,monospace}
+.m-swap .m-by{position:absolute;top:10px;right:12px;font-size:.6rem;text-shadow:0 1px 3px rgba(8,18,34,.9)}
 .m-pass{margin:0 .7rem;background:var(--ink);color:var(--paper);border-radius:18px;padding:.8rem;display:grid;gap:.5rem}
 .m-route{display:flex;justify-content:space-between;align-items:end}
 .m-route b{font:800 1.9rem/1 var(--display);letter-spacing:.03em}
@@ -646,7 +649,7 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
     <div class="text">
       <span class="new-badge">New</span> <span class="free-badge">FREE</span>
       <h3>SwapSwipe: swap trips with a swipe</h3>
-      <p>Pick the trips from your roster you want to give away. Crew of your airline see them as cards: the destination, dates, layover and every flight. Swipe right to ask for a trip, offering one of yours in exchange, or left to skip. When the crew member accepts, it's a match, and a private chat opens for the two of you.</p>
+      <p>Pick the trips from your roster you want to give away. Crew of your airline see them as photo cards: the place, the dates, the layover and every flight. Swipe right to ask for a trip, offering one of yours in exchange, or left to skip. When the crew member accepts, it's a match, and a private chat opens for the two of you.</p>
       <ul class="ticks">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Trips, not people: names show only once it's a match</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>Requests pop up for you to swipe right or left</li>
@@ -658,11 +661,12 @@ li:hover>.ic,li:hover .ic{transform:perspective(420px) rotateX(0) rotateY(0) tra
     <div class="phone" aria-hidden="true">
       <div class="screen">
         <div class="screen-top"><b>SwapSwipe</b><span class="chip">QR · DOH</span></div>
-        <div class="m-card" style="padding:16px">
-          <div class="m-label">Trip to swap</div>
-          <div class="m-big">CDG <small style="font-size:.5em;opacity:.7">Paris</small></div>
-          <small>Fri 8 Jan → Sun 10 Jan · 50h layover</small>
-          <div style="margin-top:10px;font:600 11px/1.5 ui-monospace,Menlo,monospace">QR41 DOH 08:00 → CDG 13:30<br>QR42 CDG 15:30 → DOH 23:20</div>
+        <div class="m-swap" id="mSwap">
+          <small class="m-by" id="mSwapBy"></small>
+          <div class="m-big">Paris <span>CDG</span></div>
+          <b>Fri 8 Jan → Sun 10 Jan</b>
+          <small>50h layover · 2 nights</small>
+          <div>QR41 DOH 08:00 → CDG 13:30<br>QR42 CDG 15:30 → DOH 23:20</div>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 18px">
           <span style="width:44px;height:44px;border-radius:50%;background:#fff;color:#C0392B;display:grid;place-items:center;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,.15)">✕</span>
@@ -838,6 +842,13 @@ function onScroll(){
 addEventListener("scroll",function(){ if(!ticking){ ticking=true; requestAnimationFrame(onScroll); } },{passive:true});
 addEventListener("resize",onScroll); onScroll();
 
+/* the SwapSwipe card in the phone gets a real photo of Paris */
+addEventListener("load",function(){
+  var m=document.getElementById("mSwap"); if(!m||!window.LayoverPostcard) return;
+  LayoverPostcard.get("CDG","Paris").then(function(p){ var im=new Image();
+    im.onload=function(){ m.style.backgroundImage='linear-gradient(180deg,rgba(8,18,34,.12) 32%,rgba(8,18,34,.9)),url("'+p.img.replace(/"/g,"%22")+'")'; document.getElementById("mSwapBy").textContent="Photo: Wikipedia"; };
+    im.src=p.img; }).catch(function(){});
+});
 /* postcard carousel: a real 3D ring, drag to spin */
 var RING=[["LHR","London","#3E5C8A,#B4C6DC"],["NRT","Tokyo","#B0136E,#F4B6C9"],["CPT","Cape Town","#1F6F78,#A8D5BA"],["IST","Istanbul","#6B3FA0,#E8B4A0"],
   ["JFK","New York","#2E4363,#F0B429"],["SYD","Sydney","#0E6BA8,#9AD0EC"],["BKK","Bangkok","#C98A00,#F7D488"],["CDG","Paris","#7A4E8C,#D8C2E8"],

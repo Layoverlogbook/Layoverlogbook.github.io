@@ -13,16 +13,47 @@ const shown=()=>{ const t=el("tab-swap"); return !!t&&!t.hidden; };
 const avHTML=(name,av)=>`<span class="sw-av">${pav(name||"Crew",av)}</span>`;   /* same round picture as the feed: the letter shows until the photo has loaded */
 const nightsTxt=n=>n>0?(n===1?"1 night":n+" nights"):"";
 
-function tripHTML(o,cls){
+/* ---- a trip as a photo card, like a profile of the place: its pictures behind, the flight in front.
+   Tap the right side for the next picture, the left side to go back. ---- */
+const P={trip:{},list:{},at:{},ok:new Set()};
+const placeOf=o=>(o.code&&typeof destOf==="function"&&destOf(o.code))||(o.city&&o.city!==o.code?{code:"",name:o.city,cc:""}:null);
+function tripHTML(o,x){
   if(!o) return "";
-  const meta=[o.kind,nightsTxt(o.nights)].filter(Boolean).join(" · ");
-  return `<div class="sw-trip ${cls||""}">
-    <div class="sw-city"><b>${esc(o.code||o.city)}</b>${o.code?`<span>${esc(o.city)}</span>`:""}</div>
-    <div class="sw-when">${esc(o.when)}</div>
-    ${meta?`<div class="sw-kind">${esc(meta)}</div>`:""}
-    ${(o.lines||[]).length?`<ul class="sw-legs">${o.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`:""}
-    ${o.note?`<p class="sw-note"><b>Looking for</b> ${esc(o.note)}</p>`:""}
-  </div>`;
+  x=x||{}; const k=o.code||o.city||"", d=placeOf(o), name=o.city||(d&&d.name)||k, flag=d&&d.cc&&window.LayoverWorld?LayoverWorld.flag(d.cc):""; P.trip[k]=o;
+  return `<div class="sw-pics" data-swpic="${esc(k)}" aria-hidden="true"></div>
+    <div class="sw-head"><div class="sw-bars" aria-hidden="true"></div><p class="sw-tag">${x.tag||""}</p><a class="sw-credit" target="_blank" rel="noopener" hidden></a></div>
+    <div class="sw-info">${x.top||""}
+      <p class="sw-spot" hidden></p>
+      <div class="sw-city"><b>${esc(name)}</b>${o.code&&o.code!==name?` <span>${esc(o.code)}</span>`:""}${flag?` <i aria-hidden="true">${flag}</i>`:""}</div>
+      <div class="sw-when">${esc(o.when)}</div>
+      ${o.kind||o.nights?`<div class="sw-chips">${[o.kind,nightsTxt(o.nights)].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:""}
+      ${(o.lines||[]).length?`<ul class="sw-legs">${o.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`:""}
+      ${o.note?`<p class="sw-note"><b>Looking for</b> ${esc(o.note)}</p>`:""}${x.end||""}
+    </div>`;
+}
+/* get the pictures of every card in a box, and show the one each card is at */
+function dress(box){
+  box.querySelectorAll(".sw-pics").forEach(p=>{
+    const k=p.dataset.swpic, c=p.closest(".sw-card"), note=c.querySelector(".sw-note");
+    if(note&&note.scrollHeight>note.clientHeight+3&&!c.querySelector(".sw-more")) note.insertAdjacentHTML("beforeend",'<button type="button" class="sw-more">more</button>');
+    if(P.list[k]) return paint(c);
+    const d=P.trip[k]&&placeOf(P.trip[k]); if(!d||!window.LayoverPostcard) return;
+    LayoverPostcard.place(d).then(l=>{ if(!P.list[k]) P.list[k]=l.slice(0,6); if(p.isConnected) paint(c); }).catch(()=>{});   /* no picture: the card keeps its colours */
+  });
+}
+function paint(c,step){
+  const p=c.querySelector(".sw-pics"), k=p&&p.dataset.swpic, l=k!=null&&P.list[k]; if(!l||!l.length) return;
+  const i=P.at[k]=((P.at[k]||0)+(step||0)+l.length)%l.length, x=l[i], a=c.querySelector(".sw-credit"), s=c.querySelector(".sw-spot"), name=c.querySelector(".sw-city b").textContent;
+  c.querySelector(".sw-bars").innerHTML=l.length>1?l.map((_,n)=>`<i${n===i?' class="on"':""}></i>`).join(""):"";
+  a.textContent="Photo: "+x.by; a.href=x.l; a.hidden=false;
+  s.textContent=x.t; s.hidden=!x.t||x.t===name;
+  const im=new Image(), had=P.ok.has(x.img); im.alt=""; im.draggable=false; im.className=had?"in now":"";
+  im.onload=()=>{ P.ok.add(x.img); if(!im.isConnected) return; if(P.at[k]!==i) return im.remove();
+    im.classList.add("in"); setTimeout(()=>{ while(im.isConnected&&im.previousSibling) im.previousSibling.remove(); },had?0:450);
+    if(l.length>1&&c.classList.contains("top")) new Image().src=l[(i+1)%l.length].img; };   /* the next one is ready when she taps */
+  im.onerror=()=>{ im.remove(); const n=l.indexOf(x); if(n>=0) l.splice(n,1); if(P.at[k]>=l.length) P.at[k]=0;
+    if(l.length) paint(c); else { c.querySelector(".sw-bars").innerHTML=""; a.hidden=s.hidden=true; } };
+  im.src=x.img; p.append(im);
 }
 
 async function load(force){
@@ -49,8 +80,7 @@ function swipeBody(){
     <p class="hint">When other ${esc(myAirline()[1])} crew offer trips, they show up here as cards to swipe.${(S.mine||[]).length?" Your own trips look like this to them:":" Tap Offer my trips so they can find yours."}</p>
     ${(S.mine||[]).length?mineRow():""}</div>`;
   const cards=d.slice(0,3).map((o,i)=>`<article class="sw-card${i===0?" top":""}" data-swcard="${o.id}" style="--i:${i}">
-      <p class="sw-tag">Trip to swap${o.base?" · "+esc(o.base)+" base":""}</p>
-      ${tripHTML(o)}
+      ${tripHTML(o,{tag:o.base?esc(o.base)+" base":"Trip to swap"})}
       <span class="sw-stamp yes" aria-hidden="true">WANT IT</span><span class="sw-stamp no" aria-hidden="true">SKIP</span>
     </article>`).reverse().join("");
   return `<div class="sw-stack">${cards}</div>
@@ -62,16 +92,13 @@ function swipeBody(){
 function mineRow(){
   const mine=S.mine||[];
   return `<div class="sw-row">${mine.map(o=>`<article class="sw-card sw-mini">
-      <p class="sw-tag">Your trip, as crew see it</p>
-      ${tripHTML(o,"small")}
-      <button class="btn ghost sm" type="button" data-swremove="${o.id}" style="justify-self:start">Remove</button>
+      ${tripHTML(o,{tag:"Your trip",end:`<button class="btn sm" type="button" data-swremove="${o.id}" style="justify-self:start">Remove</button>`})}
     </article>`).join("")}</div>`;
 }
 function reqStack(inc){
   return `<div class="sw-stack">${inc.slice(0,3).map((r,i)=>`<article class="sw-card${i===0?" top":""}" data-swreq="${r.id}" style="--i:${i}">
-        <p class="sw-tag">A crew member wants your ${esc(r.mine.code||r.mine.city)} trip</p>
-        ${r.give?`<p class="label sw-gives">Gives you</p>${tripHTML(r.give)}`:`<p class="sw-gives label">No trip offered in exchange</p><p class="hint">You can talk about it after you accept.</p>`}
-        <div class="sw-for"><small>For your</small> <b>${esc(r.mine.code||r.mine.city)}</b> ${esc(r.mine.when)}</div>
+        ${r.give?tripHTML(r.give,{tag:"A crew member gives you",end:`<div class="sw-for"><small>For your</small> <b>${esc(r.mine.code||r.mine.city)}</b> ${esc(r.mine.when)}</div>`})
+          :tripHTML(r.mine,{tag:"A crew member wants your trip",end:`<div class="sw-for"><b>No trip offered in exchange.</b> You can talk about it after you accept.</div>`})}
         <span class="sw-stamp yes" aria-hidden="true">ACCEPT</span><span class="sw-stamp no" aria-hidden="true">DECLINE</span>
       </article>`).reverse().join("")}</div>
     <div class="sw-btns"><button type="button" class="sw-b no" data-swreqdo="0" aria-label="Decline this request">✕</button>
@@ -103,7 +130,7 @@ const oops=e=>`<div class="card"><p class="hint">${esc(e.message)}</p><button cl
 async function render(fresh){
   const box=el("swapBox"); if(!box||!ready()) return;
   const draw=()=>{ if(box.querySelector(".sw-card.drag")) return;   /* never pull a card out from under a finger */
-    box.innerHTML=frame(S.view==="swipe"?swipeBody():S.view==="requests"?requestsBody():matchesBody()); bindDrag(box); pics(box); };
+    box.innerHTML=frame(S.view==="swipe"?swipeBody():S.view==="requests"?requestsBody():matchesBody()); bindDrag(box); pics(box); dress(box); };
   const had=S.deck&&S.inbox;
   if(had) draw(); else box.innerHTML=frame(`<div class="card"><p class="hint">Loading trips…</p></div>`);
   try{ await load(fresh===true); draw(); seenMatches(); if(S.want){ const id=S.want; S.want=null; openChat(id); } }
@@ -135,11 +162,12 @@ async function openTab(){
 /* ---- swiping: drag the top card, or the ✕ / ✓ buttons ---- */
 function bindDrag(box){
   const c=box.querySelector(".sw-card.top"); if(!c) return;
-  let x0=0,y0=0,dx=0,down=false;
-  c.addEventListener("pointerdown",e=>{ if(e.button) return; down=true; x0=e.clientX; y0=e.clientY; dx=0; c.setPointerCapture(e.pointerId); c.classList.add("drag"); });
-  c.addEventListener("pointermove",e=>{ if(!down) return; dx=e.clientX-x0; const dy=e.clientY-y0;
+  let x0=0,y0=0,dx=0,down=false,far=0;
+  c.addEventListener("pointerdown",e=>{ if(e.button||e.target.closest("a,button")) return; down=true; x0=e.clientX; y0=e.clientY; dx=far=0; c.setPointerCapture(e.pointerId); c.classList.add("drag"); });
+  c.addEventListener("pointermove",e=>{ if(!down) return; dx=e.clientX-x0; const dy=e.clientY-y0; far=Math.max(far,Math.abs(dx),Math.abs(dy));
     c.style.transform=`translate(${dx}px,${dy*.3}px) rotate(${dx/18}deg)`; c.style.setProperty("--yes",Math.max(0,Math.min(1,dx/110))); c.style.setProperty("--no",Math.max(0,Math.min(1,-dx/110))); });
-  const end=()=>{ if(!down) return; down=false; c.classList.remove("drag");
+  const end=e=>{ if(!down) return; down=false; c.classList.remove("drag");
+    if(far<8&&e.type==="pointerup"){ const r=c.getBoundingClientRect(); paint(c,e.clientX<r.left+r.width*.35?-1:1); }   /* a tap, not a swipe */
     if(Math.abs(dx)>110) (c.dataset.swreq?answer(c,dx>0):decide(c,dx>0));
     else { c.style.transform=""; c.style.setProperty("--yes",0); c.style.setProperty("--no",0); } };
   c.addEventListener("pointerup",end); c.addEventListener("pointercancel",end);
@@ -245,7 +273,7 @@ function drawPop(){
     <p class="hint">Swipe right to accept and match, left to decline.</p>
     ${reqStack(S.pop.list)}
     <button class="btn ghost" type="button" data-swlater>Later</button></div><div class="backdrop"></div>`;
-  bindDrag(w); pics(w);
+  bindDrag(w); pics(w); dress(w);
 }
 function closePop(){ const w=el("swPop"); if(w) w.remove(); S.pop=null; }
 
@@ -280,6 +308,8 @@ document.addEventListener("click",async e=>{
   const rm=e.target.closest("[data-swremove]");
   if(rm){ rm.disabled=true; try{ await rpc("swap_offer_remove",{p_id:+rm.dataset.swremove}); S.mine=null; toast("Trip removed from SwapSwipe."); redraw(); }catch(err){ toast(err.message); rm.disabled=false; } return; }
   const ch=e.target.closest("[data-swchat]"); if(ch){ openChat(+ch.dataset.swchat); return; }
+  const all=e.target.closest(".sw-more"); if(all){ all.closest(".sw-card").classList.add("open"); all.remove(); return; }
+  const mc=e.target.closest(".sw-mini"); if(mc&&!e.target.closest("a")) paint(mc,1);
 });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.chat) closeChat(); });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) badge(); });
@@ -302,7 +332,7 @@ async function mine(box){
     box.innerHTML=`<div class="card"><h3 class="sw-h3">Trips you offer</h3>${S.mine.length?mineRow():`<p class="hint">You don't offer any trips right now.</p>`}
         <button class="btn ghost" type="button" data-swapopen style="justify-self:start">Open SwapSwipe</button></div>
       <div class="card"><h3 class="sw-h3">Swap history</h3><div class="sw-hist">${histHTML(hist||[])}</div></div>`;
-    pics(box);
+    pics(box); dress(box);
   }catch(e){ box.innerHTML=`<div class="card"><p class="hint">${esc(e.message)}</p></div>`; }
 }
 document.addEventListener("click",e=>{

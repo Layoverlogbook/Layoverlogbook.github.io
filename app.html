@@ -707,22 +707,16 @@ html.simple .tabbar .in{max-width:460px}
 .sw{display:grid;gap:14px}
 .sw-tabs{justify-self:start}
 .sw-n{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:#fff;font-size:.6875rem;font-weight:800;margin-left:4px}
-.sw-stack{position:relative;height:390px;touch-action:none}
+.sw-stack{position:relative;display:grid;grid-template-columns:minmax(0,1fr);touch-action:pan-y}
+.sw-stack .sw-card{position:relative;inset:auto;grid-area:1/1;transform-origin:50% 100%}
 .sw-card{position:absolute;inset:0;background:var(--card,#fff);border:1px solid var(--line);border-radius:22px;padding:20px;display:grid;align-content:start;gap:14px;
   box-shadow:0 10px 30px rgba(19,33,58,.12);transform:translateY(calc(var(--i)*10px)) scale(calc(1 - var(--i)*.04));transition:transform .25s,opacity .25s;user-select:none;overflow:hidden}
 .sw-card.top{cursor:grab}.sw-card.drag{transition:none;cursor:grabbing}
-.sw-stamp{position:absolute;top:84px;font:800 1.1rem/1 var(--display,inherit);letter-spacing:.08em;padding:6px 12px;border:3px solid;border-radius:10px;opacity:0}
+.sw-stamp{position:absolute;z-index:3;top:74px;font:800 1.3rem/1 var(--display,inherit);letter-spacing:.08em;padding:7px 12px;border:3px solid;border-radius:10px;background:#fff;opacity:0}
 .sw-stamp.yes{left:18px;color:#1E8E5A;transform:rotate(-12deg);opacity:var(--yes,0)}
 .sw-stamp.no{right:18px;color:#C0392B;transform:rotate(12deg);opacity:var(--no,0)}
 .sw-who{display:flex;gap:10px;align-items:center}.sw-who>span:not(.sw-av){display:grid}.sw-who small{color:var(--muted)}
 .sw-av{flex:none;display:block}.sw-av .pav{width:40px;height:40px}
-.sw-trip{display:grid;gap:6px}
-.sw-city{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sw-city b{font:900 2.6rem/1 var(--display,inherit)}.sw-city span{font-weight:700;color:var(--muted)}
-.sw-trip.small .sw-city b{font-size:1.6rem}
-.sw-trip.give{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#1E8E5A 8%,transparent)}
-.sw-when{font-weight:700}.sw-kind{color:var(--muted);font-size:.875rem}
-.sw-legs{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:4px;font:600 .8125rem/1.3 ui-monospace,Menlo,monospace}
-.sw-note{margin:4px 0 0;font-size:.875rem}.sw-note b{display:block;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .sw-btns{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sw-btns .hint{text-align:center;font-size:.8125rem}
 .sw-b{width:64px;height:64px;border-radius:50%;border:0;font-size:1.6rem;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(19,33,58,.18)}
@@ -751,16 +745,14 @@ html.simple .tabbar .in{max-width:460px}
 #profSettings>*{min-width:0}
 #profNameForm{display:flex;gap:8px;flex-wrap:nowrap}#profNameForm input{flex:1 1 auto;min-width:0;width:auto}
 #profPhoto{display:flex;gap:8px;flex-wrap:wrap}
-.sw-tag{margin:0;font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .sw-hist{display:grid;gap:10px;max-height:62vh;overflow:auto}
 .sw-hrow{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.sw-hrow p{margin:0}
 .sw-hhead{display:flex;justify-content:space-between;align-items:center}.sw-hhead small{color:var(--muted)}
 .sw-pill{font-size:.75rem;font-weight:800;padding:3px 10px;border-radius:999px}
 .sw-pill.ok{background:#E3F4EA;color:#1E8E5A}.sw-pill.no{background:#FBE7E5;color:#C0392B}.sw-pill.wait{background:color-mix(in srgb,var(--line) 60%,transparent);color:var(--muted)}
-.sw-for{font-weight:700;font-size:.875rem;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--line) 50%,transparent)}.sw-for small{font-weight:400;font-size:.8125rem}
-.sw-card[data-swreq]{gap:8px;padding:18px 20px}
+.sw-for{margin-top:4px;font-size:.875rem;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.16)}.sw-for small{font-size:.8125rem}
 .sw-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;margin:0 -2px}
-.sw-card.sw-mini{position:relative;inset:auto;transform:none;flex:0 0 min(82%,300px);scroll-snap-align:start;padding:16px;gap:10px}
+.sw-card.sw-mini{position:relative;inset:auto;transform:none;flex:0 0 min(82%,300px);scroll-snap-align:start;min-height:330px}
 .sw-h3{margin:0 0 8px;font-size:1.05rem}
 .sw-list li{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .sw-st{font-size:.75rem;font-weight:800}.sw-st.pending{color:var(--muted)}.sw-st.declined{color:#C0392B}
@@ -770,7 +762,7 @@ html.simple .tabbar .in{max-width:460px}
 .sw-match>span:not(.sw-av){display:grid;min-width:0}.sw-match small{color:var(--muted)}.sw-last{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sw-pick .sheet,.sw-chat .sheet{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:1001;max-height:85vh}
 .sw-pop .sheet{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:1001;max-height:92vh;overflow:visible}
-.sw-pop .sw-stack{height:360px}
+.sw-pop .sw-stack{min-height:min(400px,52vh)}.sw-pop .sw-btns{padding-top:10px}
 .sw-pop .backdrop{position:fixed;inset:0;z-index:1000;background:rgba(10,18,32,.55)}
 .sw-pick .backdrop,.sw-chat .backdrop{position:fixed;inset:0;z-index:1000;background:rgba(10,18,32,.45)}
 .sw-opts{display:grid;gap:8px}
@@ -789,9 +781,32 @@ html.simple .tabbar .in{max-width:460px}
 #swapOffer{flex:none}
 #tab-swap .sw-tabs{justify-self:stretch}
 #tab-swap .sw-body{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
-#tab-swap .sw-stack{display:grid;grid-template-columns:minmax(0,1fr);height:auto;min-height:clamp(250px,calc(100dvh - 388px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),420px);touch-action:pan-y}
-#tab-swap .sw-stack .sw-card{position:relative;inset:auto;grid-area:1/1;transform-origin:50% 100%}
-#tab-swap .sw-btns{padding-top:10px}
+#tab-swap .sw-stack{min-height:clamp(266px,calc(100dvh - 378px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),560px)}
+/* ---- v10.3 a trip as a photo card ---- */
+.sw-card:has(.sw-pics){padding:0;gap:0;border:0;align-content:stretch;grid-template-rows:auto 1fr;color:#fff;background:#14213A;cursor:pointer}
+.sw-pics{position:absolute;inset:0;background:radial-gradient(90% 70% at 85% 8%,rgba(226,88,159,.55),transparent 70%),linear-gradient(160deg,#2F5088,#14213A 75%)}
+.sw-pics img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s var(--ease);pointer-events:none}
+.sw-pics img.in{opacity:1}.sw-pics img.now{transition:none}
+.sw-head{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px 34px;background:linear-gradient(180deg,rgba(8,18,34,.6),transparent)}
+.sw-bars{flex:0 0 100%;display:flex;gap:4px;height:3px}.sw-bars i{flex:1;border-radius:2px;background:rgba(255,255,255,.42)}.sw-bars i.on{background:#fff}
+.sw-tag{margin:0;font-size:.8125rem;font-weight:700;color:#fff;background:rgba(8,18,34,.55);border-radius:999px;padding:4px 11px}
+.sw-credit{font-size:.6875rem;color:#fff;text-decoration:none;text-shadow:0 1px 3px rgba(8,18,34,.9);padding:6px 2px}
+.sw-info{position:relative;z-index:1;align-self:end;display:grid;gap:7px;margin-top:-34px;padding:54px 18px 20px;background:linear-gradient(180deg,transparent,rgba(8,18,34,.62) 64px,rgba(8,18,34,.92));text-shadow:0 1px 6px rgba(8,18,34,.55)}
+.sw-spot{margin:0;font-size:.8125rem;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw-spot::before{content:"";display:inline-block;width:.8em;height:1em;margin-right:5px;vertical-align:-.12em;background:currentColor;-webkit-mask:var(--pin) center/contain no-repeat;mask:var(--pin) center/contain no-repeat;--pin:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1.500a8 8 0 0 0-8 8c0 5.800 8 13 8 13s8-7.200 8-13a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'/%3E%3C/svg%3E")}
+.sw-city{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}.sw-city b{font:900 2.5rem/1 var(--display,inherit);letter-spacing:.01em}.sw-city span{font:800 1.5rem/1 var(--display,inherit);letter-spacing:.04em;color:var(--beacon,#F5B731)}.sw-city i{font-style:normal;font-size:1.4rem;line-height:1}
+.sw-when{font-weight:700}
+.sw-chips{display:flex;gap:6px;flex-wrap:wrap}.sw-chips span{font-size:.8125rem;font-weight:700;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.2)}
+.sw-legs{margin:0;padding:0;list-style:none;display:grid;gap:3px;font:600 .8125rem/1.3 ui-monospace,Menlo,monospace}
+.sw-note{margin:0;font-size:.875rem;line-height:1.4}.sw-note b{color:var(--beacon,#F5B731)}
+.sw-card:not(.open) .sw-note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.sw-note{position:relative}.sw-more{position:absolute;right:0;bottom:0;border:0;padding:0 0 0 34px;font:inherit;font-weight:700;color:#fff;text-decoration:underline;background:linear-gradient(90deg,transparent,#101A2C 26px);cursor:pointer}
+.sw-mini .sw-info{padding:56px 14px 14px;gap:6px}.sw-mini .sw-city b{font-size:1.9rem}.sw-mini .sw-city span{font-size:1.2rem}
+.sw-mini .btn{background:#fff;color:#14213A;margin-top:4px}.sw-mini .sw-legs{font-size:.75rem}.sw-card.sw-mini{box-shadow:none}
+/* only the card in front decides the height, so a long note further back never pushes ✕ and ✓ off the screen */
+.sw-stack .sw-card:not(.top){position:absolute;inset:0;grid-template-rows:auto minmax(0,1fr)}
+#tab-swap .sw-stack,#tab-swap .sw-btns{width:100%;max-width:520px;margin-inline:auto}
+@media (prefers-reduced-motion:reduce){.sw-pics img{transition:none}}
 /* nothing sits on top of ✕ and ✓: the chat bubble stays on the other tabs, and messages show at the top */
 body:has(#tab-swap:not([hidden])) .chat-root{display:none}
 body:has(#tab-swap:not([hidden])) .toast{bottom:auto;top:calc(84px + env(safe-area-inset-top,0px))}
@@ -1955,7 +1970,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v10.2</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v10.3</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -8078,7 +8093,7 @@ if(typeof DB!=="undefined"&&DB.cloud&&DB.data) setTimeout(()=>window.RosterCheck
 </script>
 <script src="together.js"></script>
 <script src="chat.js"></script>
-<script src="swipe.js?v=6"></script>
+<script src="swipe.js?v=7"></script>
 <script src="world.js?v=1"></script>
 <script src="fx3d.js"></script>
 <script>
