@@ -45,5 +45,10 @@ Run `roster-free-and-news.sql` once. It adds:
 - `airline_news` and `airline_news_state`: headlines cache. Deploy `airline-news.ts` as the Edge Function `airline-news` with JWT verification off. It refreshes from public aviation feeds at most every 3 hours and keeps headlines for 60 days. Only the title, source, date and link are stored.
 - Crew posts can use the category `News`; `crew_feed_view('news')` lists them.
 
+## Crew rank (`backend/crew-rank.sql`, migration `crew_rank`)
+- `crew_profiles.rank`: F1, F2, CS or CSD, chosen once by every crew member (after the crew name) and changed in the profile settings. The app holds the list of ranks; the database only checks the format.
+- `crew_my_rank()` and `crew_set_rank(rank)`: my rank. It isn't returned with anyone's profile.
+- `swap_deck` returns only trips from crew with my rank, `swap_swipe` refuses a request across ranks, and `swap_offer_add` asks for a rank first.
+
 ## Real flight times (`backend/flight-times.sql`)
 Run `flight-times.sql` once, then redeploy `flight-lookup`. It adds `flight_times` (scheduled local departure/arrival, UTC offsets, block minutes per flight number; RLS on, no policies). `flight-lookup` fills it when called with `times: true`, and the app uses it to replace guessed report/release times on rosters that only show flight numbers.

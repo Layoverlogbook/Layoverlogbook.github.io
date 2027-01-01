@@ -1,5 +1,5 @@
 /* SwapSwipe: trip swaps with a swipe, on their own tab (#tab-swap in app.html).
-   Crew offer trips from their roster (the swap sheet). Other crew of the same airline swipe through them:
+   Crew offer trips from their roster (the swap sheet). Other crew of the same airline and rank swipe through them:
    right = ask for the trip, left = skip. What they give in exchange is the flight on their own roster on the same dates.
    The owner gets the request and accepts or declines it. Accepted = a match, with a private chat for the two.
    Data and access rules live in the database (swap_offers, swap_requests, swap_messages and the swap_* functions). */
@@ -77,7 +77,7 @@ function frame(body){
 function swipeBody(){
   const d=S.deck||[];
   if(!d.length) return `<div class="card sw-empty"><h2>No trips to swipe right now</h2>
-    <p class="hint">When other ${esc(myAirline()[1])} crew offer trips, they show up here as cards to swipe.${(S.mine||[]).length?" Your own trips look like this to them:":" Tap Offer my trips so they can find yours."}</p>
+    <p class="hint">When other ${esc(myAirline()[1])} ${esc(Crew.rank)} crew offer trips, they show up here as cards to swipe.${(S.mine||[]).length?" Your own trips look like this to them:":" Tap Offer my trips so they can find yours."}</p>
     ${(S.mine||[]).length?mineRow():""}</div>`;
   const cards=d.slice(0,3).map((o,i)=>`<article class="sw-card${i===0?" top":""}" data-swcard="${o.id}" style="--i:${i}">
       ${tripHTML(o,{tag:o.base?esc(o.base)+" base":"Trip to swap"})}
@@ -85,7 +85,7 @@ function swipeBody(){
     </article>`).reverse().join("");
   return `<div class="sw-stack">${cards}</div>
     <div class="sw-btns"><button type="button" class="sw-b no" data-swdo="left" aria-label="Skip this trip">✕</button>
-      <span class="hint"><b>${d.length} ${esc(myAirline()[1])} ${d.length===1?"trip":"trips"}</b><br>Swipe right if you want it</span>
+      <span class="hint"><b>${d.length} ${esc(myAirline()[1])} ${esc(Crew.rank)} ${d.length===1?"trip":"trips"}</b><br>Swipe right if you want it</span>
       <button type="button" class="sw-b yes" data-swdo="right" aria-label="Ask for this trip">✓</button></div>`;
 }
 
@@ -139,23 +139,24 @@ async function render(fresh){
 const pics=el=>{ try{ if(typeof loadImgs==="function") loadImgs(el); }catch(e){} };
 const redraw=()=>{ if(shown()) render(); };
 
-/* ---- opening the tab: an account, an invite code and a crew name are needed first, like in the Lounge ---- */
-const ready=()=>!!DB.cloud&&Crew.member===true&&!!Crew.me;
+/* ---- opening the tab: an account, an invite code, a crew name and a rank are needed first, like in the Lounge ---- */
+const ready=()=>!!DB.cloud&&Crew.member===true&&!!Crew.me&&!!Crew.rank;
 function step(s){
-  el("swapGuest").hidden=s!=="guest"; el("crewJoinCard").hidden=s!=="join"; el("crewNameCard").hidden=s!=="name";
+  el("swapGuest").hidden=s!=="guest"; el("crewJoinCard").hidden=s!=="join"; el("crewNameCard").hidden=s!=="name"; el("crewRankCard").hidden=s!=="rank";
   el("swapOffer").hidden=s!=="go"; if(s!=="go") el("swapBox").innerHTML="";
 }
 async function openTab(){
   if(typeof LayoverChat!=="undefined"&&!el("chatPanel").hidden) LayoverChat.close();
   if(!DB.cloud) return step("guest");
-  if(Crew.member===null){   /* opened before the Lounge, so the app doesn't know yet who this is */
+  if(Crew.member===null||Crew.rank===undefined){   /* opened before the Lounge, so the app doesn't know yet who this is */
     step("wait"); el("swapBox").innerHTML=`<div class="card"><p class="hint">Loading trips…</p></div>`;
-    try{ crewMe(await rpc("crew_feed",{p_dest:destKey(),p_before:null})); }
+    try{ crewMe((await Promise.all([rpc("crew_feed",{p_dest:destKey(),p_before:null}),loadRank()]))[0]); }
     catch(e){ if(shown()) el("swapBox").innerHTML=oops(e); return; }
     if(!shown()) return;
   }
   if(!Crew.member) return step("join");
   if(!Crew.me) return step("name");
+  if(!Crew.rank) return step("rank");
   step("go"); render(true);
 }
 
@@ -239,7 +240,7 @@ function askFor(o){
       <p class="hint">${say}</p>
       <div class="sw-opts">${n===1?`<div class="swap-opt">${mineText(mine[0])}</div>`:mine.map((m,i)=>`<button type="button" class="swap-opt" data-swgo="${i}">${mineText(m)}</button>`).join("")}
       ${known?"":opt("roster","📅","Add my roster",["Upload the screenshots, then ask again"])}${n?"":opt("ask","💬","No trip, just ask",["Talk about the exchange after you match"])}</div>
-      ${mine.every(upAs)?"":`<p class="hint">${n>1?"The one you give":"Your flight"} also goes on SwapSwipe, so other crew can ask for it. You can remove it under Requests.</p>`}
+      ${mine.every(upAs)?"":`<p class="hint">${n>1?"The one you give":"Your flight"} also goes on SwapSwipe, so other ${esc(Crew.rank)} crew can ask for it. You can remove it under Requests.</p>`}
       ${n===1?`<button class="btn" type="button" data-swgo="0">${same?"Ask anyway":"Send request"}</button>`:""}
       <button class="btn ghost" type="button" data-swgo="">Cancel</button></div><div class="backdrop"></div>`;
     document.body.appendChild(w);
@@ -373,6 +374,7 @@ document.addEventListener("click",e=>{
   const rm=e.target.closest("#profSwaps [data-swremove]"); if(rm) setTimeout(()=>mine(el("profSwaps")),600);
 });
 window.SwapSwipe={open:openTab,badge,mine,
+  ranked(){ S.deck=null; },   /* the rank changed: other crew's trips are loaded again */
   /* called after trips were offered from the swap sheet */
   offered(){ S.mine=null; S.view="requests"; }};
 })();
