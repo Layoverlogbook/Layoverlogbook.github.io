@@ -187,7 +187,7 @@ window.LAYOVER_WEB=true;
       }
       case "/api/weather":{
         const c=coord(q); if(!c) return json({},400);
-        return first([`https://api.open-meteo.com/v1/forecast?latitude=${c[0].toFixed(4)}&longitude=${c[1].toFixed(4)}&timezone=auto&current=temperature_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1`]);
+        return first([`https://api.open-meteo.com/v1/forecast?latitude=${c[0].toFixed(4)}&longitude=${c[1].toFixed(4)}&timezone=auto&current=temperature_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=16`]);
       }
       case "/api/places":{
         const c=coord(q), cat=q.get("cat"), sel=CATS[cat]; if(!c||!sel) return json({},400);
@@ -245,8 +245,8 @@ window.LAYOVER_WEB=true;
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <script src="globe3d.js" defer></script>
-<script src="postcards.js"></script>
-<link rel="preconnect" href="https://upload.wikimedia.org" crossorigin>
+<script src="postcards.js?v=2"></script>
+<link rel="preconnect" href="https://upload.wikimedia.org">
 <link rel="dns-prefetch" href="https://tile.openstreetmap.org">
 <link rel="dns-prefetch" href="https://overpass-api.de">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -474,9 +474,6 @@ details.more summary::before{flex-shrink:0;margin:0 2px 0 3px}
 .status.ok{color:var(--good)}
 .pass .status{color:#f4b26b}
 .pass .status.ok{color:#5cc489}
-.wxline{display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap;background:var(--board-2);border-radius:10px;padding:8px 12px;font-size:.875rem}
-.wxline b{font-family:var(--mono);font-weight:500}
-.wxline span{color:var(--board-muted)}
 
 /* planner */
 .timeline{display:flex;height:28px;gap:2px;border-radius:8px;overflow:hidden;font-family:var(--mono);font-size:.75rem}
@@ -642,7 +639,7 @@ a.btn{text-decoration:none}
 .tabbar .in{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 /* simple version: only Roster, Lounge and SwapSwipe; the rest is on hold */
 html.simple .tabbar [data-tab="explore"],html.simple .tabbar [data-tab="news"],html.simple .tabbar [data-tab="rest"],html.simple .tabbar [data-tab="pro"],html.simple .tabbar [data-tab="notebook"]{display:none!important}
-html.simple #tab-today>.pass,html.simple #postcard,html.simple #tgPanel,html.simple #layCard,html.simple #tab-today>.card:not(#myRoster),html.simple [data-pro-go]{display:none!important}
+html.simple .pass .bodyline,html.simple #tgPanel,html.simple #layCard,html.simple #tab-today>.card:not(#myRoster):not(#world),html.simple [data-pro-go]{display:none!important}
 html.simple #tab-notebook .pagehead .seg,html.simple #tab-notebook [data-panel="journal"],html.simple #tab-notebook [data-panel="notes"],html.simple #tab-notebook>.card:not(#homeCard):not(#dataCard){display:none!important}
 html.simple .tabbar .in{max-width:460px}
 .tabbar button{padding:6px 1px 8px;font-size:.625rem}
@@ -1384,8 +1381,6 @@ h2{font-weight:800;font-size:1.65rem;line-height:1;letter-spacing:.005em}
 .times .t{font-family:var(--display);font-weight:700;font-size:1.9rem;letter-spacing:.03em}
 .pass .status{color:var(--beacon)}
 .pass .status.ok{color:#7FE0A9}
-.wxline{border-radius:999px;padding:8px 14px}
-.wxline b{font-family:var(--display);font-weight:700;font-size:1.05rem}
 
 /* planner + charts */
 .timeline{border-radius:999px;font-weight:700}
@@ -1519,27 +1514,78 @@ main .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 :root[data-theme="dark"] .card{box-shadow:0 18px 36px -26px rgba(0,0,0,.8)}
 
 /* ---- v5.2 postcards ---- */
-.postcard{margin:0;position:relative;border-radius:26px;overflow:hidden;aspect-ratio:16/11;background:var(--board);
-  box-shadow:0 26px 44px -28px rgba(19,35,63,.75);border:6px solid var(--surface);outline:1px solid var(--line);opacity:0;transform:translateY(8px) rotate(-.6deg);transition:opacity .5s var(--ease),transform .5s var(--ease)}
-.postcard.in{opacity:1;transform:rotate(-.6deg)}
-.postcard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.postcard::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,18,34,0) 45%,rgba(8,18,34,.82) 100%);pointer-events:none}
-.postcard figcaption{position:absolute;left:18px;right:96px;bottom:16px;z-index:1;color:#fff;display:grid;gap:2px}
+.pc-box{position:relative;min-width:0;margin:0 -16px}
+.pc-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;padding:2px 16px 26px;margin-bottom:-12px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.pc-rail::-webkit-scrollbar{display:none}
+.pc-slide{margin:0;flex:0 0 88%;position:relative;scroll-snap-align:start;border-radius:24px;overflow:hidden;aspect-ratio:16/11;background:var(--board);box-shadow:0 18px 30px -22px rgba(19,35,63,.75);border:5px solid var(--surface)}
+.pc-rail.one .pc-slide{flex-basis:100%}
+.pc-slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s var(--ease)}
+.pc-slide.in img{opacity:1}
+.pc-slide::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,18,34,0) 45%,rgba(8,18,34,.85) 100%);pointer-events:none}
+.pc-slide figcaption{position:absolute;left:16px;right:16px;bottom:30px;z-index:1;color:#fff;display:grid;gap:2px}
+.pc-slide.first figcaption{right:88px}
+.pc-count{position:absolute;top:16px;left:32px;z-index:2;background:rgba(8,18,34,.6);color:#fff;font-size:.75rem;font-weight:700;border-radius:999px;padding:3px 9px;font-variant-numeric:tabular-nums;pointer-events:none}
 .pc-from{font-size:.875rem;font-weight:700;color:var(--beacon)}
-.pc-what{font-family:var(--display);font-weight:800;font-size:2.1rem;line-height:.95;text-wrap:balance;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.pc-what{font-size:1rem;font-weight:700;line-height:1.25;text-wrap:balance;text-shadow:0 1px 8px rgba(0,0,0,.5);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.pc-slide.first .pc-what{font-family:var(--display);font-weight:800;font-size:2rem;line-height:1}
 .pc-stamp{position:absolute;top:14px;right:14px;z-index:1;width:70px;height:82px;background:#F7FAFB;padding:5px;border-radius:3px;transform:rotate(4deg);box-shadow:0 4px 12px rgba(0,0,0,.3)}
 .pc-stamp::after{content:"";position:absolute;left:-22px;bottom:-14px;width:52px;height:52px;border-radius:50%;border:2px solid rgba(247,250,251,.85);background:repeating-linear-gradient(0deg,transparent 0 7px,rgba(247,250,251,.7) 7px 9px);-webkit-mask:radial-gradient(circle,#000 60%,transparent 62%);mask:radial-gradient(circle,#000 60%,transparent 62%);opacity:.8}
 .pc-stamp b{display:grid;place-items:center;height:100%;border:2px solid #B0136E;color:#13233F;font-family:var(--display);font-weight:800;font-size:1.5rem;letter-spacing:.04em;
   background:repeating-linear-gradient(135deg,#FCE4EF 0 6px,#F7FAFB 6px 12px)}
-.pc-credit{position:absolute;right:14px;bottom:12px;z-index:1;color:rgba(255,255,255,.8);font-size:.72rem;text-decoration:none}
+.pc-credit{position:absolute;left:8px;bottom:2px;z-index:2;color:rgba(255,255,255,.85);font-size:.72rem;text-decoration:none;padding:6px 8px}
 .pc-credit:hover{text-decoration:underline}
 .list li.withpic{grid-template-columns:56px 1fr auto;column-gap:14px}
 .list li.withpic .m{grid-column:2/-1}
 .trpic{grid-row:span 2;align-self:start;width:56px;height:56px;border-radius:14px;background:var(--board) center/cover no-repeat;color:var(--beacon);
   display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:1.1rem;overflow:hidden;transition:color .3s}
 .trpic.in{color:transparent}
-@media (max-width:380px){.pc-what{font-size:1.75rem}.pc-stamp{width:58px;height:68px}.postcard figcaption{right:80px}}
-@media (prefers-reduced-motion:reduce){.postcard,.postcard.in{transition:none;transform:none}}
+@media (max-width:380px){.pc-slide.first .pc-what{font-size:1.7rem}.pc-stamp{width:58px;height:68px}}
+@media (prefers-reduced-motion:reduce){.pc-slide img,.w-card img{transition:none}}
+
+/* ---- v10.1 Where next, and around the world ---- */
+#tab-today.noroster #myRoster{order:-1}
+.nx-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:18px;position:relative;z-index:1}
+.nx-head h2{margin:0;font-family:var(--display);font-weight:800;font-size:1.5rem;line-height:1.1;letter-spacing:.02em;color:#fff}
+.nx-head span{font-weight:700;font-size:.875rem;color:var(--board);background:var(--beacon);border-radius:999px;padding:3px 11px;white-space:nowrap}.nx-head span:empty{display:none}
+:root.has-globe .nx-head{position:absolute;inset:0 0 auto;padding:16px 20px 28px;background:linear-gradient(180deg,color-mix(in srgb,var(--board) 88%,transparent),transparent);border-radius:26px 26px 0 0;pointer-events:none}
+:root:not(.has-globe) .nx-head + .pass-globe{height:0;margin:0 -20px -16px}
+.pass-globe{-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.pass .flight{text-align:center;display:grid;gap:2px}
+.pass .flight b{color:#fff;font-size:.9375rem;letter-spacing:.02em;overflow-wrap:anywhere}.pass .flight small{color:var(--board-muted);font-size:.8125rem}
+.pass .flight b:empty,.pass .flight small:empty{display:none}
+#nxDay span{display:block}
+@media (max-width:340px){#nextCard .route{gap:8px}}
+.nx-note{margin:0;color:var(--board-muted);font-size:.9375rem}.nx-note .linkbtn{color:var(--beacon)}
+.nx-facts{display:grid;gap:12px;min-width:0}
+.nx-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.nx-two>div:not([hidden]){display:grid;gap:2px;align-content:start;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px 12px;min-width:0}
+.nx-two .lbl{font-size:.75rem;color:var(--board-muted);font-weight:500}
+.nx-two .t{font-family:var(--display);font-weight:700;font-size:1.9rem;line-height:1.2;letter-spacing:.03em;color:var(--beacon)}
+.nx-two small{font-size:.8125rem;line-height:1.4;color:var(--board-muted)}.nx-two small em{display:block;font-style:normal;color:var(--board-ink)}
+.nx-facts dl{margin:0;display:grid}
+.nx-facts dl>div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--board-line);font-size:.9375rem}
+.nx-facts dt{color:var(--board-muted);flex:none}.nx-facts dd{margin:0;text-align:right;font-weight:600;min-width:0}
+.world{overflow:hidden}html.simple .world{margin-bottom:56px}   /* the last pictures can scroll clear of the chat button */
+.world>.hint{margin:-8px 0 0}
+.w-play{flex:none;align-self:center;width:44px;height:44px;margin:-8px -8px -8px 0;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:50%;display:grid;place-items:center}
+.w-play::before{content:"";width:12px;height:14px;border:solid currentColor;border-width:0 4px}
+.w-play.paused::before{width:0;height:0;border-width:8px 0 8px 13px;border-color:transparent transparent transparent currentColor;margin-left:3px}
+.w-rail{display:flex;gap:10px;min-height:196px;box-sizing:border-box;overflow-x:auto;margin:0 -20px -4px;padding:2px 20px 4px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.w-rail::-webkit-scrollbar{display:none}.w-rail[hidden]{display:none}
+/* with a mouse there is nothing to swipe with: show the scroll bars */
+@media (hover:hover) and (pointer:fine){.pc-rail,.w-rail{scrollbar-width:thin}.pc-rail::-webkit-scrollbar,.w-rail::-webkit-scrollbar{display:block;height:8px}.pc-rail::-webkit-scrollbar-thumb,.w-rail::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 45%,transparent);border-radius:8px}}
+.w-card{flex:0 0 150px;height:190px;position:relative;border:0;padding:0;border-radius:18px;overflow:hidden;background:linear-gradient(160deg,#27406B,#13233F);color:#fff;cursor:pointer;text-align:left;font:inherit;-webkit-tap-highlight-color:transparent}
+.w-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s var(--ease)}.w-card.in img{opacity:1}
+.w-card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,18,34,0) 40%,rgba(8,18,34,.88) 100%)}
+.w-card:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.w-cap{position:absolute;left:12px;right:10px;bottom:11px;z-index:1;display:grid;gap:1px}
+.w-cap b{font-size:.9375rem;line-height:1.2;overflow-wrap:anywhere}.w-cap small{font-size:.75rem;line-height:1.3;color:rgba(255,255,255,.86);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#worldSheet .sheet{gap:14px;outline:none}
+#worldSheet .sw-chathead b{font-size:1.125rem}
+#worldSheet .pc-box{margin:0 -20px}#worldSheet .pc-rail{padding:2px 20px 6px;margin-bottom:0;scroll-padding:0 20px}#worldSheet .pc-count{left:36px}
+#worldSheet .nx-facts{--board-muted:var(--muted);--board-line:var(--line);--board-ink:var(--ink)}
+#worldSheet .nx-two>div:not([hidden]){background:var(--sub);border-color:transparent}
+#worldSheet .nx-two .t{color:var(--ink)}
 
 /* ---- v6.0: depth. Aurora sky, 3D tilt, split-flap board, Off together ---- */
 :root{--c-off:#13A36B;--c-part:#E3A21A;--c-duty:#2E4E86;--c-away:#8A4FD8;--c-sby:#7B879A;--c-leave:#0FA3B1;--depth:0 1px 0 rgba(255,255,255,.7) inset,0 2px 0 color-mix(in srgb,var(--line) 80%,transparent),0 22px 40px -28px rgba(19,35,63,.6)}
@@ -1913,7 +1959,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v10.0</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v10.1</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -2018,34 +2064,30 @@ body.touring .chat-root{display:none}
     <span id="installText">Add to home screen: Share → Add (iPhone) · ⋮ → Install (Android)</span>
     <span class="row"><button class="btn" type="button" id="installBtn" hidden>Install</button><button class="btn ghost" type="button" id="installClose">Got it</button></span>
   </div>
-  <div class="pass">
+  <div class="pass" id="nextCard">
+    <div class="nx-head"><h2 id="nxTitle">Where next</h2><span id="nxIn"></span></div>
     <canvas class="pass-globe" id="passGlobe" aria-label="Globe showing your route from home to this layover. Drag to turn it." role="img"></canvas>
     <div class="route">
       <button class="leg homeleg" type="button" id="homeBtn" aria-label="Change your home base"><span class="code from hs">DOH</span><span class="ctry"><span class="hn">Doha</span>, change</span></button>
-      <div class="flight" aria-hidden="true">
-        <svg viewBox="0 0 200 18" preserveAspectRatio="none"><line x1="2" y1="9" x2="198" y2="9" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 5"/></svg>
+      <div class="flight">
+        <b id="nxFlight"></b>
+        <svg aria-hidden="true" viewBox="0 0 200 18" preserveAspectRatio="none"><line x1="2" y1="9" x2="198" y2="9" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 5"/></svg>
+        <small id="nxDay"></small>
       </div>
       <div class="leg right"><span class="code" id="hCode">LHR</span><span class="city" id="hName">London</span><span class="ctry" id="hCountry">United Kingdom</span></div>
     </div>
+    <p class="nx-note" id="nxNote" hidden></p>
     <div class="perf"></div>
     <div class="times">
       <div><span class="lbl">Local time</span><span class="t" id="hLocal">--:--</span></div>
-      <div><span class="lbl"><span class="hs">DOH</span> / body</span><span class="t" id="hBody">--:--</span></div>
+      <div><span class="lbl"><span class="hs">DOH</span> time</span><span class="t" id="hBody">--:--</span></div>
       <div><span class="lbl">Vs <span class="hs">DOH</span></span><span class="t" id="hDiff">–</span></div>
     </div>
     <div class="bodyline"><span id="bodyStatus"></span><p id="bodyAdvice"></p></div>
-    <div class="wxline" id="wxCard" hidden><span id="wx"></span><span id="wxTip"></span></div>
+    <div class="nx-facts" id="nxFacts"></div>
   </div>
 
-  <figure class="postcard" id="postcard" hidden>
-    <img alt="" decoding="async">
-    <figcaption>
-      <span class="pc-from"></span>
-      <b class="pc-what"></b>
-    </figcaption>
-    <span class="pc-stamp" aria-hidden="true"><b></b></span>
-    <a class="pc-credit" href="#" target="_blank" rel="noopener">Photo: Wikipedia</a>
-  </figure>
+  <div class="pc-box" id="postcard" hidden></div>
 
   <div class="card mr" id="myRoster">
     <div class="cardhead"><h2>My roster</h2><span class="hint" id="mrBase"></span></div>
@@ -2196,6 +2238,13 @@ body.touring .chat-root{display:none}
       <button class="tile" type="button" data-go="money"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg><b>Cash</b><span>ATM, exchange</span></button>
       <button class="tile" type="button" data-go="sight"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V10l7-5 7 5v10M9 20v-5h6v5"/></svg><b>Sights</b><span>Things to see</span></button>
     </div>
+  </div>
+  <div class="card world" id="world">
+    <div class="cardhead"><h2>Around the world</h2><button class="w-play" type="button" id="worldPlay"></button></div>
+    <p class="hint">A photo of every country and territory. Tap one for its weather, money and plugs.</p>
+    <div class="field"><input type="search" id="worldQ" placeholder="Find a country" aria-label="Find a country" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="lay-world-search" enterkeyhint="search"></div>
+    <div class="w-rail" id="worldRail" role="group" aria-label="Countries"></div>
+    <p class="hint" id="worldNone" hidden>No country by that name.</p>
   </div>
 </section>
 
@@ -2857,10 +2906,14 @@ const HERE = DESKTOP?"this computer":"this phone";
 /* Home base: where the crew member is based. Doha until they choose their own (see applyHome). */
 const Home={code:"DOH",name:"Doha",cc:"QA",tz:"Asia/Qatar",cur:"QAR",short:"DOH"};
 
-/* Built-in destinations: code|city|country|timezone|lat|lon. Any other place can be searched in the desktop app. */
-const DEST_DATA = `DOH|Doha|QA|Asia/Qatar|25.286|51.533;DXB|Dubai|AE|Asia/Dubai|25.205|55.271;LHR|London|GB|Europe/London|51.507|-0.128;MAN|Manchester|GB|Europe/London|53.481|-2.243;BHX|Birmingham|GB|Europe/London|52.486|-1.890;EDI|Edinburgh|GB|Europe/London|55.953|-3.189;DUB|Dublin|IE|Europe/Dublin|53.350|-6.260;CDG|Paris|FR|Europe/Paris|48.857|2.352;NCE|Nice|FR|Europe/Paris|43.710|7.262;FRA|Frankfurt|DE|Europe/Berlin|50.110|8.682;MUC|Munich|DE|Europe/Berlin|48.137|11.576;BER|Berlin|DE|Europe/Berlin|52.520|13.405;DUS|Düsseldorf|DE|Europe/Berlin|51.227|6.773;AMS|Amsterdam|NL|Europe/Amsterdam|52.370|4.895;BRU|Brussels|BE|Europe/Brussels|50.850|4.352;ZRH|Zurich|CH|Europe/Zurich|47.377|8.541;GVA|Geneva|CH|Europe/Zurich|46.204|6.143;VIE|Vienna|AT|Europe/Vienna|48.208|16.373;FCO|Rome|IT|Europe/Rome|41.903|12.496;MXP|Milan|IT|Europe/Rome|45.464|9.190;VCE|Venice|IT|Europe/Rome|45.441|12.316;MAD|Madrid|ES|Europe/Madrid|40.417|-3.704;BCN|Barcelona|ES|Europe/Madrid|41.385|2.173;LIS|Lisbon|PT|Europe/Lisbon|38.722|-9.139;ATH|Athens|GR|Europe/Athens|37.984|23.728;IST|Istanbul|TR|Europe/Istanbul|41.008|28.978;CPH|Copenhagen|DK|Europe/Copenhagen|55.676|12.568;OSL|Oslo|NO|Europe/Oslo|59.913|10.752;ARN|Stockholm|SE|Europe/Stockholm|59.329|18.069;HEL|Helsinki|FI|Europe/Helsinki|60.170|24.938;WAW|Warsaw|PL|Europe/Warsaw|52.230|21.012;PRG|Prague|CZ|Europe/Prague|50.075|14.438;BUD|Budapest|HU|Europe/Budapest|47.498|19.040;OTP|Bucharest|RO|Europe/Bucharest|44.427|26.103;SOF|Sofia|BG|Europe/Sofia|42.698|23.322;TBS|Tbilisi|GE|Asia/Tbilisi|41.716|44.783;GYD|Baku|AZ|Asia/Baku|40.409|49.867;EVN|Yerevan|AM|Asia/Yerevan|40.179|44.499;ALA|Almaty|KZ|Asia/Almaty|43.238|76.946;TAS|Tashkent|UZ|Asia/Tashkent|41.299|69.240;JFK|New York|US|America/New_York|40.713|-74.006;BOS|Boston|US|America/New_York|42.360|-71.059;IAD|Washington|US|America/New_York|38.907|-77.037;PHL|Philadelphia|US|America/New_York|39.953|-75.165;MIA|Miami|US|America/New_York|25.762|-80.192;ATL|Atlanta|US|America/New_York|33.749|-84.388;ORD|Chicago|US|America/Chicago|41.878|-87.630;DFW|Dallas|US|America/Chicago|32.777|-96.797;IAH|Houston|US|America/Chicago|29.760|-95.370;LAX|Los Angeles|US|America/Los_Angeles|34.052|-118.244;SFO|San Francisco|US|America/Los_Angeles|37.775|-122.419;SEA|Seattle|US|America/Los_Angeles|47.606|-122.332;YUL|Montreal|CA|America/Toronto|45.502|-73.567;YYZ|Toronto|CA|America/Toronto|43.653|-79.383;GRU|São Paulo|BR|America/Sao_Paulo|-23.551|-46.633;EZE|Buenos Aires|AR|America/Argentina/Buenos_Aires|-34.604|-58.382;BOG|Bogotá|CO|America/Bogota|4.711|-74.072;CAI|Cairo|EG|Africa/Cairo|30.044|31.236;CMN|Casablanca|MA|Africa/Casablanca|33.573|-7.589;RAK|Marrakech|MA|Africa/Casablanca|31.629|-7.981;TUN|Tunis|TN|Africa/Tunis|36.806|10.181;ALG|Algiers|DZ|Africa/Algiers|36.754|3.059;NBO|Nairobi|KE|Africa/Nairobi|-1.292|36.822;ADD|Addis Ababa|ET|Africa/Addis_Ababa|9.030|38.740;DAR|Dar es Salaam|TZ|Africa/Dar_es_Salaam|-6.792|39.208;ZNZ|Zanzibar|TZ|Africa/Dar_es_Salaam|-6.165|39.199;EBB|Entebbe|UG|Africa/Kampala|0.051|32.443;KGL|Kigali|RW|Africa/Kigali|-1.944|30.062;LOS|Lagos|NG|Africa/Lagos|6.524|3.379;ABV|Abuja|NG|Africa/Lagos|9.077|7.399;ACC|Accra|GH|Africa/Accra|5.604|-0.187;JNB|Johannesburg|ZA|Africa/Johannesburg|-26.204|28.047;CPT|Cape Town|ZA|Africa/Johannesburg|-33.925|18.424;DUR|Durban|ZA|Africa/Johannesburg|-29.858|31.022;MPM|Maputo|MZ|Africa/Maputo|-25.969|32.573;LUN|Lusaka|ZM|Africa/Lusaka|-15.388|28.322;HRE|Harare|ZW|Africa/Harare|-17.829|31.053;WDH|Windhoek|NA|Africa/Windhoek|-22.560|17.066;SEZ|Mahé|SC|Indian/Mahe|-4.620|55.455;MRU|Mauritius|MU|Indian/Mauritius|-20.161|57.501;RUH|Riyadh|SA|Asia/Riyadh|24.713|46.675;JED|Jeddah|SA|Asia/Riyadh|21.486|39.193;MED|Medina|SA|Asia/Riyadh|24.467|39.611;DMM|Dammam|SA|Asia/Riyadh|26.420|50.089;KWI|Kuwait City|KW|Asia/Kuwait|29.376|47.977;BAH|Bahrain|BH|Asia/Bahrain|26.228|50.586;MCT|Muscat|OM|Asia/Muscat|23.588|58.383;AMM|Amman|JO|Asia/Amman|31.954|35.911;BEY|Beirut|LB|Asia/Beirut|33.894|35.502;BGW|Baghdad|IQ|Asia/Baghdad|33.315|44.366;EBL|Erbil|IQ|Asia/Baghdad|36.191|44.009;IKA|Tehran|IR|Asia/Tehran|35.689|51.389;KHI|Karachi|PK|Asia/Karachi|24.861|67.010;LHE|Lahore|PK|Asia/Karachi|31.520|74.359;ISB|Islamabad|PK|Asia/Karachi|33.684|73.048;DEL|Delhi|IN|Asia/Kolkata|28.614|77.209;BOM|Mumbai|IN|Asia/Kolkata|19.076|72.878;BLR|Bengaluru|IN|Asia/Kolkata|12.972|77.595;MAA|Chennai|IN|Asia/Kolkata|13.083|80.271;HYD|Hyderabad|IN|Asia/Kolkata|17.385|78.487;COK|Kochi|IN|Asia/Kolkata|9.931|76.267;CCU|Kolkata|IN|Asia/Kolkata|22.573|88.364;CMB|Colombo|LK|Asia/Colombo|6.927|79.861;MLE|Malé|MV|Indian/Maldives|4.175|73.509;KTM|Kathmandu|NP|Asia/Kathmandu|27.717|85.324;DAC|Dhaka|BD|Asia/Dhaka|23.811|90.413;BKK|Bangkok|TH|Asia/Bangkok|13.756|100.502;HKT|Phuket|TH|Asia/Bangkok|7.880|98.392;KUL|Kuala Lumpur|MY|Asia/Kuala_Lumpur|3.139|101.687;SIN|Singapore|SG|Asia/Singapore|1.290|103.852;CGK|Jakarta|ID|Asia/Jakarta|-6.208|106.846;DPS|Bali|ID|Asia/Makassar|-8.650|115.216;MNL|Manila|PH|Asia/Manila|14.599|120.984;SGN|Ho Chi Minh City|VN|Asia/Ho_Chi_Minh|10.823|106.630;HAN|Hanoi|VN|Asia/Ho_Chi_Minh|21.028|105.854;PNH|Phnom Penh|KH|Asia/Phnom_Penh|11.556|104.928;HKG|Hong Kong|HK|Asia/Hong_Kong|22.319|114.169;PVG|Shanghai|CN|Asia/Shanghai|31.230|121.474;PEK|Beijing|CN|Asia/Shanghai|39.904|116.407;CAN|Guangzhou|CN|Asia/Shanghai|23.129|113.264;TPE|Taipei|TW|Asia/Taipei|25.033|121.565;ICN|Seoul|KR|Asia/Seoul|37.566|126.978;NRT|Tokyo|JP|Asia/Tokyo|35.681|139.767;KIX|Osaka|JP|Asia/Tokyo|34.694|135.502;SYD|Sydney|AU|Australia/Sydney|-33.869|151.209;MEL|Melbourne|AU|Australia/Melbourne|-37.814|144.963;BNE|Brisbane|AU|Australia/Brisbane|-27.470|153.026;PER|Perth|AU|Australia/Perth|-31.951|115.861;ADL|Adelaide|AU|Australia/Adelaide|-34.929|138.601;AKL|Auckland|NZ|Pacific/Auckland|-36.849|174.763;SVO|Moscow|RU|Europe/Moscow|55.756|37.617;LED|Saint Petersburg|RU|Europe/Moscow|59.939|30.316;KZN|Kazan|RU|Europe/Moscow|55.796|49.106;AER|Sochi|RU|Europe/Moscow|43.585|39.723;SVX|Yekaterinburg|RU|Asia/Yekaterinburg|56.838|60.597;OVB|Novosibirsk|RU|Asia/Novosibirsk|55.008|82.935;VVO|Vladivostok|RU|Asia/Vladivostok|43.116|131.882;MEX|Mexico City|MX|America/Mexico_City|19.433|-99.133;CUN|Cancún|MX|America/Cancun|21.161|-86.851;SCL|Santiago|CL|America/Santiago|-33.449|-70.669;LIM|Lima|PE|America/Lima|-12.046|-77.043;LCA|Larnaca|CY|Asia/Nicosia|34.917|33.633;ZAG|Zagreb|HR|Europe/Zagreb|45.815|15.982;KEF|Reykjavik|IS|Atlantic/Reykjavik|64.147|-21.942;BEG|Belgrade|RS|Europe/Belgrade|44.787|20.457`;
+/* Built-in destinations: code|city|country|timezone|lat|lon. At least one in every country; a few small ones have no airport code.
+   Any other place can be searched. New places go at the end: reading a roster prefers the ones that come first. */
+const DEST_DATA = `DOH|Doha|QA|Asia/Qatar|25.286|51.533;DXB|Dubai|AE|Asia/Dubai|25.205|55.271;LHR|London|GB|Europe/London|51.507|-0.128;MAN|Manchester|GB|Europe/London|53.481|-2.243;BHX|Birmingham|GB|Europe/London|52.486|-1.890;EDI|Edinburgh|GB|Europe/London|55.953|-3.189;DUB|Dublin|IE|Europe/Dublin|53.350|-6.260;CDG|Paris|FR|Europe/Paris|48.857|2.352;NCE|Nice|FR|Europe/Paris|43.710|7.262;FRA|Frankfurt|DE|Europe/Berlin|50.110|8.682;MUC|Munich|DE|Europe/Berlin|48.137|11.576;BER|Berlin|DE|Europe/Berlin|52.520|13.405;DUS|Düsseldorf|DE|Europe/Berlin|51.227|6.773;AMS|Amsterdam|NL|Europe/Amsterdam|52.370|4.895;BRU|Brussels|BE|Europe/Brussels|50.850|4.352;ZRH|Zurich|CH|Europe/Zurich|47.377|8.541;GVA|Geneva|CH|Europe/Zurich|46.204|6.143;VIE|Vienna|AT|Europe/Vienna|48.208|16.373;FCO|Rome|IT|Europe/Rome|41.903|12.496;MXP|Milan|IT|Europe/Rome|45.464|9.190;VCE|Venice|IT|Europe/Rome|45.441|12.316;MAD|Madrid|ES|Europe/Madrid|40.417|-3.704;BCN|Barcelona|ES|Europe/Madrid|41.385|2.173;LIS|Lisbon|PT|Europe/Lisbon|38.722|-9.139;ATH|Athens|GR|Europe/Athens|37.984|23.728;IST|Istanbul|TR|Europe/Istanbul|41.008|28.978;CPH|Copenhagen|DK|Europe/Copenhagen|55.676|12.568;OSL|Oslo|NO|Europe/Oslo|59.913|10.752;ARN|Stockholm|SE|Europe/Stockholm|59.329|18.069;HEL|Helsinki|FI|Europe/Helsinki|60.170|24.938;WAW|Warsaw|PL|Europe/Warsaw|52.230|21.012;PRG|Prague|CZ|Europe/Prague|50.075|14.438;BUD|Budapest|HU|Europe/Budapest|47.498|19.040;OTP|Bucharest|RO|Europe/Bucharest|44.427|26.103;SOF|Sofia|BG|Europe/Sofia|42.698|23.322;TBS|Tbilisi|GE|Asia/Tbilisi|41.716|44.783;GYD|Baku|AZ|Asia/Baku|40.409|49.867;EVN|Yerevan|AM|Asia/Yerevan|40.179|44.499;ALA|Almaty|KZ|Asia/Almaty|43.238|76.946;TAS|Tashkent|UZ|Asia/Tashkent|41.299|69.240;JFK|New York|US|America/New_York|40.713|-74.006;BOS|Boston|US|America/New_York|42.360|-71.059;IAD|Washington|US|America/New_York|38.907|-77.037;PHL|Philadelphia|US|America/New_York|39.953|-75.165;MIA|Miami|US|America/New_York|25.762|-80.192;ATL|Atlanta|US|America/New_York|33.749|-84.388;ORD|Chicago|US|America/Chicago|41.878|-87.630;DFW|Dallas|US|America/Chicago|32.777|-96.797;IAH|Houston|US|America/Chicago|29.760|-95.370;LAX|Los Angeles|US|America/Los_Angeles|34.052|-118.244;SFO|San Francisco|US|America/Los_Angeles|37.775|-122.419;SEA|Seattle|US|America/Los_Angeles|47.606|-122.332;YUL|Montreal|CA|America/Toronto|45.502|-73.567;YYZ|Toronto|CA|America/Toronto|43.653|-79.383;GRU|São Paulo|BR|America/Sao_Paulo|-23.551|-46.633;EZE|Buenos Aires|AR|America/Argentina/Buenos_Aires|-34.604|-58.382;BOG|Bogotá|CO|America/Bogota|4.711|-74.072;CAI|Cairo|EG|Africa/Cairo|30.044|31.236;CMN|Casablanca|MA|Africa/Casablanca|33.573|-7.589;RAK|Marrakech|MA|Africa/Casablanca|31.629|-7.981;TUN|Tunis|TN|Africa/Tunis|36.806|10.181;ALG|Algiers|DZ|Africa/Algiers|36.754|3.059;NBO|Nairobi|KE|Africa/Nairobi|-1.292|36.822;ADD|Addis Ababa|ET|Africa/Addis_Ababa|9.030|38.740;DAR|Dar es Salaam|TZ|Africa/Dar_es_Salaam|-6.792|39.208;ZNZ|Zanzibar|TZ|Africa/Dar_es_Salaam|-6.165|39.199;EBB|Entebbe|UG|Africa/Kampala|0.051|32.443;KGL|Kigali|RW|Africa/Kigali|-1.944|30.062;LOS|Lagos|NG|Africa/Lagos|6.524|3.379;ABV|Abuja|NG|Africa/Lagos|9.077|7.399;ACC|Accra|GH|Africa/Accra|5.604|-0.187;JNB|Johannesburg|ZA|Africa/Johannesburg|-26.204|28.047;CPT|Cape Town|ZA|Africa/Johannesburg|-33.925|18.424;DUR|Durban|ZA|Africa/Johannesburg|-29.858|31.022;MPM|Maputo|MZ|Africa/Maputo|-25.969|32.573;LUN|Lusaka|ZM|Africa/Lusaka|-15.388|28.322;HRE|Harare|ZW|Africa/Harare|-17.829|31.053;WDH|Windhoek|NA|Africa/Windhoek|-22.560|17.066;SEZ|Mahé|SC|Indian/Mahe|-4.620|55.455;MRU|Mauritius|MU|Indian/Mauritius|-20.161|57.501;RUH|Riyadh|SA|Asia/Riyadh|24.713|46.675;JED|Jeddah|SA|Asia/Riyadh|21.486|39.193;MED|Medina|SA|Asia/Riyadh|24.467|39.611;DMM|Dammam|SA|Asia/Riyadh|26.420|50.089;KWI|Kuwait City|KW|Asia/Kuwait|29.376|47.977;BAH|Bahrain|BH|Asia/Bahrain|26.228|50.586;MCT|Muscat|OM|Asia/Muscat|23.588|58.383;AMM|Amman|JO|Asia/Amman|31.954|35.911;BEY|Beirut|LB|Asia/Beirut|33.894|35.502;BGW|Baghdad|IQ|Asia/Baghdad|33.315|44.366;EBL|Erbil|IQ|Asia/Baghdad|36.191|44.009;IKA|Tehran|IR|Asia/Tehran|35.689|51.389;KHI|Karachi|PK|Asia/Karachi|24.861|67.010;LHE|Lahore|PK|Asia/Karachi|31.520|74.359;ISB|Islamabad|PK|Asia/Karachi|33.684|73.048;DEL|Delhi|IN|Asia/Kolkata|28.614|77.209;BOM|Mumbai|IN|Asia/Kolkata|19.076|72.878;BLR|Bengaluru|IN|Asia/Kolkata|12.972|77.595;MAA|Chennai|IN|Asia/Kolkata|13.083|80.271;HYD|Hyderabad|IN|Asia/Kolkata|17.385|78.487;COK|Kochi|IN|Asia/Kolkata|9.931|76.267;CCU|Kolkata|IN|Asia/Kolkata|22.573|88.364;CMB|Colombo|LK|Asia/Colombo|6.927|79.861;MLE|Malé|MV|Indian/Maldives|4.175|73.509;KTM|Kathmandu|NP|Asia/Kathmandu|27.717|85.324;DAC|Dhaka|BD|Asia/Dhaka|23.811|90.413;BKK|Bangkok|TH|Asia/Bangkok|13.756|100.502;HKT|Phuket|TH|Asia/Bangkok|7.880|98.392;KUL|Kuala Lumpur|MY|Asia/Kuala_Lumpur|3.139|101.687;SIN|Singapore|SG|Asia/Singapore|1.290|103.852;CGK|Jakarta|ID|Asia/Jakarta|-6.208|106.846;DPS|Bali|ID|Asia/Makassar|-8.650|115.216;MNL|Manila|PH|Asia/Manila|14.599|120.984;SGN|Ho Chi Minh City|VN|Asia/Ho_Chi_Minh|10.823|106.630;HAN|Hanoi|VN|Asia/Ho_Chi_Minh|21.028|105.854;PNH|Phnom Penh|KH|Asia/Phnom_Penh|11.556|104.928;HKG|Hong Kong|HK|Asia/Hong_Kong|22.319|114.169;PVG|Shanghai|CN|Asia/Shanghai|31.230|121.474;PEK|Beijing|CN|Asia/Shanghai|39.904|116.407;CAN|Guangzhou|CN|Asia/Shanghai|23.129|113.264;TPE|Taipei|TW|Asia/Taipei|25.033|121.565;ICN|Seoul|KR|Asia/Seoul|37.566|126.978;NRT|Tokyo|JP|Asia/Tokyo|35.681|139.767;KIX|Osaka|JP|Asia/Tokyo|34.694|135.502;SYD|Sydney|AU|Australia/Sydney|-33.869|151.209;MEL|Melbourne|AU|Australia/Melbourne|-37.814|144.963;BNE|Brisbane|AU|Australia/Brisbane|-27.470|153.026;PER|Perth|AU|Australia/Perth|-31.951|115.861;ADL|Adelaide|AU|Australia/Adelaide|-34.929|138.601;AKL|Auckland|NZ|Pacific/Auckland|-36.849|174.763;SVO|Moscow|RU|Europe/Moscow|55.756|37.617;LED|Saint Petersburg|RU|Europe/Moscow|59.939|30.316;KZN|Kazan|RU|Europe/Moscow|55.796|49.106;AER|Sochi|RU|Europe/Moscow|43.585|39.723;SVX|Yekaterinburg|RU|Asia/Yekaterinburg|56.838|60.597;OVB|Novosibirsk|RU|Asia/Novosibirsk|55.008|82.935;VVO|Vladivostok|RU|Asia/Vladivostok|43.116|131.882;MEX|Mexico City|MX|America/Mexico_City|19.433|-99.133;CUN|Cancún|MX|America/Cancun|21.161|-86.851;SCL|Santiago|CL|America/Santiago|-33.449|-70.669;LIM|Lima|PE|America/Lima|-12.046|-77.043;LCA|Larnaca|CY|Asia/Nicosia|34.917|33.633;ZAG|Zagreb|HR|Europe/Zagreb|45.815|15.982;KEF|Reykjavik|IS|Atlantic/Reykjavik|64.147|-21.942;BEG|Belgrade|RS|Europe/Belgrade|44.787|20.457;LAD|Luanda|AO|Africa/Luanda|-8.839|13.234;COO|Cotonou|BJ|Africa/Porto-Novo|6.370|2.391;GBE|Gaborone|BW|Africa/Gaborone|-24.654|25.909;OUA|Ouagadougou|BF|Africa/Ouagadougou|12.371|-1.520;BJM|Bujumbura|BI|Africa/Bujumbura|-3.382|29.361;RAI|Praia|CV|Atlantic/Cape_Verde|14.933|-23.513;SID|Sal|CV|Atlantic/Cape_Verde|16.755|-22.930;NSI|Yaoundé|CM|Africa/Douala|3.848|11.502;DLA|Douala|CM|Africa/Douala|4.051|9.768;BGF|Bangui|CF|Africa/Bangui|4.361|18.555;NDJ|N'Djamena|TD|Africa/Ndjamena|12.113|15.049;HAH|Moroni|KM|Indian/Comoro|-11.702|43.255;BZV|Brazzaville|CG|Africa/Brazzaville|-4.263|15.243;FIH|Kinshasa|CD|Africa/Kinshasa|-4.325|15.322;ABJ|Abidjan|CI|Africa/Abidjan|5.345|-4.024;JIB|Djibouti|DJ|Africa/Djibouti|11.589|43.145;SSG|Malabo|GQ|Africa/Malabo|3.750|8.783;ASM|Asmara|ER|Africa/Asmara|15.339|38.931;SHO|Mbabane|SZ|Africa/Mbabane|-26.325|31.144;LBV|Libreville|GA|Africa/Libreville|0.416|9.467;BJL|Banjul|GM|Africa/Banjul|13.453|-16.577;CKY|Conakry|GN|Africa/Conakry|9.535|-13.677;OXB|Bissau|GW|Africa/Bissau|11.864|-15.598;MSU|Maseru|LS|Africa/Maseru|-29.311|27.483;ROB|Monrovia|LR|Africa/Monrovia|6.301|-10.797;MJI|Tripoli|LY|Africa/Tripoli|32.887|13.191;TNR|Antananarivo|MG|Indian/Antananarivo|-18.910|47.525;LLW|Lilongwe|MW|Africa/Blantyre|-13.963|33.774;BKO|Bamako|ML|Africa/Bamako|12.639|-8.003;NKC|Nouakchott|MR|Africa/Nouakchott|18.079|-15.965;NIM|Niamey|NE|Africa/Niamey|13.512|2.113;DSS|Dakar|SN|Africa/Dakar|14.693|-17.447;TMS|São Tomé|ST|Africa/Sao_Tome|0.337|6.727;FNA|Freetown|SL|Africa/Freetown|8.484|-13.234;MGQ|Mogadishu|SO|Africa/Mogadishu|2.047|45.318;JUB|Juba|SS|Africa/Juba|4.859|31.571;KRT|Khartoum|SD|Africa/Khartoum|15.501|32.560;PZU|Port Sudan|SD|Africa/Khartoum|19.616|37.216;LFW|Lomé|TG|Africa/Lome|6.131|1.223;BEN|Benghazi|LY|Africa/Tripoli|32.117|20.067;KBL|Kabul|AF|Asia/Kabul|34.555|69.208;PBH|Paro|BT|Asia/Thimphu|27.430|89.413;BWN|Bandar Seri Begawan|BN|Asia/Brunei|4.904|114.940;BSZ|Bishkek|KG|Asia/Bishkek|42.875|74.570;VTE|Vientiane|LA|Asia/Vientiane|17.976|102.633;UBN|Ulaanbaatar|MN|Asia/Ulaanbaatar|47.886|106.906;RGN|Yangon|MM|Asia/Yangon|16.841|96.174;FNJ|Pyongyang|KP|Asia/Pyongyang|39.039|125.763;DAM|Damascus|SY|Asia/Damascus|33.514|36.277;DYU|Dushanbe|TJ|Asia/Dushanbe|38.560|68.787;DIL|Dili|TL|Asia/Dili|-8.557|125.560;ASB|Ashgabat|TM|Asia/Ashgabat|37.960|58.326;TLV|Tel Aviv|IL|Asia/Jerusalem|32.085|34.782;|Ramallah|PS|Asia/Hebron|31.904|35.203;SAH|Sana'a|YE|Asia/Aden|15.369|44.191;ADE|Aden|YE|Asia/Aden|12.785|45.019;TIA|Tirana|AL|Europe/Tirane|41.328|19.819;|Andorra la Vella|AD|Europe/Andorra|42.507|1.522;MSQ|Minsk|BY|Europe/Minsk|53.902|27.562;SJJ|Sarajevo|BA|Europe/Sarajevo|43.856|18.413;TLL|Tallinn|EE|Europe/Tallinn|59.437|24.754;RIX|Riga|LV|Europe/Riga|56.950|24.105;|Vaduz|LI|Europe/Vaduz|47.141|9.521;VNO|Vilnius|LT|Europe/Vilnius|54.687|25.280;LUX|Luxembourg|LU|Europe/Luxembourg|49.611|6.130;MLA|Valletta|MT|Europe/Malta|35.899|14.514;RMO|Chișinău|MD|Europe/Chisinau|47.011|28.863;|Monaco|MC|Europe/Monaco|43.738|7.425;TGD|Podgorica|ME|Europe/Podgorica|42.442|19.263;TIV|Tivat|ME|Europe/Podgorica|42.436|18.696;SKP|Skopje|MK|Europe/Skopje|41.998|21.431;|San Marino|SM|Europe/San_Marino|43.936|12.447;BTS|Bratislava|SK|Europe/Bratislava|48.149|17.108;LJU|Ljubljana|SI|Europe/Ljubljana|46.057|14.506;KBP|Kyiv|UA|Europe/Kiev|50.450|30.523;|Vatican City|VA|Europe/Vatican|41.902|12.453;PRN|Pristina|XK|Europe/Belgrade|42.663|21.165;ANU|St. John's|AG|America/Antigua|17.118|-61.845;NAS|Nassau|BS|America/Nassau|25.048|-77.355;BGI|Bridgetown|BB|America/Barbados|13.098|-59.618;BZE|Belize City|BZ|America/Belize|17.504|-88.196;SJO|San José|CR|America/Costa_Rica|9.933|-84.084;HAV|Havana|CU|America/Havana|23.136|-82.359;DOM|Roseau|DM|America/Dominica|15.301|-61.388;SDQ|Santo Domingo|DO|America/Santo_Domingo|18.472|-69.892;PUJ|Punta Cana|DO|America/Santo_Domingo|18.582|-68.405;SAL|San Salvador|SV|America/El_Salvador|13.699|-89.191;GND|St. George's|GD|America/Grenada|12.053|-61.752;GUA|Guatemala City|GT|America/Guatemala|14.634|-90.507;PAP|Port-au-Prince|HT|America/Port-au-Prince|18.543|-72.339;XPL|Tegucigalpa|HN|America/Tegucigalpa|14.072|-87.192;KIN|Kingston|JM|America/Jamaica|17.971|-76.793;MBJ|Montego Bay|JM|America/Jamaica|18.471|-77.919;MGA|Managua|NI|America/Managua|12.115|-86.236;PTY|Panama City|PA|America/Panama|8.983|-79.519;SKB|Basseterre|KN|America/St_Kitts|17.296|-62.727;UVF|Castries|LC|America/St_Lucia|14.011|-60.990;SVD|Kingstown|VC|America/St_Vincent|13.155|-61.227;POS|Port of Spain|TT|America/Port_of_Spain|10.654|-61.502;VVI|Santa Cruz|BO|America/La_Paz|-17.784|-63.182;LPB|La Paz|BO|America/La_Paz|-16.496|-68.133;UIO|Quito|EC|America/Guayaquil|-0.220|-78.512;GYE|Guayaquil|EC|America/Guayaquil|-2.170|-79.922;GEO|Georgetown|GY|America/Guyana|6.801|-58.155;ASU|Asunción|PY|America/Asuncion|-25.282|-57.635;PBM|Paramaribo|SR|America/Paramaribo|5.852|-55.204;MVD|Montevideo|UY|America/Montevideo|-34.905|-56.185;CCS|Caracas|VE|America/Caracas|10.480|-66.904;NAN|Nadi|FJ|Pacific/Fiji|-17.800|177.416;SUV|Suva|FJ|Pacific/Fiji|-18.142|178.442;TRW|Tarawa|KI|Pacific/Tarawa|1.329|172.979;MAJ|Majuro|MH|Pacific/Majuro|7.090|171.381;PNI|Pohnpei|FM|Pacific/Pohnpei|6.964|158.208;INU|Nauru|NR|Pacific/Nauru|-0.547|166.917;ROR|Koror|PW|Pacific/Palau|7.342|134.479;POM|Port Moresby|PG|Pacific/Port_Moresby|-9.478|147.150;APW|Apia|WS|Pacific/Apia|-13.833|-171.767;HIR|Honiara|SB|Pacific/Guadalcanal|-9.433|159.955;TBU|Nukuʻalofa|TO|Pacific/Tongatapu|-21.139|-175.205;FUN|Funafuti|TV|Pacific/Funafuti|-8.524|179.194;VLI|Port Vila|VU|Pacific/Efate|-17.734|168.322;MFM|Macau|MO|Asia/Macau|22.190|113.538;SJU|San Juan|PR|America/Puerto_Rico|18.466|-66.106;PTP|Pointe-à-Pitre|GP|America/Guadeloupe|16.241|-61.533;FDF|Fort-de-France|MQ|America/Martinique|14.604|-61.066;CAY|Cayenne|GF|America/Cayenne|4.938|-52.335;RUN|Saint-Denis|RE|Indian/Reunion|-20.882|55.451;DZA|Mamoudzou|YT|Indian/Mayotte|-12.780|45.228;PPT|Papeete|PF|Pacific/Tahiti|-17.537|-149.566;NOU|Nouméa|NC|Pacific/Noumea|-22.276|166.458;GUM|Guam|GU|Pacific/Guam|13.513|144.805;SPN|Saipan|MP|Pacific/Saipan|15.190|145.747;PPG|Pago Pago|AS|Pacific/Pago_Pago|-14.276|-170.702;RAR|Rarotonga|CK|Pacific/Rarotonga|-21.207|-159.775;IUE|Alofi|NU|Pacific/Niue|-19.055|-169.918;AUA|Oranjestad|AW|America/Aruba|12.524|-70.027;CUR|Willemstad|CW|America/Curacao|12.108|-68.933;SXM|Philipsburg|SX|America/Lower_Princes|18.026|-63.046;BON|Bonaire|BQ|America/Kralendijk|12.150|-68.277;BDA|Hamilton|BM|Atlantic/Bermuda|32.295|-64.783;GCM|George Town|KY|America/Cayman|19.287|-81.374;PLS|Providenciales|TC|America/Grand_Turk|21.774|-72.265;STT|St. Thomas|VI|America/St_Thomas|18.342|-64.931;EIS|Tortola|VG|America/Tortola|18.428|-64.618;AXA|The Valley|AI|America/Anguilla|18.215|-63.057;MNI|Montserrat|MS|America/Montserrat|16.793|-62.211;SBH|Gustavia|BL|America/St_Barthelemy|17.896|-62.850;SFG|Marigot|MF|America/Marigot|18.068|-63.083;GIB|Gibraltar|GI|Europe/Gibraltar|36.141|-5.353;GOH|Nuuk|GL|America/Godthab|64.175|-51.739;FAE|Tórshavn|FO|Atlantic/Faroe|62.010|-6.771;JER|Jersey|JE|Europe/Jersey|49.187|-2.107;GCI|Guernsey|GG|Europe/Guernsey|49.456|-2.536;IOM|Isle of Man|IM|Europe/Isle_of_Man|54.150|-4.486;MHQ|Mariehamn|AX|Europe/Mariehamn|60.097|19.935;LYR|Longyearbyen|SJ|Arctic/Longyearbyen|78.223|15.627;FSP|Saint-Pierre|PM|America/Miquelon|46.778|-56.177;MPN|Stanley|FK|Atlantic/Stanley|-51.692|-57.857;HLE|Saint Helena|SH|Atlantic/St_Helena|-15.925|-5.718;WLS|Wallis|WF|Pacific/Wallis|-13.283|-176.174;NLK|Norfolk Island|NF|Pacific/Norfolk|-29.056|167.959;XCH|Christmas Island|CX|Indian/Christmas|-10.421|105.678;CCK|Cocos Islands|CC|Indian/Cocos|-12.188|96.829;AUH|Abu Dhabi|AE|Asia/Dubai|24.433|54.651;SHJ|Sharjah|AE|Asia/Dubai|25.329|55.517;SLL|Salalah|OM|Asia/Muscat|17.039|54.091;AHB|Abha|SA|Asia/Riyadh|18.240|42.657;ELQ|Qassim|SA|Asia/Riyadh|26.303|43.774;TUU|Tabuk|SA|Asia/Riyadh|28.365|36.619;YNB|Yanbu|SA|Asia/Riyadh|24.144|38.063;TIF|Taif|SA|Asia/Riyadh|21.483|40.544;NUM|Neom|SA|Asia/Riyadh|27.924|35.294;ULH|AlUla|SA|Asia/Riyadh|26.483|38.119;HAS|Hail|SA|Asia/Riyadh|27.438|41.686;GIZ|Jazan|SA|Asia/Riyadh|16.901|42.586;BSR|Basra|IQ|Asia/Baghdad|30.549|47.662;ISU|Sulaymaniyah|IQ|Asia/Baghdad|35.560|45.315;NJF|Najaf|IQ|Asia/Baghdad|31.990|44.404;MHD|Mashhad|IR|Asia/Tehran|36.235|59.641;SYZ|Shiraz|IR|Asia/Tehran|29.539|52.590;IFN|Isfahan|IR|Asia/Tehran|32.751|51.861;ALP|Aleppo|SY|Asia/Damascus|36.181|37.224;ALY|Alexandria|EG|Africa/Cairo|30.918|29.696;LXR|Luxor|EG|Africa/Cairo|25.671|32.707;SSH|Sharm el-Sheikh|EG|Africa/Cairo|27.977|34.395;HRG|Hurghada|EG|Africa/Cairo|27.178|33.799;JRO|Kilimanjaro|TZ|Africa/Dar_es_Salaam|-3.429|37.075;MBA|Mombasa|KE|Africa/Nairobi|-4.035|39.594;KAN|Kano|NG|Africa/Lagos|12.048|8.524;PHC|Port Harcourt|NG|Africa/Lagos|5.016|6.949;HGA|Hargeisa|SO|Africa/Mogadishu|9.518|44.089;AMD|Ahmedabad|IN|Asia/Kolkata|23.077|72.635;ATQ|Amritsar|IN|Asia/Kolkata|31.710|74.797;CCJ|Kozhikode|IN|Asia/Kolkata|11.137|75.955;GOI|Goa|IN|Asia/Kolkata|15.381|73.831;NAG|Nagpur|IN|Asia/Kolkata|21.092|79.047;TRV|Thiruvananthapuram|IN|Asia/Kolkata|8.482|76.920;PNQ|Pune|IN|Asia/Kolkata|18.582|73.920;JAI|Jaipur|IN|Asia/Kolkata|26.824|75.812;MUX|Multan|PK|Asia/Karachi|30.203|71.419;PEW|Peshawar|PK|Asia/Karachi|33.994|71.515;SKT|Sialkot|PK|Asia/Karachi|32.536|74.364;LYP|Faisalabad|PK|Asia/Karachi|31.365|72.995;CGP|Chattogram|BD|Asia/Dhaka|22.250|91.813;ZYL|Sylhet|BD|Asia/Dhaka|24.963|91.867;KBV|Krabi|TH|Asia/Bangkok|8.099|98.986;CNX|Chiang Mai|TH|Asia/Bangkok|18.767|98.963;USM|Ko Samui|TH|Asia/Bangkok|9.548|100.062;CKG|Chongqing|CN|Asia/Shanghai|29.719|106.642;CTU|Chengdu|CN|Asia/Shanghai|30.578|103.947;HGH|Hangzhou|CN|Asia/Shanghai|30.230|120.434;XMN|Xiamen|CN|Asia/Shanghai|24.544|118.128;SZX|Shenzhen|CN|Asia/Shanghai|22.639|113.811;CEB|Cebu|PH|Asia/Manila|10.307|123.979;CRK|Clark|PH|Asia/Manila|15.186|120.560;DVO|Davao|PH|Asia/Manila|7.126|125.646;DAD|Da Nang|VN|Asia/Ho_Chi_Minh|16.044|108.200;LGK|Langkawi|MY|Asia/Kuala_Lumpur|6.330|99.729;PEN|Penang|MY|Asia/Kuala_Lumpur|5.297|100.277;SAI|Siem Reap|KH|Asia/Phnom_Penh|13.369|104.223;SUB|Surabaya|ID|Asia/Jakarta|-7.377|112.794;CTS|Sapporo|JP|Asia/Tokyo|42.775|141.692;FUK|Fukuoka|JP|Asia/Tokyo|33.586|130.451;PUS|Busan|KR|Asia/Seoul|35.179|128.938;AGP|Málaga|ES|Europe/Madrid|36.675|-4.499;AYT|Antalya|TR|Europe/Istanbul|36.899|30.800;ADB|Izmir|TR|Europe/Istanbul|38.292|27.157;BJV|Bodrum|TR|Europe/Istanbul|37.251|27.664;ESB|Ankara|TR|Europe/Istanbul|40.128|32.995;COV|Adana|TR|Europe/Istanbul|36.893|35.072;TZX|Trabzon|TR|Europe/Istanbul|40.995|39.790;CWL|Cardiff|GB|Europe/London|51.397|-3.343;GLA|Glasgow|GB|Europe/London|55.872|-4.433;GOT|Gothenburg|SE|Europe/Stockholm|57.663|12.280;HAM|Hamburg|DE|Europe/Berlin|53.630|9.988;STR|Stuttgart|DE|Europe/Berlin|48.690|9.222;LYS|Lyon|FR|Europe/Paris|45.726|5.091;TLS|Toulouse|FR|Europe/Paris|43.629|1.364;MRS|Marseille|FR|Europe/Paris|43.439|5.221;JMK|Mykonos|GR|Europe/Athens|37.435|25.348;JTR|Santorini|GR|Europe/Athens|36.399|25.479;SKG|Thessaloniki|GR|Europe/Athens|40.520|22.971;SPU|Split|HR|Europe/Zagreb|43.539|16.298;DBV|Dubrovnik|HR|Europe/Zagreb|42.561|18.268;PSA|Pisa|IT|Europe/Rome|43.684|10.393;NAP|Naples|IT|Europe/Rome|40.886|14.291;OPO|Porto|PT|Europe/Lisbon|41.248|-8.681;PMI|Palma de Mallorca|ES|Europe/Madrid|39.552|2.739;KRK|Kraków|PL|Europe/Warsaw|50.078|19.785;BGO|Bergen|NO|Europe/Oslo|60.293|5.218;CBR|Canberra|AU|Australia/Sydney|-35.307|149.195;OOL|Gold Coast|AU|Australia/Brisbane|-28.164|153.505;CNS|Cairns|AU|Australia/Brisbane|-16.886|145.755;CHC|Christchurch|NZ|Pacific/Auckland|-43.489|172.532;YVR|Vancouver|CA|America/Vancouver|49.194|-123.184;YYC|Calgary|CA|America/Edmonton|51.114|-114.020;GIG|Rio de Janeiro|BR|America/Sao_Paulo|-22.810|-43.251;LAS|Las Vegas|US|America/Los_Angeles|36.080|-115.152;MCO|Orlando|US|America/New_York|28.429|-81.309;DTW|Detroit|US|America/Detroit|42.212|-83.353;DEN|Denver|US|America/Denver|39.862|-104.673;HNL|Honolulu|US|Pacific/Honolulu|21.318|-157.920;SAN|San Diego|US|America/Los_Angeles|32.734|-117.190;MSY|New Orleans|US|America/Chicago|29.993|-90.259`;
 const DESTS = DEST_DATA.split(";").map(s=>{const [code,name,cc,tz,lat,lon]=s.split("|");return {code,name,cc,tz,lat:+lat,lon:+lon}});
 window.LAYOVER_DESTS=DESTS;
+/* Second airports of a city on the list: a roster flight to Haneda still shows Tokyo */
+const SAME_CITY=Object.fromEntries("HND:NRT,LGW:LHR,STN:LHR,LTN:LHR,LCY:LHR,EWR:JFK,LGA:JFK,ORY:CDG,SAW:IST,PKX:PEK,KTI:PNH,SHA:PVG,DCA:IAD,DWC:DXB,GMP:ICN,ITM:KIX,DMK:BKK,HLP:CGK,DME:SVO,VKO:SVO,MDW:ORD,DAL:DFW,HOU:IAH,LIN:MXP,BGY:MXP,CIA:FCO,CRL:BRU,DKR:DSS,TIP:MJI,GOX:GOI,NBJ:LAD,TFU:CTU,CGH:GRU,VCP:GRU,AEP:EZE,THR:IKA,SPX:CAI,NLU:MEX,TSA:TPE,BBU:OTP,BMA:ARN,YTZ:YYZ,HLA:JNB,AVV:MEL,HBE:ALY,ADA:COV".split(",").map(x=>x.split(":")));
+const destOf=c=>c&&(DESTS.find(d=>d.code===c)||DESTS.find(d=>d.code===SAME_CITY[c]))||null;
 
 /* Country basics: currency code, currency name, plug types, voltage, emergency numbers (null = confirm locally) */
 const COUNTRY = {
@@ -2897,7 +2950,46 @@ PH:["PHP","Philippine peso","A, B, C","220V","911"],VN:["VND","Vietnamese dong",
 KH:["KHR","Cambodian riel (US dollar widely used)","A, C","230V","117 police, 119 ambulance"],HK:["HKD","Hong Kong dollar","G","220V","999"],
 CN:["CNY","Chinese yuan","A, C, I","220V","110 police, 120 ambulance"],TW:["TWD","New Taiwan dollar","A, B","110V","110 police, 119 ambulance"],
 KR:["KRW","South Korean won","C, F","220V","112 police, 119 ambulance"],JP:["JPY","Japanese yen","A, B","100V","110 police, 119 ambulance"],
-AU:["AUD","Australian dollar","I","230V","000"],NZ:["NZD","New Zealand dollar","I","230V","111"]
+AU:["AUD","Australian dollar","I","230V","000"],NZ:["NZD","New Zealand dollar","I","230V","111"],
+/* the rest of the world */
+AO:["AOA","Angolan kwanza","C, F","220V","113 police, 112 ambulance"],BJ:["XOF","West African CFA franc","C, E","220V","117 police, 112 ambulance"],BW:["BWP","Botswana pula","D, G, M","230V","999 police, 997 ambulance"],BF:["XOF","West African CFA franc","C, E","220V","17 police, 112 ambulance"],
+BI:["BIF","Burundian franc","C, E","220V","117 police, 112 ambulance"],CV:["CVE","Cape Verdean escudo","C, F","220V","132 police, 130 ambulance"],CM:["XAF","Central African CFA franc","C, E","220V","117 police"],CF:["XAF","Central African CFA franc","C, E","220V","117 police, 1220 ambulance"],
+TD:["XAF","Central African CFA franc","C, D, E, F","220V","17 police, 18 fire"],KM:["KMF","Comorian franc","C, E","220V","17 police, 18 fire"],CG:["XAF","Central African CFA franc","C, E","230V","117 police, 118 fire"],CD:["CDF","Congolese franc","C, E","220V",null],
+CI:["XOF","West African CFA franc","C, E","230V","110 or 111 police, 185 ambulance"],DJ:["DJF","Djiboutian franc","C, E","220V","17 police, 19 ambulance"],GQ:["XAF","Central African CFA franc","C, E","220V","114 police, 112 ambulance"],ER:["ERN","Eritrean nakfa","C, L","230V","113 police, 114 ambulance"],
+SZ:["SZL","Swazi lilangeni","M","230V","999 police, 977 ambulance"],GA:["XAF","Central African CFA franc","C, E","220V","1730 police, 1300 ambulance"],GM:["GMD","Gambian dalasi","G","230V","117 police, 116 ambulance"],GN:["GNF","Guinean franc","C, F, K","220V","117 police, 18 fire"],
+GW:["XOF","West African CFA franc","C, F","220V",null],LS:["LSL","Lesotho loti (South African rand accepted)","M","220V","112"],LR:["LRD","Liberian dollar (US dollar widely used)","A, B, C, F, G","120V / 230V","911"],LY:["LYD","Libyan dinar","C, F, L","230V","1515"],
+MG:["MGA","Malagasy ariary","C, E","220V","117 police, 118 fire"],MW:["MWK","Malawian kwacha","G","230V","997 police, 998 ambulance"],ML:["XOF","West African CFA franc","C, E","220V","17 police, 15 ambulance"],MR:["MRU","Mauritanian ouguiya","C, E","220V","117 police, 101 ambulance"],
+NE:["XOF","West African CFA franc","C, E","220V","17 police, 15 ambulance"],SN:["XOF","West African CFA franc","C, D, E, K","230V","17 police, 1515 ambulance"],ST:["STN","São Tomé and Príncipe dobra","C, F","220V","112"],SL:["SLE","Sierra Leonean leone","D, G","230V","019 police, 999 ambulance"],
+SO:["SOS","Somali shilling (US dollar widely used)","C, G","220V","888 police, 999 ambulance"],SS:["SSP","South Sudanese pound","C, D, G","230V","999"],SD:["SDG","Sudanese pound","C, D, G","230V","999"],TG:["XOF","West African CFA franc","C, E","220V","117 police, 118 fire"],
+AF:["AFN","Afghan afghani","C, F","220V","119 police"],BT:["BTN","Bhutanese ngultrum (Indian rupee accepted)","C, D, G, M","230V","113 police, 112 ambulance"],BN:["BND","Brunei dollar","G","240V","993 police, 991 ambulance"],KG:["KGS","Kyrgyz som","C, F","220V","112"],
+LA:["LAK","Lao kip","A, B, C","230V","191 police, 195 ambulance"],MN:["MNT","Mongolian tögrög","C, F","220V","102 police, 103 ambulance"],MM:["MMK","Myanmar kyat","C, D, F, G","230V","999 or 199"],KP:["KPW","North Korean won","C, F","220V",null],
+SY:["SYP","Syrian pound","C, E, L","220V","112 police, 110 ambulance"],TJ:["TJS","Tajikistani somoni","C, F","220V","112"],TL:["USD","US dollar","C, E, F, I","220V","112"],TM:["TMT","Turkmen manat","C, F","220V","02 police, 03 ambulance"],
+IL:["ILS","Israeli new shekel","C, H","230V","100 police, 101 ambulance"],PS:["ILS","Israeli new shekel","C, H","230V","100 police, 101 ambulance"],YE:["YER","Yemeni rial","C, D, G","230V","194 police, 191 ambulance"],AL:["ALL","Albanian lek","C, F","230V","129 police, 127 ambulance"],
+AD:["EUR","Euro","C, F","230V","110 police, 116 ambulance"],BY:["BYN","Belarusian ruble","C, F","230V","102 police, 103 ambulance"],BA:["BAM","Convertible mark","C, F","230V","122 police, 124 ambulance"],EE:["EUR","Euro","C, F","230V","112"],
+LV:["EUR","Euro","C, F","230V","112"],LI:["CHF","Swiss franc","C, J","230V","117 police, 144 ambulance"],LT:["EUR","Euro","C, F","230V","112"],LU:["EUR","Euro","C, F","230V","112"],
+MT:["EUR","Euro","G","230V","112"],MD:["MDL","Moldovan leu","C, F","230V","112"],MC:["EUR","Euro","C, E","230V","112"],ME:["EUR","Euro","C, F","230V","112"],
+MK:["MKD","Macedonian denar","C, F","230V","112"],SM:["EUR","Euro","C, F, L","230V","113 police, 118 ambulance"],SK:["EUR","Euro","C, E","230V","112"],SI:["EUR","Euro","C, F","230V","113 police, 112 ambulance"],
+UA:["UAH","Ukrainian hryvnia","C, F","230V","102 police, 103 ambulance"],VA:["EUR","Euro","C, F, L","230V","112"],XK:["EUR","Euro","C, F","230V","192 police, 194 ambulance"],AG:["XCD","East Caribbean dollar","A, B","230V","911 or 999"],
+BS:["BSD","Bahamian dollar","A, B","120V","911 or 919"],BB:["BBD","Barbadian dollar","A, B","115V","211 police, 511 ambulance"],BZ:["BZD","Belize dollar","A, B, G","110V","911"],CR:["CRC","Costa Rican colón","A, B","120V","911"],
+CU:["CUP","Cuban peso","A, B, C","110V","106 police, 104 ambulance"],DM:["XCD","East Caribbean dollar","D, G","230V","999"],DO:["DOP","Dominican peso","A, B","120V","911"],SV:["USD","US dollar","A, B","115V","911"],
+GD:["XCD","East Caribbean dollar","G","230V","911"],GT:["GTQ","Guatemalan quetzal","A, B","120V","110 police, 122 or 123 ambulance"],HT:["HTG","Haitian gourde","A, B","110V","114 police, 116 ambulance"],HN:["HNL","Honduran lempira","A, B","120V","911"],
+JM:["JMD","Jamaican dollar","A, B","110V","119 police, 110 ambulance"],NI:["NIO","Nicaraguan córdoba","A, B","120V","118 police, 128 ambulance"],PA:["PAB","Panamanian balboa (US dollar used)","A, B","120V","911"],KN:["XCD","East Caribbean dollar","A, B, D, G","230V","911"],
+LC:["XCD","East Caribbean dollar","G","240V","911 or 999"],VC:["XCD","East Caribbean dollar","A, B, G","230V","999 or 911"],TT:["TTD","Trinidad and Tobago dollar","A, B","115V","999 police, 811 ambulance"],BO:["BOB","Bolivian boliviano","A, B, C","230V","110 police, 119 fire"],
+EC:["USD","US dollar","A, B","120V","911"],GY:["GYD","Guyanese dollar","A, B, D, G","110V / 240V","911 police, 913 ambulance"],PY:["PYG","Paraguayan guaraní","A, B, C","220V","911"],SR:["SRD","Surinamese dollar","A, B, C, F","110V / 127V","115"],
+UY:["UYU","Uruguayan peso","C, F, I, L","230V","911"],VE:["VES","Venezuelan bolívar (US dollar widely used)","A, B","120V","911 or 171"],FJ:["FJD","Fijian dollar","I","240V","911"],KI:["AUD","Australian dollar","I","240V",null],
+MH:["USD","US dollar","A, B","120V","911"],FM:["USD","US dollar","A, B","120V","911"],NR:["AUD","Australian dollar","I","240V","110 police, 111 ambulance"],PW:["USD","US dollar","A, B","120V","911"],
+PG:["PGK","Papua New Guinean kina","I","240V","112 police, 111 ambulance"],WS:["WST","Samoan tālā","I","230V","999"],SB:["SBD","Solomon Islands dollar","I","230V","999"],TO:["TOP","Tongan paʻanga","I","240V","911"],
+TV:["AUD","Australian dollar","I","230V","911"],VU:["VUV","Vanuatu vatu","I","230V","112 ambulance"],MO:["MOP","Macanese pataca","D, G, M","230V","999"],PR:["USD","US dollar","A, B","120V","911"],
+GP:["EUR","Euro","C, E","230V","112"],MQ:["EUR","Euro","C, E","230V","112"],GF:["EUR","Euro","C, E","220V","112"],RE:["EUR","Euro","C, E","230V","112"],
+YT:["EUR","Euro","C, E","230V","112"],PF:["XPF","CFP franc","A, B, C, E","110V / 220V","17 police, 15 ambulance"],NC:["XPF","CFP franc","C, E, F","220V","17 police, 15 ambulance"],GU:["USD","US dollar","A, B","110V","911"],
+MP:["USD","US dollar","A, B","120V","911"],AS:["USD","US dollar","A, B, I","120V","911"],CK:["NZD","New Zealand dollar","I","240V","999"],NU:["NZD","New Zealand dollar","I","230V",null],
+AW:["AWG","Aruban florin","A, B, F","120V","911"],CW:["XCG","Caribbean guilder","A, B","127V","911"],SX:["XCG","Caribbean guilder (US dollar widely used)","A, B","110V","911 police, 912 ambulance"],BQ:["USD","US dollar","A, B, C, F","127V / 220V","911"],
+BM:["BMD","Bermudian dollar","A, B","120V","911"],KY:["KYD","Cayman Islands dollar","A, B","120V","911"],TC:["USD","US dollar","A, B","120V","911"],VI:["USD","US dollar","A, B","110V","911"],
+VG:["USD","US dollar","A, B","110V","911 or 999"],AI:["XCD","East Caribbean dollar","A, B","110V","911"],MS:["XCD","East Caribbean dollar","A, B, G","230V","911 or 999"],BL:["EUR","Euro","C, E","230V","112"],
+MF:["EUR","Euro","C, E","220V","17 police, 15 ambulance"],GI:["GIP","Gibraltar pound","C, G","230V","112 or 999"],GL:["DKK","Danish krone","C, F, K","230V","112"],FO:["DKK","Danish krone","C, F, K","230V","112"],
+JE:["GBP","Pound sterling","G","230V","999 or 112"],GG:["GBP","Pound sterling","G","230V","999 or 112"],IM:["GBP","Pound sterling","G","230V","999 or 112"],AX:["EUR","Euro","C, F","230V","112"],
+SJ:["NOK","Norwegian krone","C, F","230V","112 police, 113 ambulance"],PM:["EUR","Euro","C, E","230V","17 police, 15 ambulance"],FK:["FKP","Falkland Islands pound","G","240V","999"],SH:["SHP","Saint Helena pound","G","230V","999"],
+WF:["XPF","CFP franc","C, E","230V","17 police, 15 ambulance"],NF:["AUD","Australian dollar","I","230V",null],CX:["AUD","Australian dollar","I","230V","000"],CC:["AUD","Australian dollar","I","230V","000"]
 };
 
 /* Detailed crew guides for some cities; every other place gets general ideas plus live search */
@@ -2972,7 +3064,31 @@ addEventListener("pagehide",()=>{ if(DESKTOP&&DB.data&&DB.timer) saveDB(true); }
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = id => document.getElementById(id);
 let regionNames; try{regionNames=new Intl.DisplayNames(["en"],{type:"region"})}catch(e){}
-const countryName = cc => { try{return regionNames?regionNames.of(cc):cc}catch(e){return cc} };
+const COUNTRY_SHORT={CD:"DR Congo",CG:"Republic of the Congo",HK:"Hong Kong",MM:"Myanmar",MO:"Macau",PS:"Palestine"};
+const countryName = cc => { try{return COUNTRY_SHORT[cc]||(regionNames?regionNames.of(cc):cc)}catch(e){return cc} };
+
+/* ---------- finding a place ---------- */
+/* Accents, capitals, "St"/"Saint" and everyday names (UK, Ivory Coast, Bombay) don't matter */
+const COUNTRY_ALSO={AE:"uae,emirates",BA:"bosnia",BL:"saint barts,saint barth",BQ:"saba,sint eustatius",CD:"drc,democratic republic of the congo,congo kinshasa,zaire",CG:"congo brazzaville,congo",CI:"ivory coast",CV:"cabo verde",CZ:"czech republic",FK:"malvinas",FM:"federated states of micronesia",GB:"uk,england,scotland,wales,northern ireland,great britain,britain",GG:"channel islands",IE:"republic of ireland",JE:"channel islands",KP:"dprk",KR:"korea",MK:"macedonia",MM:"burma",MO:"macao",NL:"holland",PF:"tahiti",PS:"palestinian territories,west bank,gaza",RU:"russian federation",SH:"ascension,tristan da cunha",SJ:"spitsbergen",SZ:"swaziland",TL:"east timor",TR:"turkey",US:"usa,america,united states of america",VA:"holy see",VG:"bvi",VI:"usvi,us virgin islands"};
+const CITY_ALSO={ALY:"iskandariyah",BLR:"bangalore",BOM:"bombay",CCJ:"calicut",CCU:"calcutta",CGP:"chittagong",DEL:"new delhi",DPS:"denpasar",IAD:"washington dc",JFK:"nyc,new york city",KBP:"kiev",KEF:"keflavik",MAA:"madras",MCT:"masqat",PEK:"peking",PVG:"pudong",RGN:"rangoon",SGN:"saigon",TRV:"trivandrum",VTE:"viangchan"};
+const plain=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[øœæßđłı]/g,c=>({"ø":"o","œ":"oe","æ":"ae","ß":"ss","đ":"d","ł":"l","ı":"i"}[c])).replace(/&/g," and ").replace(/['’‘ʻʼ`.]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const saint=t=>t.replace(/\bst\b/g,"saint");
+let placeIdx=null;
+/* every destination in order of country, then city, with the names it can be found by */
+function placeIndex(){
+  const names=(a,more)=>[saint(plain(a)),...(more||"").split(",").filter(Boolean)];
+  return placeIdx||(placeIdx=DESTS.map(d=>({d,code:d.code.toLowerCase(),city:names(d.name,CITY_ALSO[d.code]),country:names(countryName(d.cc),COUNTRY_ALSO[d.cc]),by:countryName(d.cc)}))
+    .sort((a,b)=>a.by.localeCompare(b.by)||a.d.name.localeCompare(b.d.name)));
+}
+/* For lists that fill while you type: everything when empty, else best match first */
+function findPlaces(q){
+  const s=plain(q), L=placeIndex(); if(!s) return L.map(x=>x.d);
+  const Q=[...new Set([s,saint(s)])], some=(l,f)=>l.some(n=>Q.some(v=>f(n,v)));
+  const rank=x=>{ const all=x.city.concat(x.country);
+    return x.code===s?0:some(all,(n,v)=>n===v)?1:some(x.city,(n,v)=>n.startsWith(v))?2:some(x.country,(n,v)=>n.startsWith(v))?3:some(all,(n,v)=>n.includes(" "+v))?4
+      :x.code.startsWith(s)&&x.code?5:s.length>2&&some(all,(n,v)=>n.includes(v))?6:s.includes(" ")&&s.split(" ").every(w=>(" "+all.join(" ")+" "+x.code).includes(" "+w))?7:9; };
+  return L.map((x,i)=>({x,i,r:rank(x)})).filter(o=>o.r<9).sort((a,b)=>a.r-b.r||a.i-b.i).map(o=>o.x.d);
+}
 
 window.LAYOVER_STATE=()=>({home:state.home||{code:"DOH",name:"Doha",tz:"Asia/Qatar"},dest:state.dest});
 let state = {dest:DESTS.find(d=>d.code==="LHR"),len:8,en:"any",tips:{},wish:{},wallet:{},tx:[],visits:[],rates:null,trips:[]};
@@ -3008,22 +3124,28 @@ $("destToggle").addEventListener("click",()=>$("destForm").hidden?openDest():clo
 $("destClose").addEventListener("click",closeDest);
 $("destBackdrop").addEventListener("click",closeDest);
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("destForm").hidden) closeDest(); });
+/* A place typed in full: by code, city or country. Matches on part of a name are marked .part, so the app asks instead of guessing. */
 function findLocal(q){
-  const s=q.trim().toLowerCase(); if(!s) return [];
-  const code=s.split(/[\s·]/)[0].toUpperCase();
-  const byCode=DESTS.find(d=>d.code===code); if(byCode) return [byCode];
-  const name=s.replace(/^[a-z]{3}\s*·\s*/,"").split(",")[0].trim();
-  const exact=DESTS.filter(d=>d.name.toLowerCase()===name); if(exact.length) return exact;
-  return DESTS.filter(d=>d.name.toLowerCase().includes(name)||countryName(d.cc).toLowerCase()===name);
+  const s=String(q||"").trim(), out=l=>l.map(x=>x.d); if(!s) return [];
+  const w=s.split(/[\s·,]+/).filter(Boolean), p=s.replace(/^[a-z]{3}\s*·\s*/i,"").split(","), name=saint(plain(p[0])), land=saint(plain(p[1])), L=placeIndex();
+  const exact=name?L.filter(x=>x.city.includes(name)):[], code=w.length?L.find(x=>x.code&&x.code===w[0].toLowerCase()):null;
+  if(code&&(w.length===1||/^.{3}\s*·/.test(s)||code.city[0].startsWith(saint(plain(w[1]))))) return w.length===1&&exact.length&&!exact.includes(code)?out([code,...exact]):[code.d];
+  if(exact.length) return out(land?exact.filter(x=>x.country.includes(land)):exact);   /* "Hamilton, New Zealand" is not the one in Bermuda */
+  const all=name?L.filter(x=>x.country.includes(name)):[]; if(all.length) return out(all);
+  const l=name.length>2&&!land?out(L.filter(x=>x.city.some(n=>(" "+n).includes(" "+name)))):[]; l.part=true; return l;
 }
+const isCountry=(cc,q)=>[countryName(cc),...(COUNTRY_ALSO[cc]||"").split(",")].some(n=>saint(plain(n))===saint(plain(q)));
 $("destForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const q=$("destQ").value.trim(); if(!q) return;
   const local=findLocal(q);
-  if(local.length===1) return setDest(local[0]);
-  if(local.length>1){ showDestMatches(local.map(d=>({label:`${d.code} · ${d.name}, ${countryName(d.cc)}`,d})));
-    if(local.every(d=>countryName(d.cc).toLowerCase()===q.toLowerCase())) $("destMatches").querySelector(".hint").textContent=`Cities in ${countryName(local[0].cc)}. Not listed? Type the city name.`;
+  if(local.length===1&&!local.part) return setDest(local[0]);
+  if(local.length){ showDestMatches(local.map(d=>({label:destLabel(d),d})).concat(local.part&&LIVE?[{label:`Search everywhere for "${q}"`,more:q}]:[]));
+    if(!local.part&&local.every(d=>isCountry(d.cc,q))) $("destMatches").querySelector(".hint").textContent=`Cities in ${countryName(local[0].cc)}. Not listed? Type the city name.`;
     return; }
+  searchWorld(q);
+});
+async function searchWorld(q){
   if(!LIVE){ $("destHint").textContent="That place isn't in the built-in list. The full app can search any city in the world."; return; }
   $("destHint").textContent="Searching…";
   try{
@@ -3035,7 +3157,7 @@ $("destForm").addEventListener("submit",async e=>{
     $("destHint").textContent="";
     showDestMatches(places.map(m=>({label:m.display_name,m})));
   }catch(err){ $("destHint").textContent="No connection. Try again."; }
-});
+}
 function showDestMatches(items){
   state.destItems=items;
   $("destMatches").innerHTML=`<div class="hint">Which one?</div>`+items.map((it,i)=>`<button class="match" type="button" data-i="${i}">${esc(it.label)}</button>`).join("");
@@ -3044,6 +3166,7 @@ $("destMatches").addEventListener("click",async e=>{
   const b=e.target.closest(".match"); if(!b) return;
   const it=state.destItems[+b.dataset.i];
   if(it.d) return setDest(it.d);
+  if(it.more) return searchWorld(it.more);
   const m=it.m, a=m.address||{};
   const lat=+m.lat, lon=+m.lon;
   const d={code:"",name:m.name||a.city||a.town||a.village||m.display_name.split(",")[0],cc:(a.country_code||"").toUpperCase(),lat,lon,tz:null};
@@ -3112,6 +3235,62 @@ function renderHeader(){
   document.querySelectorAll(".dn").forEach(e=>e.textContent=d.name);
   if(window.LGlobe) LGlobe.update();
   if(window.LayoverPostcard) LayoverPostcard.today(d);
+  drawNext();
+}
+/* ---------- Where next: your next trip from the roster, or a city you pick ---------- */
+let nextView=null;
+function drawNext(v){
+  if(v!==undefined) nextView=v; v=nextView;
+  const d=state.dest, to=v&&v.target?destOf(v.target):null, n=to&&to.code===d.code?v.next:null, note=$("nxNote");
+  $("tab-today").classList.toggle("noroster",!v);
+  $("nxTitle").textContent=n?{fly:n.home?"Flying home":"Flying now",here:"You're here",done:"Today's trip",next:"Where next"}[n.mode]:v&&v.target&&to?"Your pick":"Where next?";
+  $("nxIn").textContent=n&&n.mode==="next"?(n.days<1?"today":n.days===1?"tomorrow":`in ${n.days} days`):"";
+  $("nxFlight").textContent=n?n.flight:""; $("nxDay").innerHTML=n&&n.day?`<span>${n.mode==="here"?"leaving ":""}${esc(n.day)}</span>${n.time?`<span>${esc(n.time)}</span>`:""}`:"";
+  if(n) $("hCode").textContent=v.target;   /* the airport on your roster, also when it is the city's second one */
+  note.hidden=!!n;
+  if(!n) note.innerHTML=to?`<button class="linkbtn" type="button" data-nxback>Back to your next trip, ${esc(to.name)}</button>`
+    :`${v?(v.target?`Your next trip goes to ${esc(v.target)}, which isn't on the list yet. `:"No more trips on this roster. "):"Your next trip shows here once your roster is in. "}<button class="linkbtn" type="button" data-nxpick>Pick a city</button>`;
+  drawFacts(); if(window.appReady&&wxDay!==(n?n.lands:"")) renderWeather();
+}
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-nxback]")){ const to=nextView&&destOf(nextView.target); lsSet("lay.destManual",null); if(to) setDest(to,true); }
+  else if(e.target.closest("[data-nxpick]")) openDest();
+});
+/* "1 USD = 3.64 QAR", or the other way round when the local money is small */
+function rateLine(cur){
+  if(cur===Home.cur) return "Same as at home";
+  const one=toQAR(cur,1), f=x=>x>=100?Math.round(x).toLocaleString("en-GB"):x.toFixed(x>=10?1:2);
+  return one==null||!isFinite(one)||!one?"":one>=.2?`1 ${cur} = ${f(one)} ${Home.cur}`:`1 ${Home.cur} = ${f(1/one)} ${cur}`;
+}
+/* Temperature, money, language, plugs and emergency number of a place */
+function factsHTML(d){
+  const c=COUNTRY[d.cc], lang=window.LayoverWorld?LayoverWorld.lang(d.cc):"", r=c?rateLine(c[0]):"", row=(k,v)=>v?`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`:"";
+  return `<div class="nx-two"><div data-wx${LIVE?"":" hidden"}><span class="lbl">Temperature now</span><span class="t">…</span><small></small></div>`
+    +(c?`<div><span class="lbl">Money</span><span class="t">${esc(c[0])}</span><small>${esc(c[1])}${r?`<br>${esc(r)}`:""}</small></div>`:"")+`</div>`
+    +`<dl>${row("Language",lang)}${c?row("Plugs",`Type ${c[2]}, ${c[3]}`)+row("Emergency",c[4]||"Ask at your hotel"):""}</dl>`;
+}
+function drawFacts(){
+  const d=state.dest, k=[d.code||d.name,d.cc,Home.cur,state.rates&&state.rates.at,!!window.LayoverWorld].join("|"), box=$("nxFacts"); if(box.dataset.k===k) return;
+  const wx=box.dataset.k&&box.dataset.k.split("|").slice(0,2).join()===k.split("|").slice(0,2).join()&&box.querySelector("[data-wx]");   /* keep the weather when only the rates are new */
+  box.dataset.k=k; box.innerHTML=factsHTML(d); if(wx) box.querySelector("[data-wx]").replaceWith(wx);
+}
+/* The weather now, and on the day you land when that is within the forecast */
+const wxSeen={};
+async function fillWeather(box,d,day){
+  const el=box.querySelector("[data-wx]"); if(!el||!LIVE) return null;
+  const deg=x=>String(Math.round(x)).replace("-","−").replace(/^−0$/,"0")+"°";
+  try{
+    const k=d.lat+","+d.lon;
+    if(!wxSeen[k]||Date.now()-wxSeen[k].at>9e5) wxSeen[k]={at:Date.now(),p:fetch(`/api/weather?lat=${d.lat}&lon=${d.lon}`).then(r=>{ if(!r.ok) throw 0; return r.json(); }).then(w=>{ if(!w.current||!w.daily) throw 0; return w; }).catch(e=>{ delete wxSeen[k]; throw e; })};
+    const w=await wxSeen[k].p;
+    if(!el.isConnected) return w;
+    const D=w.daily, at=day&&D.time?D.time.indexOf(day):-1, i=at>0?at:0, max=D.temperature_2m_max[i], min=D.temperature_2m_min[i], rain=D.precipitation_probability_max?.[i];
+    if(max==null||min==null) throw 0;
+    const tips=[]; if(max<=12) tips.push("Bring a warm jacket."); else if(max<=18) tips.push("Bring a light jacket."); if(max>=33) tips.push("Very hot, carry water."); if(rain>=50) tips.push("Take an umbrella.");
+    el.querySelector(".t").textContent=deg(w.current.temperature_2m)+"C";
+    el.querySelector("small").innerHTML=`${i?new Date(day+"T12:00:00Z").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}):"Today"}: ${deg(min)} to ${deg(max)}${rain>=10?`, rain ${Math.round(rain)}%`:""}${tips.length?`<em>${tips.join(" ")}</em>`:""}`;
+    el.hidden=false; return w;
+  }catch(e){ if(el.isConnected) el.hidden=true; return null; }
 }
 function renderClocks(){
   const d=state.dest;
@@ -3125,24 +3304,12 @@ function renderClocks(){
   $("bodyStatus").innerHTML=s; $("bodyAdvice").textContent=a;
 }
 
-/* ---------- weather (desktop) ---------- */
+/* ---------- weather ---------- */
+let wxDay="";
 async function renderWeather(){
-  $("wxCard").hidden=true; if(!LIVE) return;
-  const d=state.dest, key=destKey();
-  try{
-    const w=await (await fetch(`/api/weather?lat=${d.lat}&lon=${d.lon}`)).json();
-    if(destKey()!==key||!w.current) return;
-    const now=Math.round(w.current.temperature_2m), max=Math.round(w.daily.temperature_2m_max[0]), min=Math.round(w.daily.temperature_2m_min[0]);
-    const rain=w.daily.precipitation_probability_max?.[0];
-    $("wx").innerHTML=`<b>${now}°C</b> now · ${min}° to ${max}°${rain!=null?` · rain ${rain}%`:""}`;
-    const tips=[];
-    if(max<=12) tips.push("Bring a warm jacket."); else if(max<=18) tips.push("Bring a light jacket.");
-    if(max>=33) tips.push("Very hot. Plan indoor time around midday and carry water.");
-    if(rain>=50) tips.push("Take an umbrella.");
-    $("wxTip").textContent=tips.join(" ")||"Nice weather for being outside.";
-    $("wxCard").hidden=false;
-    if(d.tzApprox&&w.timezone){ d.tz=w.timezone; delete d.tzApprox; store.set("dest",d); renderClocks(); }
-  }catch(err){}
+  const d=state.dest, key=destKey(), to=nextView&&destOf(nextView.target), day=to&&to.code===d.code&&nextView.next?nextView.next.lands:"";
+  wxDay=day; drawFacts(); const w=await fillWeather($("nxFacts"),d,day);
+  if(w&&destKey()===key&&d.tzApprox&&w.timezone){ d.tz=w.timezone; delete d.tzApprox; store.set("dest",d); renderClocks(); }
 }
 
 /* ---------- rest planner ---------- */
@@ -3303,7 +3470,7 @@ async function loadRates(){
   try{
     const r=await fetch("/api/rates"); if(!r.ok) return;
     const j=await r.json();
-    if(j&&j.rates&&j.rates.USD){ state.rates={at:Date.now(),rates:j.rates}; store.set("rates",state.rates); fillMissingQAR(); renderMoney(); }
+    if(j&&j.rates&&j.rates.USD){ state.rates={at:Date.now(),rates:j.rates}; store.set("rates",state.rates); fillMissingQAR(); renderMoney(); drawFacts(); }
   }catch(e){}
 }
 /* Entries saved offline get their QAR value once rates are available */
@@ -3686,7 +3853,7 @@ function resolveTripDest(v){
   v=v.trim(); if(!v) return null;
   const cur=state.dest;
   if(v===destLabel(cur)||v.toLowerCase()===cur.name.toLowerCase()||(cur.code&&v.toUpperCase()===cur.code)) return cur;
-  const l=findLocal(v); return l.length===1?l[0]:null;
+  const l=findLocal(v); return l.length===1&&!l.part?l[0]:null;
 }
 $("trSave").addEventListener("click",()=>{
   const msg=$("trMsg"), d=resolveTripDest($("trDest").value);
@@ -4741,6 +4908,7 @@ if(window.LAY_SIMPLE){
 }
 if(window.LAY_SIMPLE){ TOUR.length=0; TOUR.push(
   {sel:"#myRoster",tab:"today",t:"Your roster",b:"Upload screenshots of your roster. AI reads your trips, flights, times and layovers and puts them in a calendar you can save as a picture."},
+  {sel:"#nextCard",tab:"today",t:"Where next",b:"Your next trip, straight from your roster: local time, temperature, money, plugs and photos. Tap the code at the top right to look at another city."},
   {sel:'.tabbar [data-tab="crew"]',tab:"today",t:"Lounge",b:"Photos, places and tips shared by crew in every city. Follow crew, like and comment, and post from any destination."},
   {sel:'.tabbar [data-tab="swap"]',tab:"today",t:"SwapSwipe",b:"Offer the trips you want to swap. Crew of your airline swipe right to ask for them; accept and it's a match, with a private chat."}); }
 let tourI=-1;
@@ -5162,12 +5330,12 @@ on("crewStories","click",e=>{
 });
 /* the city a post belongs to: what's typed in "Where is this from?", or the city you're in */
 function postDest(){
-  const v=($("crewWhere").value||"").trim(), code=v.split(/[\s·,]/)[0].toUpperCase();
-  const d=DESTS.find(x=>x.code===code)||DESTS.find(x=>x.name.toLowerCase()===v.toLowerCase())||null;
-  return d?{key:d.code,name:d.name}:{key:destKey(),name:state.dest.name};
+  const v=($("crewWhere").value||"").trim(), w=Crew.where, l=v&&!(w&&destLabel(w)===v)?findLocal(v):[];
+  const d=w&&destLabel(w)===v?w:l.length===1&&!l.part?l[0]:state.dest;
+  return {key:d.code||d.name+"-"+d.cc,name:d.name};
 }
 /* choosing the city: a list of every destination, searchable by city, country or airport code */
-function setWhere(d){ $("crewWhere").value=destLabel(d); $("crewWhereTxt").textContent=destLabel(d); $("crewText").placeholder="Share a place, a tip, a photo or a video from "+d.name; }
+function setWhere(d){ Crew.where=d; $("crewWhere").value=destLabel(d); $("crewWhereTxt").textContent=destLabel(d); $("crewText").placeholder="Share a place, a tip, a photo or a video from "+d.name; }
 function openWherePicker(){
   const w=document.createElement("div"); w.className="sw-chat"; w.id="wherePick";
   w.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="whereT">
@@ -5175,13 +5343,12 @@ function openWherePicker(){
     <input type="search" id="whereQ" placeholder="Search a city, country or airport code" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="lay-city-search" enterkeyhint="search">
     <div class="wherelist" id="whereL"></div></div><div class="backdrop"></div>`;
   document.body.appendChild(w);
-  const draw=()=>{ const q=$("whereQ").value.trim().toLowerCase();
-    const list=(q?DESTS.filter(d=>d.code.toLowerCase().startsWith(q)||d.name.toLowerCase().includes(q)||countryName(d.cc).toLowerCase().includes(q)):DESTS).slice(0,60);
-    $("whereL").innerHTML=list.length?list.map(d=>`<button type="button" class="whereopt" data-wcode="${esc(d.code)}"><b>${esc(d.code)}</b><span>${esc(d.name)}<small>${esc(countryName(d.cc))}</small></span></button>`).join(""):`<p class="hint">No destination matches "${esc(q)}".</p>`; };
+  const draw=()=>{ const q=$("whereQ").value.trim(), list=findPlaces(q);
+    $("whereL").innerHTML=list.length?list.map(d=>`<button type="button" class="whereopt" data-wi="${DESTS.indexOf(d)}"><b>${esc(d.code||d.cc)}</b><span>${esc(d.name)}<small>${esc(countryName(d.cc))}</small></span></button>`).join(""):`<p class="hint">Nothing matches "${esc(q)}". Try the country.</p>`; $("whereL").scrollTop=0; };
   draw(); $("whereQ").addEventListener("input",draw);
   w.addEventListener("click",e=>{
     if(e.target.closest("[data-wclose]")||e.target.classList.contains("backdrop")) return w.remove();
-    const o=e.target.closest("[data-wcode]"); if(o){ const d=DESTS.find(x=>x.code===o.dataset.wcode); if(d) setWhere(d); w.remove(); }
+    const o=e.target.closest("[data-wi]"); if(o){ const d=DESTS[+o.dataset.wi]; if(d) setWhere(d); w.remove(); }
   });
 }
 on("crewWhereBtn","click",openWherePicker);
@@ -5414,7 +5581,7 @@ function legText(l){ const sh=legDayShift(l); return `${l.f} ${l.from||""} ${l.d
 function ap(hhmm){ const [h,m]=String(hhmm).split(":").map(Number); if(isNaN(h)) return hhmm; const h12=h%12||12; return String(h12).padStart(2,"0")+":"+String(m).padStart(2,"0")+(h<12?"a":"p"); }
 function legPair(l){ const sh=legDayShift(l); return l.dep+"→"+l.arr+(sh>0?"+1":""); }   /* 24-hour local times */
 function legShort(l){ const sh=legDayShift(l); return `${l.f.replace(/^[A-Z]{2}(?=\d)/,"")} ${l.dep}-${l.arr}${sh>0?"+"+sh:""}`; }
-const apName=c=>{ const d=DESTS.find(x=>x.code===c); return d?d.name:""; };
+const apName=c=>{ const d=destOf(c); return d?d.name:""; };
 const apLabel=c=>{ const n=apName(c); return n?`${c} ${n}`:c; };
 function rosterView(){
   const R=window.RosterCheck, res=R&&R.result; if(!res||!res.duties.length) return null;
@@ -5446,12 +5613,19 @@ function rosterView(){
   /* The destination the top card should show: where you are on a layover, where you are flying now,
      or else where your next trip goes (a turnaround shows its outstation) */
   const tripDest=d=>{ const c=codes(d); if(!c.length) return ""; const to=c[c.length-1]; return to!==base?to:(c.find(x=>x!==base)||""); };
-  let target="";
-  if(cur&&cur.kind==="FLY") target=tripDest(cur);
-  if(!target&&onLayover){ const c=codes(prevFly); target=c[c.length-1]||""; }
-  if(!target){ const tk=RosterEngine.dayKey(now,off), todays=fly.find(d=>RosterEngine.dayKey(d.report,off)===tk); if(todays) target=tripDest(todays); }   /* today's flight stays on the card all day */
-  if(!target&&nextFly) target=tripDest(nextFly);
-  return {base,where,detail,rows,first:ds[0],last:ds[ds.length-1],day,off,target};
+  let target="", trip=null, mode="next";
+  if(cur&&cur.kind==="FLY"){ target=tripDest(cur); trip=cur; mode="fly"; }
+  if(!target&&onLayover){ const c=codes(prevFly); target=c[c.length-1]||""; trip=nextFly||null; mode="here"; }
+  if(!target){ const tk=RosterEngine.dayKey(now,off), todays=fly.find(d=>RosterEngine.dayKey(d.report,off)===tk); if(todays){ target=tripDest(todays); trip=todays; mode=todays.report>now?"next":"done"; } }   /* today's flight stays on the card all day */
+  if(!target&&nextFly){ target=tripDest(nextFly); trip=nextFly; mode="next"; }
+  /* the flight behind it, for the Where next card: number, day and time it leaves (local), and the day it lands */
+  let next=target?{mode,flight:"",day:"",time:"",days:0,home:false,lands:""}:null;   /* away with no flight back on the roster: just "You're here" */
+  if(target&&trip){ const l=trip.legs&&trip.legs[0]&&trip.legs[0].depUtc?trip.legs[0]:null, t=l?+new Date(l.depUtc):trip.report, o=l?+l.depOff||0:trip.originUtcOffset, c=codes(trip);
+    const key=(ms,z)=>local(ms,z).toISOString().slice(0,10), at=(trip.legs||[]).find(x=>x.to===target&&x.arrUtc), dd=destOf(target);
+    const lands=at?key(+new Date(at.arrUtc),+at.arrOff||0):key(c[c.length-1]===target?trip.release:(trip.report+trip.release)/2,dd?offH(dd.tz,new Date(trip.release)):trip.destUtcOffset);
+    next={mode,flight:(trip.flights||"").split("/").map((f,i)=>i?f.replace(/^[A-Z]{2}(?=\d)/,""):f).join("/"),day:day(t,o),time:l?hm(t,o):(trip.estimated||[]).includes("reportUtc")?"":"report "+hm(t,o),
+      days:Math.round((Date.parse(key(t,o))-Date.parse(RosterEngine.dayKey(now,off)))/864e5),home:c[0]!==base&&c[c.length-1]===base,lands:mode==="next"?lands:""}; }
+  return {base,where,detail,rows,first:ds[0],last:ds[ds.length-1],day,off,target,next};
 }
 /* Keep the top card on the roster's destination. It only moves when the roster moves on,
    so a city you pick yourself with Change stays until your next trip. */
@@ -5495,12 +5669,11 @@ function drawRosterChecks(){
 }
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-mrjump]"); if(!b) return; mrSel=b.dataset.mrjump; mrMonth=mrSel.slice(0,7); if(mrView==="list") mrView="cal"; drawMyRoster(); const d=$("mrDay"); if(d) d.scrollIntoView({behavior:"smooth",block:"center"}); });
 function followRoster(v){
-  const t=v&&v.target; window.rosterTarget=t||""; if(!t||!window.appReady) return;
-  if(state.dest&&state.dest.code===t) return;
+  const t=v&&v.target, d=destOf(t); window.rosterTarget=t||""; if(!d||!window.appReady) return;
+  if(state.dest&&state.dest.code===d.code) return;
   const man=lsGet("lay.destManual",null); if(man&&man.target===t) return;   /* you chose a city yourself for this trip */
-  const d=DESTS.find(x=>x.code===t); if(!d) return;
   setDest(d,true);
-  if(lsGet("lay.rosterDest",null)!==t){ lsSet("lay.rosterDest",t); toast("Today now shows "+d.name+" ("+t+"), from your roster."); }
+  if(lsGet("lay.rosterDest",null)!==t){ lsSet("lay.rosterDest",t); toast("Where next now shows "+d.name+" ("+t+"), from your roster."); }
 }
 /* Day-by-day view of the roster for the calendar: what each day is, in your home-base days. */
 function rosterDaysMap(v){
@@ -5607,7 +5780,7 @@ function drawMrCalendar(v,fat=mrView==="fat",calId="mrCal",dayId="mrDay"){
 
 /* Tap a flight: "Would you like to change the route or timing?" Each leg's times are in local time at
    that airport, as on the crew roster. */
-function apOffset(code,ms){ const d=DESTS.find(x=>x.code===code)||(code==="DOH"?Home:null); if(!d||!d.tz) return null;
+function apOffset(code,ms){ const d=destOf(code)||(code==="DOH"?Home:null); if(!d||!d.tz) return null;
   try{ const p=new Intl.DateTimeFormat("en-US",{timeZone:d.tz,timeZoneName:"shortOffset"}).formatToParts(new Date(ms)).find(x=>x.type==="timeZoneName").value;
     const m=p.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/); return m?(m[1]==="-"?-1:1)*(+m[2]+(+m[3]||0)/60):0; }catch(e){ return null; } }
 /* Change this day: the crew member decides what the day is (the reading got it wrong, or the roster changed). */
@@ -5745,8 +5918,8 @@ window.addEventListener("lay-roster",()=>{ rcUpOpen=false; });
 function drawMyRoster(){
   const v=rosterView();
   $("mrEmpty").hidden=!!v; $("mrBody").hidden=!v; $("mrBase").textContent=v?"Base "+apLabel(v.base):"";
-  if(!v){ drawRestRoster(null); return; }
-  followRoster(v); drawRosterChecks();
+  if(!v){ drawNext(null); drawRestRoster(null); return; }
+  followRoster(v); drawNext(v); drawRosterChecks();
   $("mrNow").innerHTML=`<small>Now, as per your roster</small><b>${esc(v.where)}</b>${v.detail?`<span>${esc(v.detail)}</span>`:""}`;
   const up=v.rows.filter(r=>!r.past).slice(0,8);
   const rowHTML=r=>{
@@ -6735,8 +6908,12 @@ on("homeForm","submit",async e=>{
   e.preventDefault();
   const q=$("homeQ").value.trim(); if(!q){ $("homeHint").textContent="Type your home city or airport code."; return; }
   const local=findLocal(q), list=items=>{ homeItems=items; $("homeMatches").innerHTML='<div class="hint">Which one?</div>'+items.map((it,i)=>`<button class="match" type="button" data-i="${i}">${esc(it.label)}</button>`).join(""); };
-  if(local.length===1) return setHome(local[0],$("homeCur").value);
-  if(local.length>1) return list(local.map(d=>({label:`${d.code} · ${d.name}, ${countryName(d.cc)}`,d})));
+  if(local.length===1&&!local.part) return setHome(local[0],$("homeCur").value);
+  if(local.length) return list(local.map(d=>({label:destLabel(d),d})).concat(local.part&&LIVE?[{label:`Search everywhere for "${q}"`,more:q}]:[]));
+  searchHome(q);
+});
+async function searchHome(q){
+  const list=items=>{ homeItems=items; $("homeMatches").innerHTML='<div class="hint">Which one?</div>'+items.map((it,i)=>`<button class="match" type="button" data-i="${i}">${esc(it.label)}</button>`).join(""); };
   if(!LIVE){ $("homeHint").textContent="That place isn't in the built-in list. Try the nearest big airport."; return; }
   $("homeHint").textContent="Searching…";
   try{
@@ -6744,9 +6921,10 @@ on("homeForm","submit",async e=>{
     if(!res.length){ $("homeHint").textContent=`No place called "${q}" found. Check the spelling or add the country.`; return; }
     $("homeHint").textContent=""; list(res.map(m=>({label:m.display_name,m})));
   }catch(err){ $("homeHint").textContent="Couldn't reach the map service. Check your connection, or type an airport code."; }
-});
+}
 on("homeMatches","click",async e=>{
   const b=e.target.closest(".match"); if(!b) return; const it=homeItems[+b.dataset.i]; if(!it) return;
+  if(it.more) return searchHome(it.more);
   if(it.d){ const c=COUNTRY[it.d.cc]; return setHome(it.d,!homeCurTouched&&c?c[0]:$("homeCur").value); }
   const m=it.m, a=m.address||{}, lat=+m.lat, lon=+m.lon;
   const d={code:"",name:m.name||a.city||a.town||a.village||m.display_name.split(",")[0],cc:(a.country_code||"").toUpperCase(),tz:null};
@@ -7262,14 +7440,15 @@ function rosterCity(t){
   const u=String(t||"").toUpperCase().normalize("NFD").replace(/[^A-Z ]/g,"").replace(/\s+/g," ").trim(), z=u.replace(/ /g,"");
   if(z.length<3||/^(OFF|[ADR]OFF|PSBY|HSBY|ASBY|SBY|REST|SICK|TRN|CRM|SEP|GRD|LVE|ALV|LEAVE|DOFF)$/.test(z)) return "";
   const L=typeof DESTS!=="undefined"?DESTS:[], nm=d=>d.name.toUpperCase().normalize("NFD").replace(/[^A-Z]/g,"");
-  if(z.length===3){ const d=L.find(d=>d.code===z); return d?d.code:""; }
+  if(z.length===3){ if(/^(POS|GND|DOM)$/.test(z)) return "";   /* positioning, ground duty, domestic */
+    const d=L.find(d=>d.code===z); return d?d.code:typeof SAME_CITY!=="undefined"&&SAME_CITY[z]?z:""; }
   if(z.length<4) return "";
   /* letters added, dropped, changed or swapped each count as one slip */
   const lev=(a,b)=>{ const D=[...Array(a.length+1)].map((_,i)=>[i,...Array(b.length).fill(0)]); for(let j=1;j<=b.length;j++) D[0][j]=j;
     for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++){ D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
       if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) D[i][j]=Math.min(D[i][j],D[i-2][j-2]+1); } return D[a.length][b.length]; };
   let best=null;
-  for(const d of L){ const n=nm(d); let s=99;
+  for(const d of L){ if(!d.code) continue; const n=nm(d); let s=99;
     if(n===z) s=0; else if(z.length>=5&&n.startsWith(z)) s=0.5; else if(n.length>=5&&z.includes(n)) s=0.6;
     else { const e=lev(z,n); if(e<=(n.length>=8?2:n.length>=5?1:0)) s=e; }
     if(s<99&&(!best||s<best.s)) best={s,c:d.code}; }
@@ -8003,6 +8182,7 @@ if(typeof DB!=="undefined"&&DB.cloud&&DB.data) setTimeout(()=>window.RosterCheck
 <script src="together.js"></script>
 <script src="chat.js"></script>
 <script src="swipe.js?v=6"></script>
+<script src="world.js?v=1"></script>
 <script src="fx3d.js"></script>
 <script>
 /* The website moved to layoverlogbook.com. On the old github.io address, point people there.
@@ -8033,7 +8213,7 @@ if(typeof DB!=="undefined"&&DB.cloud&&DB.data) setTimeout(()=>window.RosterCheck
     [/(money|allowance|cost of each|entries|summary|spending)/i,"coins"],
     [/(crew|off together|follow|swap)/i,"crew"],
     [/(free time|your plan|saved layovers|layover by layover|trip by trip|what fits)/i,"suitcase"],
-    [/(destinations|places i've been|city essentials|quick finds|around you|good areas)/i,"globe"],
+    [/(destinations|places i've been|city essentials|quick finds|around you|around the world|good areas)/i,"globe"],
     [/(where are you|home base|based)/i,"pin"],
     [/(connect your ai|new to the app)/i,"phone"],
     [/(account|about and legal|notes)/i,"notebook"],
