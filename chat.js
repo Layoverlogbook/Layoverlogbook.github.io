@@ -1,5 +1,5 @@
 /* Crew chat: a floating bubble that opens a chat panel, for invited crew only.
-   Rooms: the Crew lounge (everyone) and one room per city (crew on the same layover).
+   Rooms: All crew (everyone) and one room per city (crew on the same layover).
    Messages and photos are private to crew members; access is checked by the database
    (crew_messages and the crew_chat_* functions, see backend/crew-chat.sql).
    The bubble stays hidden until the chat exists in the database.
@@ -31,7 +31,7 @@ async function call(fn,args){
 /* ---------- rooms ---------- */
 const cityRoom=()=>{ try{ const k=String(destKey()).toLowerCase().replace(/[^a-z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,50); return k.length>=2?"city:"+k:null; }catch(e){ return null; } };
 const cityName=()=>{ try{ return state.dest.name||"This city"; }catch(e){ return "This city"; } };
-const rooms=()=>{ const c=cityRoom(); return c?[{id:"lounge",name:"Crew lounge"},{id:c,name:cityName()}]:[{id:"lounge",name:"Crew lounge"}]; };
+const rooms=()=>{ const c=cityRoom(); return c?[{id:"lounge",name:"All crew"},{id:c,name:cityName()}]:[{id:"lounge",name:"All crew"}]; };
 
 /* ---------- state ---------- */
 const C={open:false,room:ls.get("lay.chatRoom","lounge"),msgs:{},last:{},me:null,status:"unknown",busy:false,photo:null,photoUrl:"",timer:0,unread:0,sel:null};
@@ -127,7 +127,7 @@ function renderGate(){
 }
 function render(){
   renderRooms();
-  if(C.room===AI){ if(!signedIn()) return gate(`<div class="chat-empty"><b>Ask AI</b><span>Get quick answers about Layover Logbook: roster check, Pro, the crew feed, money and more. Sign in to ask.</span><button class="btn" type="button" data-go="signin">Sign in</button></div>`);
+  if(C.room===AI){ if(!signedIn()) return gate(`<div class="chat-empty"><b>Ask AI</b><span>Get quick answers about Layover Logbook: roster check, Pro, the Lounge, money and more. Sign in to ask.</span><button class="btn" type="button" data-go="signin">Sign in</button></div>`);
     gate(""); return renderAi(); }
   renderGate(); if(C.status==="ok"&&C.me) renderMsgs();
 }
@@ -136,7 +136,7 @@ function render(){
 const AI="ai", AI_LOG="lay.aiChat";
 const EXAMPLES=[
   "How do I read my roster from a screenshot?",
-  "How do I get an invite code for the crew feed?",
+  "How do I get an invite code?",
   "What's included in Pro, and how much is it?",
   "How do I see which days I'm off with crew friends?",
   "How does the fatigue check work?",

@@ -54,7 +54,7 @@
 <script src="/consent.js" defer></script>
 <script src="/analytics.js" defer></script>
 <script>
-/* SIMPLE: the first public version shows only the roster (read with AI), the crew feed and the Swap lounge.
+/* SIMPLE: the first public version has three tabs: Roster (read with AI), Lounge (the crew feed) and SwapSwipe (trip swaps).
    Everything else stays in the code, on hold for the next version: set this to false to bring it all back. */
 window.LAY_SIMPLE=true;
 if(window.LAY_SIMPLE) document.documentElement.classList.add("simple");
@@ -640,11 +640,11 @@ a.btn{text-decoration:none}
 .btn{box-shadow:0 4px 14px rgba(255,106,42,.3)}
 .btn.ghost{background:transparent;box-shadow:none}
 .tabbar .in{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-/* simple version: only Roster and Crew; the rest is on hold */
+/* simple version: only Roster, Lounge and SwapSwipe; the rest is on hold */
 html.simple .tabbar [data-tab="explore"],html.simple .tabbar [data-tab="news"],html.simple .tabbar [data-tab="rest"],html.simple .tabbar [data-tab="pro"],html.simple .tabbar [data-tab="notebook"]{display:none!important}
 html.simple #tab-today>.pass,html.simple #postcard,html.simple #tgPanel,html.simple #layCard,html.simple #tab-today>.card:not(#myRoster),html.simple [data-pro-go]{display:none!important}
 html.simple #tab-notebook .pagehead .seg,html.simple #tab-notebook [data-panel="journal"],html.simple #tab-notebook [data-panel="notes"],html.simple #tab-notebook>.card:not(#homeCard):not(#dataCard){display:none!important}
-html.simple .tabbar .in{max-width:380px}
+html.simple .tabbar .in{max-width:460px}
 .tabbar button{padding:6px 1px 8px;font-size:.625rem}
 .tabbar svg{width:48px;height:28px;padding:2px 12px;box-sizing:border-box;border-radius:999px}
 .tabbar button[aria-selected="true"]{font-weight:600}
@@ -760,7 +760,8 @@ html.simple .tabbar .in{max-width:380px}
 .sw-hhead{display:flex;justify-content:space-between;align-items:center}.sw-hhead small{color:var(--muted)}
 .sw-pill{font-size:.75rem;font-weight:800;padding:3px 10px;border-radius:999px}
 .sw-pill.ok{background:#E3F4EA;color:#1E8E5A}.sw-pill.no{background:#FBE7E5;color:#C0392B}.sw-pill.wait{background:color-mix(in srgb,var(--line) 60%,transparent);color:var(--muted)}
-.sw-for{font-weight:700;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--line) 50%,transparent)}
+.sw-for{font-weight:700;font-size:.875rem;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--line) 50%,transparent)}.sw-for small{font-weight:400;font-size:.8125rem}
+.sw-card[data-swreq]{gap:8px;padding:18px 20px}
 .sw-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;margin:0 -2px}
 .sw-card.sw-mini{position:relative;inset:auto;transform:none;flex:0 0 min(82%,300px);scroll-snap-align:start;padding:16px;gap:10px}
 .sw-h3{margin:0 0 8px;font-size:1.05rem}
@@ -782,7 +783,21 @@ html.simple .tabbar .in{max-width:380px}
 .sw-msg.me{justify-self:end;background:var(--accent);color:#fff;border-radius:14px 14px 4px 14px}
 .sw-msg small{font-size:.6875rem;opacity:.7}
 .sw-say{display:flex;gap:8px}.sw-say input{flex:1;min-width:0}
-.swapstory .ring{position:relative}
+.crewgate{display:contents}
+.tabbar .sw-dot{top:1px;right:auto;left:calc(50% + 7px);border-color:var(--surface)}
+/* the SwapSwipe tab: the card fills the screen between the tabs and the bottom bar, so ✕ and ✓ stay in view.
+   A long note makes the card taller (the page scrolls) instead of being cut off. */
+#tab-swap .crewtitle{flex-wrap:wrap}
+#tab-swap h1{font-size:min(2.9rem,12vw)}
+#swapOffer{flex:none}
+#tab-swap .sw-tabs{justify-self:stretch}
+#tab-swap .sw-body{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+#tab-swap .sw-stack{display:grid;grid-template-columns:minmax(0,1fr);height:auto;min-height:clamp(250px,calc(100dvh - 388px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),420px);touch-action:pan-y}
+#tab-swap .sw-stack .sw-card{position:relative;inset:auto;grid-area:1/1;transform-origin:50% 100%}
+#tab-swap .sw-btns{padding-top:10px}
+/* nothing sits on top of ✕ and ✓: the chat bubble stays on the other tabs, and messages show at the top */
+body:has(#tab-swap:not([hidden])) .chat-root{display:none}
+body:has(#tab-swap:not([hidden])) .toast{bottom:auto;top:calc(84px + env(safe-area-inset-top,0px))}
 .crewtitle{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .crewbell{position:relative;width:48px;height:48px;border-radius:50%;flex:none}
 .crewbell svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
@@ -805,8 +820,6 @@ html.simple .tabbar .in{max-width:380px}
 .avadj-zoom{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--muted)}
 .avadj-zoom input{flex:1;accent-color:var(--accent)}
 .sw-dot{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#E5405E;color:#fff;font:800 .6875rem/20px system-ui,sans-serif;text-align:center;border:2px solid #fff}
-.story.swapstory .ring{background:linear-gradient(45deg,#2E6BD9,#7FB2FF)}
-.story.swapstory .pav{background:#1F3F86;font-size:1.25em}
 .cpill{display:flex;align-items:center;gap:10px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 6px;color:var(--muted);font:inherit;text-align:left;box-shadow:var(--shadow);cursor:pointer}
 .prolock.allowlock{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;background:var(--accent-soft)}
 .mr-now{display:grid;gap:4px;padding:12px 14px;border-radius:14px;background:var(--accent-soft)}
@@ -1290,13 +1303,13 @@ input[aria-invalid="true"],textarea[aria-invalid="true"],select[aria-invalid="tr
   --mono:"Big Shoulders Display","Arial Narrow",sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0C1729; --surface:#14233D; --sub:#1D3050; --ink:#E8EEF4; --muted:#A3B5C8; --line:#2A3F62;
+  --bg:#0C1729; --surface:#14233D; --card:var(--surface); --sub:#1D3050; --ink:#E8EEF4; --muted:#A3B5C8; --line:#2A3F62;
   --accent:#E2589F; --accent-ink:#13233F; --accent-soft:#3B1F36;
   --board:#081222; --board-2:#13243F; --board-line:#2C4670;
   --good:#5CC489; --warn:#F0A24C; --navy:#8FA8D8; --mod:#E3B341; --bad:#F2766B;
   --shadow:0 12px 28px -18px rgba(0,0,0,.7); --t-rest:#5872A8; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0C1729; --surface:#14233D; --sub:#1D3050; --ink:#E8EEF4; --muted:#A3B5C8; --line:#2A3F62;
+  --bg:#0C1729; --surface:#14233D; --card:var(--surface); --sub:#1D3050; --ink:#E8EEF4; --muted:#A3B5C8; --line:#2A3F62;
   --accent:#E2589F; --accent-ink:#13233F; --accent-soft:#3B1F36;
   --board:#081222; --board-2:#13243F; --board-line:#2C4670;
   --good:#5CC489; --warn:#F0A24C; --navy:#8FA8D8; --mod:#E3B341; --bad:#F2766B;
@@ -1550,7 +1563,7 @@ main .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 @keyframes drift2{to{transform:translate(-14vw,20vh) scale(.9)}}
 
 /* headings with a little shine */
-.pagehead h1{background:linear-gradient(100deg,var(--ink) 30%,var(--accent) 120%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pagehead h1{padding-bottom:.16em;margin-bottom:-.16em;background:linear-gradient(100deg,var(--ink) 30%,var(--accent) 120%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .pagehead h1 .dn{-webkit-text-fill-color:var(--accent)}
 
 /* glassy cards with real depth */
@@ -1900,7 +1913,7 @@ body.touring .chat-root{display:none}
 
 <div class="appbar">
   <div class="wrap">
-    <div class="brand">Layover <b>Logbook</b> <span class="ver">v9.9</span></div>
+    <div class="brand">Layover <b>Logbook</b> <span class="ver">v10.0</span></div>
     <div class="barright">
     <button class="avatar" type="button" id="acctBtn" hidden aria-label="Your account"></button>
     <button class="joinbtn" type="button" id="joinBtn" hidden>Sign up</button>
@@ -1930,7 +1943,7 @@ body.touring .chat-root{display:none}
   <h2 id="proTitle">Layover Logbook <span class="probadge">PRO</span></h2>
   <ul class="insights">
     <li><b>Money:</b> spending in any currency, allowance kept, cost of each layover, Excel export.</li>
-    <li><b>The full crew feed:</b> every post, photo and video, in every city.</li>
+    <li><b>The full Lounge:</b> every post, photo and video, in every city.</li>
     <li><b>Connect your AI:</b> ask Claude or ChatGPT about your layovers and spending, and log expenses by chat.</li>
   </ul>
   <div class="plans" id="proPlans">
@@ -1977,7 +1990,7 @@ body.touring .chat-root{display:none}
     <form class="row cform" id="profNameForm"><input id="profNameIn" maxlength="20" aria-label="Crew name" autocomplete="off"><button class="btn" type="submit">Save</button></form>
     <p class="label">Account privacy</p>
     <div class="privopts" role="radiogroup" aria-label="Account privacy">
-      <button type="button" class="privopt" role="radio" data-priv="0" aria-checked="true"><span aria-hidden="true">🌍</span><span><b>Public</b><small>Everyone in the crew feed sees your posts. When someone follows you, it shows in your notifications.</small></span></button>
+      <button type="button" class="privopt" role="radio" data-priv="0" aria-checked="true"><span aria-hidden="true">🌍</span><span><b>Public</b><small>Everyone in the Lounge sees your posts. When someone follows you, it shows in your notifications.</small></span></button>
       <button type="button" class="privopt" role="radio" data-priv="1" aria-checked="false" data-last><span aria-hidden="true">🔒</span><span><b>Private</b><small>Only you and the crew you accept see your posts. Someone who adds you sends a request: you accept it or not.</small></span></button>
     </div>
   </div>
@@ -2052,7 +2065,7 @@ body.touring .chat-root{display:none}
       <label class="mr-name"><span>Name on your roster picture</span><input id="mrName" maxlength="40" placeholder="Your name (optional)" autocomplete="name"></label>
       <div class="row mr-acts">
         <button class="btn" type="button" id="mrPic">Roster picture</button>
-        <button class="btn ghost" type="button" id="mrSwap">Post to swaps</button>
+        <button class="btn ghost" type="button" id="mrSwap">Post to SwapSwipe</button>
         <button class="btn ghost" type="button" id="mrNew">New roster</button>
         <button class="linkbtn" type="button" data-pro-go="rest|roster">Full roster check</button>
       </div>
@@ -2067,25 +2080,6 @@ body.touring .chat-root{display:none}
     <input type="file" id="mrFile" accept="image/*" multiple hidden>
     <p class="note" style="margin:0">Hide your name and staff number first. Pictures aren't stored.</p>
   </div>
-
-  <div class="sheet" id="swapSheet" hidden role="dialog" aria-modal="true" aria-labelledby="swapTitle">
-    <h2 id="swapTitle">Offer trips to swap</h2>
-    <p class="hint" id="swapWho"></p>
-    <div class="field"><span class="label">Which trips do you want to swap?</span><div class="swap-pick" id="swapPick"></div></div>
-    <select id="swapWhat" hidden></select>
-    <img id="swapImg" alt="Your swap picture" class="swapimg">
-    <label class="field"><span class="label">What are you looking for? (optional)</span><textarea id="swapText" rows="3" maxlength="400" placeholder="e.g. Any layover 15–20 Dec, or a day off"></textarea></label>
-    <p class="hint" id="swapMsg" aria-live="polite"></p>
-    <div class="row"><button class="btn" type="button" id="swapGo" aria-expanded="false" aria-controls="swapWhere">Post</button><button class="btn ghost" type="button" id="swapClose">Cancel</button>
-      <button type="button" id="swapPost" hidden>Post</button><button type="button" id="swapShare" hidden>Share</button></div>
-    <div class="swap-where" id="swapWhere" hidden>
-      <p class="label">Your trips always go in the swap lounge, where crew swipe on them. Share them anywhere else too?</p>
-      <button type="button" class="swap-opt" id="swapToGroup"><span class="ic" aria-hidden="true">✈️</span><span><b>Swap lounge only</b><small>Crew of your airline swipe right to ask for them</small></span></button>
-      <button type="button" class="swap-opt" id="swapToApps"><span class="ic" aria-hidden="true">💬</span><span><b>Swap lounge + WhatsApp, Instagram…</b><small>Posted in the swap lounge too, and shared to any other app or group</small></span></button>
-    </div>
-    <p class="hint" style="font-size:.8125rem">Always agree swaps through your airline's official process.</p>
-  </div>
-  <div class="backdrop" id="swapBg" hidden></div>
 
   <div class="panel" id="tgPanel">
     <div class="tg-hero" id="tgHero">
@@ -2280,10 +2274,10 @@ body.touring .chat-root{display:none}
   </div>
 </section>
 
-<!-- ===================== CREW ===================== -->
+<!-- ===================== LOUNGE (the crew feed) ===================== -->
 <section class="panel" id="tab-crew" hidden>
   <div class="pagehead">
-    <div class="crewtitle"><h1>Crew feed</h1><button class="iconbtn crewbell" type="button" id="crewBell" hidden aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="sw-dot" id="crewBellN" hidden></span></button></div>
+    <div class="crewtitle"><h1>Lounge</h1><button class="iconbtn crewbell" type="button" id="crewBell" hidden aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="sw-dot" id="crewBellN" hidden></span></button></div>
     <div class="seg" id="crewScope" role="tablist" aria-label="Which posts" hidden>
       <button type="button" data-scope="here" aria-selected="true"><span class="dn">London</span></button>
       <button type="button" data-scope="all" aria-selected="false">Everywhere</button>
@@ -2294,6 +2288,7 @@ body.touring .chat-root{display:none}
     <p class="hint">Tips and photos from crew worldwide. Invite only.</p>
     <button class="btn" type="button" id="crewJoin" style="justify-self:start">Create free account</button>
   </div>
+  <div class="crewgate" id="crewGate"><!-- shared with SwapSwipe: these two cards move to whichever tab is open (crewGate) -->
   <form class="card" id="crewJoinCard" hidden>
     <h2>Crew only</h2>
     <p class="hint">Crew only. Ask a colleague for an invite code.</p>
@@ -2305,14 +2300,15 @@ body.touring .chat-root{display:none}
     <p class="hint">Code not working? Ask for a new one.</p>
     <div class="row cform"><input id="crewCode" maxlength="12" placeholder="Invite code, e.g. K7QM2XPD" aria-label="Invite code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" type="submit">Join</button></div>
     <p class="hint" id="crewCodeMsg" aria-live="polite"></p>
-    <p class="hint" style="font-size:.8125rem">Your own logbook, planner, money and notes work without a code.</p>
+    <p class="hint" style="font-size:.8125rem">Your roster works without a code.</p>
   </form>
   <form class="card" id="crewNameCard" hidden>
     <h2>Pick your crew name</h2>
-    <p class="hint">Shown on your posts. A nickname is fine.</p>
+    <p class="hint">Shown on your posts and to your swap matches. A nickname is fine.</p>
     <div class="row cform"><input id="crewName" maxlength="20" placeholder="e.g. SkyNomad" aria-label="Crew name" autocomplete="off"><button class="btn" type="submit">Save name</button></div>
     <p class="hint" id="crewNameMsg" aria-live="polite"></p>
   </form>
+  </div>
   <div class="stories" id="crewStories" hidden aria-label="Crew"></div>
   <button type="button" class="cpill" id="crewOpen" hidden><span id="crewOpenAv"></span><span class="t" id="crewOpenText">Share something from your layover</span><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.6"/><path d="M8 6l1.6-2.4h4.8L16 6"/></svg></button>
   <div class="card avnudge" id="crewAvNudge" hidden><span id="crewAvNudgeAv"></span><div><b>Add your profile picture</b><span class="hint">Crew will see it on your posts, comments and profile.</span></div><button class="btn" type="button" id="crewAvAdd">Add photo</button></div>
@@ -2349,6 +2345,20 @@ body.touring .chat-root{display:none}
       <ul class="list" id="crewInviteList"></ul>
     </details>
   </div>
+</section>
+
+<!-- ===================== SWAPSWIPE (trip swaps, swipe.js) ===================== -->
+<section class="panel" id="tab-swap" hidden>
+  <div class="pagehead">
+    <div class="crewtitle"><h1>SwapSwipe</h1><button class="btn" type="button" id="swapOffer" data-swapgo hidden>Offer my trips</button></div>
+  </div>
+  <div class="card guesthero" id="swapGuest" hidden>
+    <h2>Swap trips with a swipe</h2>
+    <p class="hint">Offer your trips, and swipe right on the ones you want from crew of your airline. Invite only.</p>
+    <button class="btn" type="button" id="swapSignup" style="justify-self:start">Create free account</button>
+  </div>
+  <div class="crewgate" id="swapGate"></div>
+  <div id="swapBox"></div>
 </section>
 
 <!-- ===================== NEWS ===================== -->
@@ -2777,7 +2787,7 @@ body.touring .chat-root{display:none}
   </div>
   <div class="card" id="aiCard" hidden>
     <div class="cardhead"><h2>Connect your AI</h2><span class="probadge">PRO</span></div>
-    <p class="hint">Ask Claude, ChatGPT or another AI assistant about your layovers, free time and spending, and log expenses just by chatting. Your assistant only sees your own Layover Logbook data, never your crew feed or friends.</p>
+    <p class="hint">Ask Claude, ChatGPT or another AI assistant about your layovers, free time and spending, and log expenses just by chatting. Your assistant only sees your own Layover Logbook data, never the Lounge or your friends.</p>
     <div class="row" id="aiMake">
       <input id="aiName" maxlength="40" placeholder="Name, e.g. Claude on my laptop" aria-label="Key name" style="flex:1;min-width:0">
       <button class="btn" type="button" id="aiCreate">Create a key</button>
@@ -2806,11 +2816,32 @@ body.touring .chat-root{display:none}
 
 </div></main>
 
+<!-- offer trips to swap: opens over any tab (the roster, or SwapSwipe) -->
+<div class="sheet" id="swapSheet" hidden role="dialog" aria-modal="true" aria-labelledby="swapTitle">
+  <h2 id="swapTitle">Offer trips to swap</h2>
+  <p class="hint" id="swapWho"></p>
+  <div class="field"><span class="label">Which trips do you want to swap?</span><div class="swap-pick" id="swapPick"></div></div>
+  <select id="swapWhat" hidden></select>
+  <img id="swapImg" alt="Your swap picture" class="swapimg">
+  <label class="field"><span class="label">What are you looking for? (optional)</span><textarea id="swapText" rows="3" maxlength="400" placeholder="e.g. Any layover 15–20 Dec, or a day off"></textarea></label>
+  <p class="hint" id="swapMsg" aria-live="polite"></p>
+  <div class="row"><button class="btn" type="button" id="swapGo" aria-expanded="false" aria-controls="swapWhere">Post</button><button class="btn ghost" type="button" id="swapClose">Cancel</button>
+    <button type="button" id="swapPost" hidden>Post</button><button type="button" id="swapShare" hidden>Share</button></div>
+  <div class="swap-where" id="swapWhere" hidden>
+    <p class="label">Your trips always go on SwapSwipe, where crew swipe on them. Share them anywhere else too?</p>
+    <button type="button" class="swap-opt" id="swapToGroup"><span class="ic" aria-hidden="true">✈️</span><span><b>SwapSwipe only</b><small>Crew of your airline swipe right to ask for them</small></span></button>
+    <button type="button" class="swap-opt" id="swapToApps"><span class="ic" aria-hidden="true">💬</span><span><b>SwapSwipe + WhatsApp, Instagram…</b><small>On SwapSwipe too, and shared to any other app or group</small></span></button>
+  </div>
+  <p class="hint" style="font-size:.8125rem">Always agree swaps through your airline's official process.</p>
+</div>
+<div class="backdrop" id="swapBg" hidden></div>
+
 <nav class="tabbar" role="tablist" aria-label="Sections">
   <div class="in">
     <button type="button" data-tab="today" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Today</button>
     <button type="button" data-tab="explore" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Explore</button>
-    <button type="button" data-tab="crew" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.4-3 2.6-4.8 5.5-4.8s5.100 1.800 5.500 4.800"/><circle cx="16.800" cy="9.800" r="2.500"/><path d="M16.500 14.300c2.200.1 3.700 1.600 4 4.200"/></svg>Crew</button>
+    <button type="button" data-tab="crew" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.4-3 2.6-4.8 5.5-4.8s5.100 1.800 5.500 4.800"/><circle cx="16.800" cy="9.800" r="2.500"/><path d="M16.500 14.300c2.200.1 3.700 1.600 4 4.200"/></svg>Lounge</button>
+    <button type="button" data-tab="swap" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 8h15M16 4.500 19.500 8 16 11.500"/><path d="M19.500 16h-15M8 12.500 4.500 16 8 19.500"/></svg><span class="sw-dot" id="swapTabN" aria-hidden="true" hidden></span>SwapSwipe</button>
     <button type="button" data-tab="news" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11.5v15H6.5A1.5 1.5 0 0 1 5 18z"/><path d="M16.5 8.5H19v9.5a1.5 1.5 0 0 1-3 0"/><path d="M8 8h5.5M8 11.5h5.5M8 15h3.5"/></svg>News</button>
     <button type="button" data-tab="rest" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/></svg>Rest</button>
     <button type="button" data-tab="pro" aria-selected="false" class="tab-pro"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10h17"/><circle cx="16.5" cy="14.5" r="1.2"/></svg>Money</button>
@@ -3057,7 +3088,9 @@ function showTab(name,sub){
   document.querySelectorAll("section.panel[id^='tab-']").forEach(p=>p.hidden=p.id!=="tab-"+name);
   if(sub) showSub(name,sub);
   else if(name==="explore"&&nb.map) setTimeout(()=>nb.map.invalidateSize(),50);
+  if(name==="crew"||name==="swap") crewGate(name);
   if(name==="crew") renderCrew();
+  if(name==="swap") openSwapSwipe();
   if(name==="news") renderNews();
   window.scrollTo(0,0);
 }
@@ -4413,14 +4446,14 @@ async function loadStats(days){
         <li><span>Payment failed, retrying</span><b>${fmt(o.past_due)}</b></li>
         <li><span>Cancelled so far</span><b>${fmt(o.cancelled)}</b></li>
         <li><span>Used the app in ${days} days</span><b>${fmt(o.active)}</b></li>
-        <li><span>Joined the crew feed</span><b>${fmt(o.crew)}</b></li>
+        <li><span>Joined the Lounge</span><b>${fmt(o.crew)}</b></li>
         ${o.unconfirmed?`<li><span>Signed up, email not confirmed</span><b>${fmt(o.unconfirmed)}</b></li>`:""}
         ${Object.entries(o.install_kinds||{}).map(([k,n])=>`<li><span>Installs: ${esc(KIND[k]||k)}</span><b>${fmt(n)}</b></li>`).join("")}
       </ul>
       <p class="label" style="margin-top:12px">Who installed the app</p>
       ${(o.app_users||[]).length?`<ul class="st-list">${o.app_users.map(r=>`<li><span style="overflow:hidden;text-overflow:ellipsis">${esc(r.email)}<small class="hint" style="display:block">Since ${esc(r.first_at)} · last opened ${esc(r.last_at)}</small></span><b>${esc(KIND[r.app]||r.app)}</b></li>`).join("")}</ul>`:'<p class="hint">Nobody signed in has opened the installed app yet. People appear here the next time they open it.</p>'}
       <p class="label" style="margin-top:12px">Newest accounts</p>
-      ${o.recent.length?`<ul class="st-list">${o.recent.map(r=>`<li><span style="overflow:hidden;text-overflow:ellipsis">${esc(r.email)}<small class="hint" style="display:block">Joined ${esc(r.joined)}${r.crew?" · crew feed":""}${r.confirmed?"":" · not confirmed"}${(r.apps||[]).map(a=>` · ${esc(KIND[a.app]||a.app)} since ${esc(a.since)}`).join("")}</small></span><b>${esc(STATUS[r.status]||r.status)}${r.plan?" "+esc(r.plan):""}</b></li>`).join("")}</ul>`:'<p class="hint">None yet.</p>'}
+      ${o.recent.length?`<ul class="st-list">${o.recent.map(r=>`<li><span style="overflow:hidden;text-overflow:ellipsis">${esc(r.email)}<small class="hint" style="display:block">Joined ${esc(r.joined)}${r.crew?" · Lounge":""}${r.confirmed?"":" · not confirmed"}${(r.apps||[]).map(a=>` · ${esc(KIND[a.app]||a.app)} since ${esc(a.since)}`).join("")}</small></span><b>${esc(STATUS[r.status]||r.status)}${r.plan?" "+esc(r.plan):""}</b></li>`).join("")}</ul>`:'<p class="hint">None yet.</p>'}
       <p class="label" style="margin-top:12px">Website</p>`;
     const list=(rows,k,v)=>rows.length?`<ul class="st-list">${rows.map(r=>`<li><span>${esc(r[k])}</span><b>${fmt(r[v])}</b></li>`).join("")}</ul>`:'<p class="hint">None yet.</p>';
     const dev=d.devices||{}, devTotal=Object.values(dev).reduce((a,b)=>a+b,0)||1;
@@ -4697,7 +4730,7 @@ const TOUR=[
   {sel:"#layCard",tab:"today",t:"This layover",b:"Your landing and pickup come from your roster (tap Change to edit them). Rest is blocked out first, then you see your free time and the fatigue check."},
   {sel:"#fgCheck",tab:"today",t:"Fatigue check",b:"The app compares the time difference with your home base and your time on the ground, scores the fatigue, and checks your rest against flight time rules. Save it to keep your history."},
   {sel:'.tabbar [data-tab="explore"]',tab:"today",t:"Explore",b:"Find food, groceries, pharmacies and sights near your hotel, plus ideas that fit your free time."},
-  {sel:'.tabbar [data-tab="crew"]',tab:"today",t:"Crew feed",b:"Photos, videos, places and ratings shared by crew of every airline, in every city. It is private to crew: you join with an invite code from a colleague."},
+  {sel:'.tabbar [data-tab="crew"]',tab:"today",t:"Lounge",b:"Photos, videos, places and ratings shared by crew of every airline, in every city. It is private to crew: you join with an invite code from a colleague."},
   {sel:'.tabbar [data-tab="news"]',tab:"today",t:"News",b:"Airline news for every airline, filtered to yours, and crew talk about it."},
   {sel:'.tabbar [data-tab="rest"]',tab:"today",t:"Rest",b:"Your fatigue trip by trip, Roster check to read your roster and check it against flight time rules. Off together, on Today, finds days off with crew friends. Notebook holds your journal, notes and account, and can replay this tour."},
   {sel:'.tabbar [data-tab="pro"]',tab:"today",t:"Money",b:"Record spending in any currency, save your layovers with their allowance, and see how much of each allowance you keep."}
@@ -4708,8 +4741,8 @@ if(window.LAY_SIMPLE){
 }
 if(window.LAY_SIMPLE){ TOUR.length=0; TOUR.push(
   {sel:"#myRoster",tab:"today",t:"Your roster",b:"Upload screenshots of your roster. AI reads your trips, flights, times and layovers and puts them in a calendar you can save as a picture."},
-  {sel:'.tabbar [data-tab="crew"]',tab:"today",t:"Crew feed",b:"Photos, places and tips shared by crew in every city. Follow crew, like and comment, and post from any destination."},
-  {sel:'.tabbar [data-tab="crew"]',tab:"today",t:"Swap lounge",b:"Offer the trips you want to swap. Crew of your airline swipe right to ask for them; accept and it's a match, with a private chat."}); }
+  {sel:'.tabbar [data-tab="crew"]',tab:"today",t:"Lounge",b:"Photos, places and tips shared by crew in every city. Follow crew, like and comment, and post from any destination."},
+  {sel:'.tabbar [data-tab="swap"]',tab:"today",t:"SwapSwipe",b:"Offer the trips you want to swap. Crew of your airline swipe right to ask for them; accept and it's a match, with a private chat."}); }
 let tourI=-1;
 function tourEls(){
   let o=$("tour"); if(o) return o;
@@ -4802,6 +4835,7 @@ function applyPlan(){
   const pro=Plan.pro;
   document.body.classList.toggle("locked",!pro);
   const crewBtn=document.querySelector('.tabbar [data-tab="crew"]'); if(crewBtn) crewBtn.hidden=!CLOUD_ON;
+  const swapBtn=document.querySelector('.tabbar [data-tab="swap"]'); if(swapBtn) swapBtn.hidden=!CLOUD_ON;
   const newsBtn=document.querySelector('.tabbar [data-tab="news"]'); if(newsBtn) newsBtn.hidden=!CLOUD_ON;
   const box=$("planBox");
   if(box){
@@ -4809,7 +4843,7 @@ function applyPlan(){
     if(Plan.paywall){
       const i=Plan.info||{};
       $("planName").innerHTML=pro?'Pro <span class="probadge">PRO</span>':"Free";
-      $("planLine").textContent=!pro?"Pro unlocks AI roster reading (more accurate), Money and allowance tracking, the full crew feed and Connect your AI. Normal roster reading, roster check, Off together and the fatigue dashboard are free."
+      $("planLine").textContent=!pro?"Pro unlocks AI roster reading (more accurate), Money and allowance tracking, the full Lounge and Connect your AI. Normal roster reading, roster check, Off together and the fatigue dashboard are free."
         :i.cancel_at?`Your Pro plan ends on ${fmtDay(i.cancel_at)}.`
         :i.status==="past_due"?"Your last payment didn't go through. Update your card to keep Pro."
         :i.period_end?`Renews on ${fmtDay(i.period_end)}.`:"Everything is unlocked.";
@@ -4874,7 +4908,7 @@ on("proSheet","click",async e=>{
   }catch(err){ $("proMsg").textContent="Couldn't open the checkout. Check your connection and try again."; }
 });
 
-/* ---------- crew feed (Crew tab): posts, photos, likes, comments ---------- */
+/* ---------- the Lounge (tab-crew): posts, photos, likes, comments ---------- */
 const Crew={meAv:lsGet("lay.meAv",null),dealsAll:false,scope:"here",base:"here",key:null,posts:null,full:true,total:0,me:null,member:null,photo:null,photoUrl:"",video:null,rating:0,busy:false};
 const VIDEO_MAX=25*1024*1024, VIDEO_SECS=60;
 const isVideo=p=>/\.(mp4|mov)$/i.test(p||"");
@@ -4882,7 +4916,7 @@ const posterOf=p=>String(p).replace(/\.(mp4|mov)$/i,".jpg");
 const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.200A4.3 4.3 0 0 1 12 7.600a4.3 4.3 0 0 1 7.5 2.700c0 5.600-7.5 10.200-7.5 10.200z"/></svg>';
 const BUBBLE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5a2 2 0 0 1-2-2z"/></svg>';
 function crewVisible(){ const s=$("tab-crew"); return !!s&&!s.hidden; }
-const crewKey=()=>Crew.scope==="mix"?"*mix":Crew.scope==="swaps"?"~swaps:"+(Crew.swapsAll?"*":swapKey()):Crew.scope==="all"?"*":Crew.scope==="following"?"@following":Crew.scope==="news"?"#news":Crew.scope==="deals"?"$deals:"+(Crew.dealsAll?"*":destKey()):destKey();
+const crewKey=()=>Crew.scope==="mix"?"*mix":Crew.scope==="all"?"*":Crew.scope==="following"?"@following":Crew.scope==="news"?"#news":Crew.scope==="deals"?"$deals:"+(Crew.dealsAll?"*":destKey()):destKey();
 /* Which posts to load for the chosen tab: this city, everywhere, people I follow, or deals */
 function crewFetch(before){
   /* One feed with everything: posts from every city (tips, photos, deals, people you follow) and roster swaps */
@@ -4894,7 +4928,6 @@ function crewFetch(before){
     return {...a,posts,total:(a.total||0)+(w.total||0)};
   });
   if(Crew.scope==="following") return rpc("crew_feed_view",{p_mode:"following",p_dest:null,p_before:before});
-  if(Crew.scope==="swaps") return rpc("crew_feed_view",{p_mode:"swaps",p_dest:Crew.swapsAll?null:swapKey(),p_before:before});
   if(Crew.scope==="deals") return rpc("crew_feed_view",{p_mode:"deals",p_dest:Crew.dealsAll?null:destKey(),p_before:before});
   return rpc("crew_feed",{p_dest:Crew.scope==="all"?null:destKey(),p_before:before});
 }
@@ -5101,10 +5134,8 @@ function mixPicks(html){
 function drawCrew(){
   const f=$("crewFeed");
   if(!Crew.posts){ f.innerHTML='<div class="post skel"></div><div class="post skel"></div>'; $("crewMore").hidden=true; $("crewLoad").hidden=true; return; }
-  const bar=Crew.scope==="swaps"?`<div class="dealbar"><span class="hint"><b>Swap lounge</b> · ${Crew.swapsAll?"swaps from every airline and base":"swaps for "+esc(swapName())}</span><span class="row"><button class="btn ghost" type="button" data-backall>Back to feed</button><button class="btn ghost" type="button" data-swapsall>${Crew.swapsAll?"Only "+esc(swapName()):"Every airline"}</button><button class="btn" type="button" data-swapgo>Post my roster</button></span></div>`
-    :Crew.scope!=="deals"?"":`<div class="dealbar"><span class="hint">${Crew.dealsAll?"Deals in every city":"Deals in "+esc(state.dest.name)}</span><span class="row"><button class="btn ghost" type="button" data-backall>Back to feed</button><button class="btn ghost" type="button" data-dealsall>${Crew.dealsAll?"Only "+esc(state.dest.name):"Every city"}</button><button class="btn" type="button" data-sharedeal>Share a deal</button></span></div>`;
-  const empty=Crew.scope==="swaps"?`<div class="card"><h2>No swaps ${Crew.swapsAll?"yet":"for "+esc(swapName())+" yet"}</h2><p class="hint">Upload your roster on Today, then post its picture here with the trips you'd like to swap.</p></div>`
-    :Crew.scope==="news"?`<div class="card"><h2>No crew talk yet</h2><p class="hint">Tap Discuss on a headline, or share airline news you heard about.</p></div>`
+  const bar=Crew.scope!=="deals"?"":`<div class="dealbar"><span class="hint">${Crew.dealsAll?"Deals in every city":"Deals in "+esc(state.dest.name)}</span><span class="row"><button class="btn ghost" type="button" data-backall>Back to feed</button><button class="btn ghost" type="button" data-dealsall>${Crew.dealsAll?"Only "+esc(state.dest.name):"Every city"}</button><button class="btn" type="button" data-sharedeal>Share a deal</button></span></div>`;
+  const empty=Crew.scope==="news"?`<div class="card"><h2>No crew talk yet</h2><p class="hint">Tap Discuss on a headline, or share airline news you heard about.</p></div>`
     :Crew.scope==="following"?`<div class="card"><h2>Follow crew you like</h2><p class="hint">Tap a name or photo on any post to see their profile and follow them. Their posts from every city show up here.</p></div>`
     :Crew.scope==="deals"?`<div class="card"><h2>No crew deals ${Crew.dealsAll?"yet":"in "+esc(state.dest.name)+" yet"}</h2><p class="hint">Know a place that gives crew a discount? Share it, and help the next crew save.</p></div>`
     :Crew.scope==="mix"?`<div class="card"><h2>Nothing shared yet</h2><p class="hint">Be the first to share a tip, a photo or a deal from ${esc(state.dest.name)}.</p></div>`
@@ -5117,20 +5148,17 @@ function drawCrew(){
   f.querySelectorAll("img[data-photo]").forEach(i=>photoIO?photoIO.observe(i):loadPhoto(i));
   loadPicks(f);
 }
-/* Round avatars across the top: you, crew you follow (or crew active here), and deals */
-/* The row at the top: your post, the Swap lounge and Crew deals only (no people) */
+/* The row at the top: your post and Crew deals only (no people) */
 function drawStories(){
   const box=$("crewStories"); if(!box||Crew.member!==true||!Crew.me){ if(box) box.hidden=true; return; }
   box.innerHTML=`<button type="button" class="story" data-compose><span class="ring seen"><span class="me">${pav(Crew.me,Crew.meAv)}<i>+</i></span></span><span class="nm">Your post</span></button>`
-    +`<button type="button" class="story swapstory" data-swaps><span class="ring"><span class="pav">⇄</span></span><span class="nm">Swap lounge</span></button>`
     +`<button type="button" class="story dealstory" data-deals><span class="ring"><span class="pav" style="--h:20">%</span></span><span class="nm">Crew deals</span></button>`;
   box.hidden=false; loadImgs(box);
 }
 on("crewStories","click",e=>{
   const p=e.target.closest("[data-prof]"); if(p){ openProfile(p.dataset.prof); return; }
   if(e.target.closest("[data-compose]")){ openComposer(); return; }
-  if(e.target.closest("[data-deals]")){ crewScopeTo("deals"); return; }
-  if(e.target.closest("[data-swaps]")){ crewScopeTo("swaps"); }
+  if(e.target.closest("[data-deals]")) crewScopeTo("deals");
 });
 /* the city a post belongs to: what's typed in "Where is this from?", or the city you're in */
 function postDest(){
@@ -5173,6 +5201,21 @@ function crewChrome(){
   if(locked||!known) $("crewStories").hidden=true; else { drawStories(); if(window.SwapSwipe) SwapSwipe.badge(); bellCount(); }
   if(locked){ $("crewFeed").innerHTML=""; $("crewMore").hidden=true; $("crewLoad").hidden=true; }
 }
+/* What an answer from the feed says about me: invited crew or not, my crew name and my picture */
+function crewMe(d){
+  Crew.member=d.member!==false; if(!Crew.member) return false;
+  Crew.me=d.me||null; Crew.meAv=d.me_av||null; lsSet("lay.meAv",Crew.meAv);
+  if(Crew.me){ lsSet("lay.meName",Crew.me); window.LayoverTogether&&LayoverTogether.render(); }
+  return true;
+}
+/* The Lounge and SwapSwipe both need an invite code and a crew name: the two cards that ask sit on whichever tab is open */
+function crewGate(tab){ $(tab==="swap"?"swapGate":"crewGate").append($("crewJoinCard"),$("crewNameCard")); }
+const swapVisible=()=>!$("tab-swap").hidden;
+function openSwapSwipe(){
+  if(window.SwapSwipe) return SwapSwipe.open();
+  $("swapBox").innerHTML='<div class="card"><p class="hint">SwapSwipe didn\'t load. Check your connection, then open the app again.</p></div>';
+}
+on("swapSignup","click",()=>openAccountScreen("signup"));
 async function renderCrew(force){
   if(!$("crewFeed")||!state||!state.dest) return;
   const signed=!!DB.cloud;
@@ -5184,22 +5227,20 @@ async function renderCrew(force){
   if(!crewVisible()) return;
   crewChrome();
   if(Crew.member===false&&!force) return;   /* not a member yet: the invite code card is showing */
-  /* the Swap lounge is a swipe deck, not a list of posts (swipe.js) */
-  if(Crew.scope==="swaps"&&window.SwapSwipe){ $("crewMore").hidden=true; $("crewLoad").hidden=true; $("crewScope").hidden=true; SwapSwipe.render($("crewFeed")); return; }
   drawCrew();
   if(Crew.posts&&!force) return;
   try{
     const d=await crewFetch(null);
     if(Crew.key!==k) return;
-    if(d.member===false){ Crew.member=false; Crew.posts=null; crewChrome(); return; }
-    Crew.member=true; Crew.posts=d.posts||[]; Crew.full=!!d.full; Crew.total=d.total||0; Crew.me=d.me||null; Crew.meAv=d.me_av||null; lsSet("lay.meAv",Crew.meAv); if(Crew.me){ lsSet("lay.meName",Crew.me); window.LayoverTogether&&LayoverTogether.render(); } crewChrome(); drawCrew();
+    if(!crewMe(d)){ Crew.posts=null; crewChrome(); return; }
+    Crew.posts=d.posts||[]; Crew.full=!!d.full; Crew.total=d.total||0; crewChrome(); drawCrew();
   }catch(e){ if(Crew.key===k&&!Crew.posts) $("crewFeed").innerHTML=`<div class="card"><p class="hint">${esc(e.message)}</p><button class="btn ghost" type="button" id="crewRetry" style="justify-self:start">Try again</button></div>`; }
 }
 on("crewScope","click",e=>{
   const b=e.target.closest("[data-scope]"); if(!b) return;
   crewScopeTo(b.dataset.scope);
 });
-/* The feed shows this city or everywhere (no swaps); deals and the swap lounge open from the circles at the top */
+/* The feed shows this city or everywhere; deals open from the circle at the top. Swaps are on their own tab (SwapSwipe) */
 function crewScopeTo(sc){
   Crew.scope=sc; if(sc==="here"||sc==="all") Crew.base=sc;
   $("crewScope").querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",x.dataset.scope===sc));
@@ -5293,7 +5334,7 @@ async function renderNews(){
     const d=await rpc("crew_feed_view",{p_mode:"news",p_dest:null,p_before:null});
     NewsTalk.posts=d.posts||[]; Crew.member=true; if(d.me){ Crew.me=d.me; Crew.meAv=d.me_av||Crew.meAv; lsSet("lay.meName",Crew.me); }
     $("newsForm").hidden=!Crew.me; $("newsAs").textContent=Crew.me?"Posting as "+Crew.me:""; if(Crew.me){ $("newsMeAv").innerHTML=pav(Crew.me,Crew.meAv); loadImgs($("newsMeAv")); }
-    if(!Crew.me) join("Choose your crew name in the Crew tab to post.","Go to Crew",()=>showTab("crew"));
+    if(!Crew.me) join("Choose your crew name in the Lounge to post.","Go to the Lounge",()=>showTab("crew"));
     drawNewsTalk();
   }catch(e){
     NewsTalk.posts=null; $("newsFeed").innerHTML="";
@@ -5352,7 +5393,6 @@ on("newsForm","submit",async e=>{
 const AIRLINE_CODES={qatar:["QR","Qatar Airways"],emirates:["EK","Emirates"],etihad:["EY","Etihad"],singapore:["SQ","Singapore Airlines"],easa:["EU","European airlines"],faa:["US","US airlines"]};
 function myAirline(){ const R=window.RosterCheck; return AIRLINE_CODES[R?R.ruleId:"qatar"]||["QR","Qatar Airways"]; }
 function myBase(){ const R=window.RosterCheck; return ((R&&R.rules().homeBase)||Home.code||"DOH").toUpperCase(); }
-function swapKey(){ return "SWAP:"+myAirline()[0]+":"+myBase(); }
 function swapName(){ return myAirline()[1]+" · "+myBase(); }
 /* One leg as text: "QR1150 DOH 09:30 → DMM 10:25" (local times; +1 when it lands the next day) */
 /* Layover: from landing at the layover city to taking off from it.
@@ -6020,14 +6060,14 @@ function savePic(e){
 }
 let swapBlob=null;
 async function openSwap(){
-  const c=rosterCanvas(); if(!c){ toast("Upload your roster on Today first."); showTab("today"); setTimeout(()=>$("myRoster").scrollIntoView({behavior:"smooth",block:"center"}),150); return; }
+  const c=rosterCanvas(); if(!c){ toast("Upload your roster first, then choose the trips to swap."); showTab("today"); setTimeout(()=>$("myRoster").scrollIntoView({behavior:"smooth",block:"center"}),150); return; }
   const trips=swapTrips(), now=Date.now(), sel=$("swapWhat");
   const first=trips.findIndex(t=>t.end>=now);
   sel.innerHTML=trips.map((t,i)=>`<option value="${i}"${i===first?" selected":""}>${esc(t.label)}</option>`).join("")+`<option value="all"${first<0?" selected":""}>My whole roster</option>`;
   /* checkboxes for the trips still to come; one picked = that trip's picture, several = the whole roster picture */
   $("swapPick").innerHTML=trips.map((t,i)=>t.end<now?"":`<label class="swap-ck"><input type="checkbox" value="${i}"${i===first?" checked":""}><span><b>${esc(t.city)}${t.code?" ("+esc(t.code)+")":""}</b><small>${esc(t.when)} · ${esc(t.kind)}</small></span></label>`).join("")
-    ||`<p class="hint">No trips still to come on your roster. Upload next month's roster on Today.</p>`;
-  swapPreview(); $("swapWho").textContent=DB.cloud?"Posting to "+swapName()+" swaps"+(Crew.me?" as "+Crew.me:""):"Share your swap anywhere, or sign in to post it in the crew swap group.";
+    ||`<p class="hint">No trips still to come on your roster. Upload next month's roster first.</p>`;
+  swapPreview(); $("swapWho").textContent=DB.cloud?"Posting to "+swapName()+" swaps"+(Crew.me?" as "+Crew.me:""):"Share your swap anywhere, or sign in to post it on SwapSwipe.";
   $("swapMsg").textContent=""; $("swapSheet").hidden=false; $("swapBg").hidden=false;
 }
 function closeSwap(){ $("swapSheet").hidden=true; $("swapBg").hidden=true; $("swapWhere").hidden=true; $("swapGo").setAttribute("aria-expanded","false"); }
@@ -6113,7 +6153,7 @@ on("swapText","input",()=>{ clearTimeout(swapPrevT); swapPrevT=setTimeout(swapPr
 on("swapShare","click",e=>{
   e.preventDefault(); const t=$("swapText").value.trim();
   if((t.match(/(https?:\/\/|www\.)/gi)||[]).length) return fieldError("swapText","Leave links out: the picture already says "+SWAP_SITE+".");
-  const c=swapCanvas(t); if(!c){ toast("Upload your roster on Today first."); return; }
+  const c=swapCanvas(t); if(!c){ toast("Upload your roster first."); return; }
   const u=c.toDataURL("image/jpeg",.9), blob=dataBlob(u), name=$("swapWhat").value==="all"?"roster-swap.jpg":"trip-swap.jpg";
   const w=$("swapWhat").value, tr=w!=="all"?swapTrips()[+w]:null;
   const msg=(tr?`Trip swap: ${tr.city}${tr.code?" ("+tr.code+")":""}, ${tr.when}.\n`:"")+(t?(tr?"Looking for: ":"")+t+"\n\n":tr?"\n":"Looking for a trip swap, see my roster.\n\n")+"Made with Layover Logbook · https://"+SWAP_SITE;
@@ -6129,16 +6169,16 @@ on("swapShare","click",e=>{
 /* one Post button: it asks where — the crew swap group, or WhatsApp, Facebook and any other app */
 on("swapGo","click",()=>{ const w=$("swapWhere"), open=w.hidden; w.hidden=!open; $("swapGo").setAttribute("aria-expanded",String(open)); if(open) w.scrollIntoView({behavior:"smooth",block:"nearest"}); });
 on("swapToGroup","click",()=>{ $("swapWhere").hidden=true; $("swapGo").setAttribute("aria-expanded","false"); $("swapPost").click(); });
-/* other apps: the share sheet opens first (it needs the tap), and the swap is posted in the swap lounge at the same time */
+/* other apps: the share sheet opens first (it needs the tap), and the swap is posted on SwapSwipe at the same time */
 on("swapToApps","click",()=>{
   $("swapWhere").hidden=true; $("swapGo").setAttribute("aria-expanded","false");
   const t=$("swapText").value.trim();
   if(DB.cloud&&!swapPicked().length){ $("swapPost").click(); return; }   /* shows what's missing */
   $("swapShare").click();
-  if(DB.cloud) $("swapPost").click(); else toast("Sign in to have it posted in the swap lounge too.");
+  if(DB.cloud) $("swapPost").click(); else toast("Sign in to have it posted on SwapSwipe too.");
 });
 on("swapPost","click",async()=>{
-  if(!DB.cloud){ closeSwap(); toast("Sign in first to offer trips in the swap lounge."); openAccountScreen("signin"); return; }
+  if(!DB.cloud){ closeSwap(); toast("Sign in first to offer trips on SwapSwipe."); openAccountScreen("signin"); return; }
   const t=$("swapText").value.trim(), b=$("swapPost"), all=swapTrips(), picked=swapPicked().map(i=>all[i]).filter(Boolean);
   if(!picked.length) return fieldError("swapText","Tick at least one trip to offer.");
   if((t.match(/(https?:\/\/|www\.)/gi)||[]).length) return fieldError("swapText","Leave links out of swap notes.");
@@ -6146,8 +6186,8 @@ on("swapPost","click",async()=>{
   try{
     await rpc("swap_offer_add",{p_airline:myAirline()[0],p_base:myBase(),p_note:t||null,
       p_trips:picked.map(x=>({key:x.label,code:x.code,city:x.city,when:x.when,kind:x.kind,nights:x.nights,lines:x.lines,ends:x.end}))});
-    $("swapText").value=""; closeSwap(); toast(picked.length===1?"Your trip is in the swap lounge.":picked.length+" trips are in the swap lounge.");
-    if(window.SwapSwipe) SwapSwipe.offered(); Crew.key=null; showTab("crew"); crewScopeTo("swaps");
+    $("swapText").value=""; closeSwap(); toast(picked.length===1?"Your trip is on SwapSwipe.":picked.length+" trips are on SwapSwipe.");
+    if(window.SwapSwipe) SwapSwipe.offered(); showTab("swap");
   }catch(err){ $("swapMsg").textContent=err.message; }
   finally{ b.disabled=false; $("swapGo").disabled=false; $("swapGo").textContent="Post"; }
 });
@@ -6160,12 +6200,12 @@ on("crewJoinCard","submit",async e=>{
   const b=e.target.querySelector("button[type=submit]"); b.disabled=true; $("crewCodeMsg").textContent="";
   try{
     const r=await rpc("crew_join",{p_code:code});
-    if(r&&r.ok){ $("crewCode").value=""; Crew.member=null; Crew.posts=null; toast("Welcome aboard. You're in the crew feed."); await renderCrew(true); }
+    if(r&&r.ok){ $("crewCode").value=""; Crew.member=null; Crew.posts=null; toast("Welcome aboard. You're in."); await (swapVisible()?openSwapSwipe():renderCrew(true)); }
     else $("crewCodeMsg").textContent=(r&&r.msg)||"That code didn't work. Check it and try again.";
   }catch(err){ $("crewCodeMsg").textContent=err.message; }
   finally{ b.disabled=false; }
 });
-const inviteText=c=>`Join me on Layover Logbook, the layover app for airline crew. The crew feed is invite-only, and this code is for you: ${c}\n\n1. Open ${location.origin+location.pathname} and create a free account.\n2. Go to the Crew tab and enter the code.\n\nThe code works only once, so please don't share it with anyone else.`;
+const inviteText=c=>`Join me on Layover Logbook, the layover app for airline crew. It's invite-only, and this code is for you: ${c}\n\n1. Open ${location.origin+location.pathname} and create a free account.\n2. Open the Lounge tab and enter the code.\n\nThe code works only once, so please don't share it with anyone else.`;
 async function loadInvites(){
   const ul=$("crewInviteList"); ul.innerHTML='<li class="empty">Loading your codes…</li>';
   try{
@@ -6189,7 +6229,7 @@ on("crewNameCard","submit",async e=>{
   if(nm.length<3||nm.length>20) return fieldError("crewName","Use 3 to 20 characters.");
   if(!/^[A-Za-z0-9][A-Za-z0-9 _.-]{1,18}[A-Za-z0-9]$/.test(nm)) return fieldError("crewName","Use letters, numbers, spaces, dots, dashes or underscores, starting and ending with a letter or number.");
   const b=e.target.querySelector("button[type=submit]"); b.disabled=true; $("crewNameMsg").textContent="";
-  try{ Crew.me=await rpc("crew_set_name",{p_name:$("crewName").value}); lsSet("lay.meName",Crew.me); window.LayoverTogether&&LayoverTogether.render(); crewChrome(); toast("You're posting as "+Crew.me+"."); if(Crew.posts&&Crew.posts.some(p=>p.mine)) renderCrew(true); }
+  try{ Crew.me=await rpc("crew_set_name",{p_name:$("crewName").value}); lsSet("lay.meName",Crew.me); window.LayoverTogether&&LayoverTogether.render(); crewChrome(); toast("Your crew name is "+Crew.me+"."); if(swapVisible()) openSwapSwipe(); else if(Crew.posts&&Crew.posts.some(p=>p.mine)) renderCrew(true); }
   catch(err){ $("crewNameMsg").textContent=err.message; }
   finally{ b.disabled=false; }
 });
@@ -6251,7 +6291,7 @@ on("crewForm","submit",async e=>{
     saved=true; $("crewText").value=""; $("crewWhere").value=""; $("crewPlace").value=""; $("crewDeal").value=""; $("crewUntil").value=""; setStars(0); clearPhoto();
     Crew.compose=false;
     if(isDeal){ $("crewCat").value="Food"; dealMode(); toast("Deal shared. Thank you for helping crew save."); }
-    else toast("Posted to the crew feed.");
+    else toast("Posted to the Lounge.");
     await renderCrew(true);
   }catch(err){ $("crewMsg").textContent=err.message; if(!saved) sent.forEach(p=>sbStore("DELETE","crew-photos/"+p).catch(()=>{})); }
   finally{ Crew.busy=false; b.disabled=false; b.textContent="Post"; }
@@ -6307,8 +6347,6 @@ on("crewFeed","click",async e=>{
   if(e.target.closest("#crewRetry")){ renderCrew(true); return; }
   if(e.target.closest("[data-backall]")){ crewScopeTo(Crew.base); return; }
   if(e.target.closest("[data-dealsall]")){ Crew.dealsAll=!Crew.dealsAll; renderCrew(); return; }
-  if(e.target.closest("[data-swapsall]")){ Crew.swapsAll=!Crew.swapsAll; renderCrew(); return; }
-  if(e.target.closest("[data-swapgo]")){ openSwap(); return; }
   if(e.target.closest("[data-sharedeal]")){ startDeal(); return; }
   if(e.target.closest("[data-pickpost]")){ openComposer(); return; }
   if(e.target.closest(".post.pick")) return;
@@ -6618,7 +6656,7 @@ on("profSetSheet","click",async e=>{
   if(e.target.closest("[data-setclose]")||e.target.classList.contains("backdrop")) return closeSettings();
   const b=e.target.closest("[data-priv]"); if(!b||!Prof.data||!Prof.data.is_me) return;
   const on=b.dataset.priv==="1"; if(on===!!Prof.data.is_private) return closeSettings();
-  if(!confirm(on?"Are you sure you want to make your account private? Only crew you accept will see your posts.":"Are you sure you want to make your account public? Everyone in the crew feed will see your posts, and anyone waiting will be accepted.")) return;
+  if(!confirm(on?"Are you sure you want to make your account private? Only crew you accept will see your posts.":"Are you sure you want to make your account public? Everyone in the Lounge will see your posts, and anyone waiting will be accepted.")) return;
   try{ await rpc("crew_set_private",{p_on:on}); Prof.data.is_private=on; closeSettings(); drawProfile(); loadNotifs();
     toast(on?"Your account is private.":"Your account is public.");
     Crew.key=null; Crew.posts=null;
@@ -7964,7 +8002,7 @@ if(typeof DB!=="undefined"&&DB.cloud&&DB.data) setTimeout(()=>window.RosterCheck
 </script>
 <script src="together.js"></script>
 <script src="chat.js"></script>
-<script src="swipe.js?v=5"></script>
+<script src="swipe.js?v=6"></script>
 <script src="fx3d.js"></script>
 <script>
 /* The website moved to layoverlogbook.com. On the old github.io address, point people there.
