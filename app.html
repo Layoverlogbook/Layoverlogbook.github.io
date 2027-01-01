@@ -13,6 +13,7 @@
 .swap-opt{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:14px;border-radius:16px;border:1.5px solid var(--line);background:var(--card,#fff);color:var(--ink);font:inherit;cursor:pointer}
 .swap-opt:hover,.swap-opt:focus-visible{border-color:var(--ink)}
 .swap-opt .ic{font-size:1.5rem;flex:none}.swap-opt b{display:block}.swap-opt small{display:block;color:var(--muted);font-size:.8125rem;margin-top:2px}
+div.swap-opt{cursor:default;border-color:var(--ink)}
 </style>
 <script>
 /* Until launch the app is closed to everyone except the owner (her two accounts): others see "Stopped for maintenance". */
@@ -810,6 +811,8 @@ html.simple .tabbar .in{max-width:460px}
 /* nothing sits on top of ✕ and ✓: the chat bubble stays on the other tabs, and messages show at the top */
 body:has(#tab-swap:not([hidden])) .chat-root{display:none}
 body:has(#tab-swap:not([hidden])) .toast{bottom:auto;top:calc(84px + env(safe-area-inset-top,0px))}
+/* a card swiped off the side must not widen the page: on Android the sheet that opens next then landed below the screen */
+main:has(#tab-swap:not([hidden])){overflow-x:clip}
 .crewtitle{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .crewbell{position:relative;width:48px;height:48px;border-radius:50%;flex:none}
 .crewbell svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
@@ -2877,7 +2880,7 @@ body.touring .chat-root{display:none}
   <div class="field"><span class="label">Which trips do you want to swap?</span><div class="swap-pick" id="swapPick"></div></div>
   <select id="swapWhat" hidden></select>
   <img id="swapImg" alt="Your swap picture" class="swapimg">
-  <label class="field"><span class="label">What are you looking for? (optional)</span><textarea id="swapText" rows="3" maxlength="400" placeholder="e.g. Any layover 15–20 Dec, or a day off"></textarea></label>
+  <label class="field"><span class="label">What are you looking for? (optional)</span><textarea id="swapText" rows="3" maxlength="400" placeholder="e.g. A layover in Europe, or a short turnaround"></textarea></label>
   <p class="hint" id="swapMsg" aria-live="polite"></p>
   <div class="row"><button class="btn" type="button" id="swapGo" aria-expanded="false" aria-controls="swapWhere">Post</button><button class="btn ghost" type="button" id="swapClose">Cancel</button>
     <button type="button" id="swapPost" hidden>Post</button><button type="button" id="swapShare" hidden>Share</button></div>
@@ -4915,7 +4918,7 @@ if(window.LAY_SIMPLE){ TOUR.length=0; TOUR.push(
   {sel:"#myRoster",tab:"today",t:"Your roster",b:"Upload screenshots of your roster. AI reads your trips, flights, times and layovers and puts them in a calendar you can save as a picture."},
   {sel:"#nextCard",tab:"today",t:"Where next",b:"Your next trip, straight from your roster: local time, temperature, money, plugs and photos. Tap the code at the top right to look at another city."},
   {sel:'.tabbar [data-tab="crew"]',tab:"today",t:"Lounge",b:"Photos, places and tips shared by crew in every city. Follow crew, like and comment, and post from any destination."},
-  {sel:'.tabbar [data-tab="swap"]',tab:"today",t:"SwapSwipe",b:"Offer the trips you want to swap. Crew of your airline swipe right to ask for them; accept and it's a match, with a private chat."}); }
+  {sel:'.tabbar [data-tab="swap"]',tab:"today",t:"SwapSwipe",b:"Offer the trips you want to swap. Crew of your airline swipe right to ask for them, and give the flight they have on the same dates. Accept and it's a match, with a private chat."}); }
 let tourI=-1;
 function tourEls(){
   let o=$("tour"); if(o) return o;
@@ -6277,8 +6280,27 @@ function swapTrips(){
     const homeOnly=codes(a)[0]&&codes(a)[0]!==base, goesOn=z.endsAtHomeBase===false;
     const when=d1===d2?dayL(s0.t,s0.o,true):dayL(s0.t,s0.o)+" → "+dayL(zd.t,zd.o,true);
     const kind=homeOnly&&goesOn?"positioning":homeOnly?"flight home":goesOn?"trip continues":lay?lay.text+" layover":"turnaround";
-    return {code,city,when,nights,kind,lines,end:e0,label:`${dayL(s0.t,s0.o)} · ${city}${code?" ("+code+")":""} · ${kind}`};
+    return {code,city,when,nights,kind,lines,start:s0.t,end:e0,d1,d2,label:`${dayL(s0.t,s0.o)} · ${city}${code?" ("+code+")":""} · ${kind}`};
   });
+}
+/* a trip as SwapSwipe keeps it */
+const tripData=t=>({key:t.label,code:t.code,city:t.city,when:t.when,kind:t.kind,nights:t.nights,lines:t.lines,ends:t.end});
+/* A swap is between flights on the same dates: what you give for a trip (o, a card on SwapSwipe) is what your own roster
+   has on those dates, never a flight from another date. That is a trip sharing a day with it, or still under way when it
+   leaves (Chicago 2 → 3 Jan lands on the 4th, so it also counts for a flight on the morning of the 4th). */
+function tripsOnDates(o,trips){
+  const c=cardDates(o), to=+new Date(o.ends);
+  return trips.filter(t=>(t.d1<=c.d2&&c.d1<=t.d2)||(c.start&&t.start<to&&c.start<t.end));
+}
+/* first day, last day and take-off of a card, from what swapTrips wrote on it: "Thu 31 Dec → Fri 1 Jan 2027" and
+   "QR41 DOH 01:30 → CDG 06:35" (the take-off is 0 when the times aren't known) */
+function cardDates(o){
+  try{
+    const w=String(o.when), ds=w.match(/\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/g), year=+w.slice(-4);
+    const day=(t,y)=>new Date(t+" "+y+" 00:00:00 GMT").toISOString().slice(0,10);
+    const d2=day(ds[ds.length-1],year), d1=day(ds[0],year)>d2?day(ds[0],year-1):day(ds[0],year), at=String(o.lines[0]).match(/\d\d:\d\d/);
+    return {d1,d2,start:at?Date.parse(d1+"T"+at[0]+"Z")-apOffset(o.base,Date.parse(d1))*36e5:0};
+  }catch(e){ return {d1:"",d2:"",start:0}; }   /* no readable dates: it matches nothing */
 }
 function tripCanvas(t,text){
   const W=1080, pad=64, F=(w,sz,mono)=>`${w} ${sz}px ${mono?'"SF Mono", Menlo, Consolas, monospace':'-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'}`;
@@ -6360,8 +6382,7 @@ on("swapPost","click",async()=>{
   if((t.match(/(https?:\/\/|www\.)/gi)||[]).length) return fieldError("swapText","Leave links out of swap notes.");
   b.disabled=true; $("swapGo").disabled=true; $("swapGo").textContent="Posting…"; $("swapMsg").textContent="";
   try{
-    await rpc("swap_offer_add",{p_airline:myAirline()[0],p_base:myBase(),p_note:t||null,
-      p_trips:picked.map(x=>({key:x.label,code:x.code,city:x.city,when:x.when,kind:x.kind,nights:x.nights,lines:x.lines,ends:x.end}))});
+    await rpc("swap_offer_add",{p_airline:myAirline()[0],p_base:myBase(),p_note:t||null,p_trips:picked.map(tripData)});
     $("swapText").value=""; closeSwap(); toast(picked.length===1?"Your trip is on SwapSwipe.":picked.length+" trips are on SwapSwipe.");
     if(window.SwapSwipe) SwapSwipe.offered(); showTab("swap");
   }catch(err){ $("swapMsg").textContent=err.message; }
@@ -8093,7 +8114,7 @@ if(typeof DB!=="undefined"&&DB.cloud&&DB.data) setTimeout(()=>window.RosterCheck
 </script>
 <script src="together.js"></script>
 <script src="chat.js"></script>
-<script src="swipe.js?v=7"></script>
+<script src="swipe.js?v=8"></script>
 <script src="world.js?v=1"></script>
 <script src="fx3d.js"></script>
 <script>

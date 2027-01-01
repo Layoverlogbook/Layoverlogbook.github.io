@@ -287,5 +287,38 @@ if (!/d\.kind!=="FLY"\|\|d\.timesSource==="crew"\) return;/.test(src)) { bad++; 
   ];
   t.forEach(([n, got, want]) => { if (got !== want) { bad++; console.log("FAIL " + n); } else console.log("ok   " + n); });
 }
+/* SwapSwipe (reported): asking for Paris 16-18 Jan let you give Chicago on the 2nd or Sharjah on the 20th. What you give
+   is the flight on your own roster on the same dates, never one from another date. */
+{
+  const H = 36e5, NAMES = { LHR: "London", CDG: "Paris", ORD: "Chicago", SHJ: "Sharjah", DMM: "Dammam", KWI: "Kuwait City" };
+  var window = {}, Home = { tz: "Asia/Qatar" }, destOf = c => DESTS.find(d => d.code === c) || null, apName = c => NAMES[c] || "", rosterView = () => ({ base: "DOH", off: 3 });
+  eval(src.match(/const dutyLand=[^\n]*/)[0].replace("const ", "var "));
+  ["layover", "legDayShift", "apOffset", "swapTrips", "tripsOnDates", "cardDates"].forEach(f => eval("globalThis." + f + "=" + grab(f)));
+  /* "QR1 DOH LHR 16 07:55+3 490 +0": flight, from, to, day of January 2027, take-off and its UTC offset, minutes, offset at landing */
+  const leg = t => { const [f, from, to, d, at, min, arrOff] = t.split(" "), [hm, off] = at.split("+"), [h, m] = hm.split(":").map(Number);
+    const dep = Date.UTC(2027, 0, +d, h, m) - off * H, arr = dep + min * 6e4, hh = (x, o) => new Date(x + o * H).toISOString().slice(11, 16);
+    return { f, from, to, dep: hm, arr: hh(arr, +arrOff), depOff: +off, arrOff: +arrOff, depUtc: new Date(dep).toISOString(), arrUtc: new Date(arr).toISOString() }; };
+  const trips = duties => { window.RosterCheck = { result: { duties: duties.map(ls => { const legs = ls.map(leg), z = legs[legs.length - 1];
+    return { kind: "FLY", legs, flights: legs.map(l => l.f).join("/"), route: [legs[0].from, ...legs.map(l => l.to)].join("-"), report: +new Date(legs[0].depUtc) - 110 * 6e4,
+      release: +new Date(z.arrUtc) + 45 * 6e4, originUtcOffset: legs[0].depOff, destUtcOffset: z.arrOff, endsAtHomeBase: z.to === "DOH" }; }) } }; return swapTrips(); };
+  /* the trip asked for, as its card comes back from SwapSwipe */
+  const card = (...d) => { const t = trips(d)[0]; return { when: t.when, lines: t.lines, base: "DOH", ends: new Date(t.end).toISOString() }; };
+  const CDG = ["QR41 DOH CDG 16 01:30+3 425 +1"], CDG2 = ["QR42 CDG DOH 18 08:35+1 380 +3"], ORD = ["QR725 DOH ORD 2 07:35+3 955 -6"], ORD2 = ["QR726 ORD DOH 3 18:50+-6 810 +3"],
+    LHR = ["QR1 DOH LHR 16 07:55+3 490 +0"], LHR2 = ["QR2 LHR DOH 17 15:10+0 380 +3"], SHJ = ["QR1034 DOH SHJ 20 20:00+3 75 +4"], SHJ2 = ["QR1035 SHJ DOH 21 11:00+4 75 +3"];
+  const turn = (city, d, out, back) => [`QR1150 DOH ${city} ${d} ${out}+3 55 +3`, `QR1151 ${city} DOH ${d} ${back}+3 60 +3`];
+  const give = (o, mine) => tripsOnDates(o, trips(mine)).map(t => t.code + " " + t.when).join(" and ") || "nothing";
+  const paris = card(CDG, CDG2), c = cardDates(paris), ny = cardDates({ when: "Thu 31 Dec → Fri 1 Jan 2027", lines: [] });
+  [
+    ["Paris 16-18 Jan: London on the 16th goes in exchange, not Chicago (2nd) or Sharjah (20th)", give(paris, [ORD, ORD2, LHR, LHR2, SHJ, SHJ2]), "LHR Sat 16 Jan → Sun 17 Jan 2027"],
+    ["nothing on those dates: nothing to give", give(paris, [ORD, ORD2, SHJ, SHJ2]), "nothing"],
+    ["two turnarounds on those dates", give(paris, [ORD, ORD2, turn("DMM", 16, "09:30", "11:25"), turn("KWI", 18, "18:00", "20:10")]), "DMM Sat 16 Jan 2027 and KWI Mon 18 Jan 2027"],
+    ["a turnaround home at 23:50 the night before is another date", give(paris, [turn("DMM", 15, "20:40", "22:50"), SHJ, SHJ2]), "nothing"],
+    ["Chicago 2-3 Jan is still flying home on the morning of the 4th", give(card(turn("DMM", 4, "09:30", "11:25")), [ORD, ORD2]), "ORD Sat 2 Jan → Sun 3 Jan 2027"],
+    ["...and has landed by that evening", give(card(turn("DMM", 4, "20:00", "22:10")), [ORD, ORD2]), "nothing"],
+    ["the dates and take-off are read back from the card", [c.d1, c.d2, new Date(c.start).toISOString()].join(" "), "2027-01-16 2027-01-18 2027-01-15T22:30:00.000Z"],
+    ["a card over New Year", ny.d1 + " " + ny.d2, "2026-12-31 2027-01-01"],
+    ["a card with no readable dates matches nothing", give({ when: "soon", lines: [], ends: paris.ends }, [LHR, LHR2]), "nothing"],
+  ].forEach(([n, got, want]) => { if (got !== want) { bad++; console.log("FAIL swap: " + n + "\n  want " + want + "\n  got  " + got); } else console.log("ok   swap: " + n); });
+}
 if (bad) { console.log(bad + " failed"); process.exit(1); }
 console.log("all passed");
