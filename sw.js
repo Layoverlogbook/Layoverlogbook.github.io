@@ -1,8 +1,8 @@
 /* Keeps the app working offline (flight mode, no wifi). Bump the version when you upload a new build.
    Works on any host: layoverlogbook.com (Cloudflare turns /app.html into /app with a redirect),
    the old github.io address, and the Android/Windows apps. */
-const CACHE = "layover-v16.0";
-const SHELL = ["./img3d/clock.webp", "./img3d/globe.webp", "./img3d/crew.webp", "./img3d/news.webp", "./img3d/moon.webp", "./img3d/crown.webp", "./img3d/notebook.webp", "./img3d/phone.webp", "./img3d/pin.webp", "./img3d/roster.webp", "./img3d/suitcase.webp", "./img3d/coins.webp", "./app.html", "./config.js", "./globe3d.js", "./earth.jpg", "./earth-water.png", "./postcards.js", "./together.js", "./fx3d.js", "./chat.js", "./swipe.js?v=6",
+const CACHE = "layover-v16.1";
+const SHELL = ["./img3d/clock.webp", "./img3d/globe.webp", "./img3d/crew.webp", "./img3d/news.webp", "./img3d/moon.webp", "./img3d/crown.webp", "./img3d/notebook.webp", "./img3d/phone.webp", "./img3d/pin.webp", "./img3d/roster.webp", "./img3d/suitcase.webp", "./img3d/coins.webp", "./app.html", "./config.js", "./globe3d.js", "./earth.jpg", "./earth-water.png", "./postcards.js?v=2", "./world.js?v=1", "./together.js", "./fx3d.js", "./chat.js", "./swipe.js?v=6",
   "./analytics.js", "./consent.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png",
   "./privacy-policy.html", "./delete-account.html", "./politique-de-confidentialite.html", "./terms.html", "./conditions-generales.html",
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
@@ -47,7 +47,8 @@ self.addEventListener("fetch", e => {
   const r = e.request; if (r.method !== "GET") return;
   const u = new URL(r.url);
   const own = u.origin === location.origin;
-  const lib = /(^|\.)fonts\.(googleapis|gstatic)\.com$|^cdnjs\.cloudflare\.com$|\.tile\.openstreetmap\.org$|^tile\.openstreetmap\.org$|^upload\.wikimedia\.org$|^en\.wikipedia\.org$/.test(u.hostname);
+  const lib = /(^|\.)fonts\.(googleapis|gstatic)\.com$|^cdnjs\.cloudflare\.com$|\.tile\.openstreetmap\.org$|^tile\.openstreetmap\.org$|^(upload|thumb)\.wikimedia\.org$|^en\.(wikipedia|wikivoyage)\.org$/.test(u.hostname);
+  if (/\/330px-/.test(u.pathname)) return; // the small country pictures would fill the phone's storage: the browser's own cache is enough
   if (!own && !lib) return; // live data (accounts, crew feed, rates) always comes fresh from the network
 
   if (r.mode === "navigate") { // pages: newest when online, saved copy offline; any page falls back to the app
